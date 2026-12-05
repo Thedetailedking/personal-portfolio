@@ -171,4 +171,16 @@ export default defineSchema({
     uploadedAt: v.string(),
     reviewedAt: v.optional(v.string()),
   }).index("by_external_id", ["externalId"]),
+
+  newsletterSubscribers: defineTable({
+    externalId: v.string(),
+    email: v.string(),
+    status: v.union(v.literal("active"), v.literal("unsubscribed")),
+    unsubscribeToken: v.string(),
+    subscribedAt: v.string(),
+    unsubscribedAt: v.optional(v.string()),
+  })
+    .index("by_external_id", ["externalId"])
+    .index("by_email", ["email"])
+    .index("by_unsubscribe_token", ["unsubscribeToken"]),
 });

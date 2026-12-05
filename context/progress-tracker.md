@@ -10,6 +10,18 @@
 
 ## Current Status
 
+- **Phase 4 — Search, Newsletter, SEO & Vercel Analytics (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`convex/{schema,content}.ts`, `src/lib/{env,email,schemas/phase4}.ts`, `src/server/content/{content-repository,content-service,api-handlers}.ts`, `src/app/{layout,search/page,newsletter/unsubscribe/page,sitemap,robots,work/[slug]/page,insights/[slug]/page,api/search,api/newsletter/**,api/admin/newsletter/**}`, `src/components/{layout/site-shell,portfolio/search-dialog,portfolio/newsletter-signup,portfolio/newsletter-unsubscribe-card,admin/admin-newsletter-panel,admin/admin-dashboard}.tsx`):**
+    - Extended Convex schema (`newsletterSubscribers` table with `by_external_id`, `by_email`, `by_unsubscribe_token`) and added `assertServerSecret`-guarded `searchPublicContent` (using Convex `search_projects`, `search_insights`, `search_resources` search indexes + strict `published` / due `scheduled` isolation) and newsletter queries/mutations.
+    - Installed `@vercel/analytics@2.0.1` (`<Analytics />` mounted in `src/app/layout.tsx`) and added `getSiteUrl()` + `NEXT_PUBLIC_SITE_URL` config, `metadataBase`, OpenGraph/Twitter tags, dynamic `src/app/sitemap.ts`, and `src/app/robots.ts` disallowing `/admin`, `/dashboard`, `/api/`, and `/newsletter/unsubscribe`.
+    - Built rate-limited global search (`/api/search`, `SearchDialog` with `Ctrl/Cmd+K`, `/search` page) and optional Resend-backed newsletter subscribe/unsubscribe + admin subscriber management & broadcast sending (`toPublicSubscriber` strips `unsubscribeToken` from admin DTOs).
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 15 test files, 65/65 passed (`87.26%` stmts, `86.9%` funcs, `88.92%` lines); `pnpm build`: Next.js 16.5.0 compiled all 43 routes cleanly (26 static pages).
+    - Convex push (`pnpm exec convex dev --once`): deployed `newsletterSubscribers` indexes & functions to `third-capybara-505` cleanly.
+    - Live `next start` smoke check: `/search` → `200`, `/sitemap.xml` → `200`, `/robots.txt` → `200`, `/api/search?q=ai` → `200`, `/api/admin/newsletter` → `401`.
+    - `graphify update .`: `1,416` nodes, `3,103` edges, `96` communities; independent `/review` passed (`PASS`).
+    - Run record: `.graph/runs/phase-4-search-newsletter-seo-analytics.md`.
+
 - **Phase 3 — Admin Dashboard, Private CV Import & Resend Notifications (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`convex/{schema,auth,content}.ts`, `src/lib/{env,email,schemas/admin}.ts`, `src/server/{cv/cv-extractor,content/*}.ts`, `src/proxy.ts`, `src/app/{admin/login,dashboard,api/admin/**}`, `src/components/{ui/custom-select,ui/confirm-dialog,admin/*}`, `scripts/seed-convex.mjs`):**
     - Extended Convex schema (`siteProfile` singleton + `cvUploads` extraction/review fields + `by_external_id` indexes) and added `assertServerSecret`-guarded update/delete/profile/private-CV functions plus `auth:upsertAdminUser`.

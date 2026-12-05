@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
+import { getSiteUrl } from "@/lib/env";
 import { getPublicSiteProfile } from "@/server/content/content-service";
 import "./globals.css";
 
@@ -28,12 +30,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "Augustine Ezekiel — AI Engineer & Product Developer",
     template: "%s | Augustine Ezekiel",
   },
   description:
     "Personal portfolio of Augustine Ezekiel — AI Engineer & Product Developer building practical AI-powered products, workflow automations, and business solutions.",
+  openGraph: {
+    type: "website",
+    siteName: "Augustine Ezekiel",
+    title: "Augustine Ezekiel — AI Engineer & Product Developer",
+    description:
+      "Practical AI-powered products, workflow automations, case studies, resources, and mentorship.",
+    images: [{ url: "/images/augustine-ezekiel.jpg", alt: "Augustine Ezekiel" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Augustine Ezekiel — AI Engineer & Product Developer",
+    description:
+      "Practical AI-powered products, workflow automations, case studies, resources, and mentorship.",
+    images: ["/images/augustine-ezekiel.jpg"],
+  },
 };
 
 export const viewport: Viewport = {
@@ -75,6 +93,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ThemeProvider>
           <SiteShell profile={profile}>{children}</SiteShell>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );

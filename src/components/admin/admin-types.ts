@@ -16,6 +16,7 @@ export type AdminSection =
   | "skills"
   | "testimonials"
   | "enquiries"
+  | "newsletter"
   | "cv"
   | "profile";
 

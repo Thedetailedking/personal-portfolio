@@ -24,7 +24,7 @@ Modular Next.js app with serverless Convex backend functions, built‑in file st
 
 **Preferred Module Layout (Verified Next.js 16 App Router):**
 - `convex/` — Convex schema (`schema.ts`), queries, and mutations (`auth.ts`, `content.ts`) guarded by `CONVEX_SERVER_SECRET`
-- `src/app/` — App Router public pages, `/admin/login`, `/dashboard`, and API route handlers (`src/app/api/**`, `src/app/api/admin/**`)
+- `src/app/` — App Router public pages (`/`, `/about`, `/work`, `/insights`, `/resources`, `/mentorship`, `/contact`, `/search`, `/newsletter/unsubscribe`), `/admin/login`, `/dashboard`, `sitemap.ts`, `robots.ts`, and API route handlers (`src/app/api/**`, `src/app/api/admin/**`)
 - `src/proxy.ts` — Next.js 16 network-boundary proxy (`export function proxy`, redirecting unauthenticated `/dashboard` visits to `/admin/login`)
 - `src/components/` — Reusable UI primitives (`custom-select`, `confirm-dialog`, etc.), public views, and admin dashboard modules (never imports `@/server/*`)
 - `src/lib/` — Validated environment config (`env.ts`), shared `HttpError` (`http-error.ts`), brand profile fallback (`site-profile.ts`), Zod schemas (`schemas/content.ts`, `schemas/admin.ts`), and provider SDK adapters (`convex.ts`, `email.ts`)

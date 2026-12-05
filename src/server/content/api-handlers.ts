@@ -11,6 +11,7 @@ import {
   createTestimonialAsAdmin,
   deleteEnquiryAsAdmin,
   deleteInsightAsAdmin,
+  deleteNewsletterSubscriberAsAdmin,
   deleteProjectAsAdmin,
   deleteResourceAsAdmin,
   deleteSkillAsAdmin,
@@ -19,6 +20,7 @@ import {
   listCvUploadsAsAdmin,
   listEnquiriesAsAdmin,
   listInsightsAsAdmin,
+  listNewsletterSubscribersAsAdmin,
   listProjectsAsAdmin,
   listPublicInsights,
   listPublicProjects,
@@ -29,7 +31,11 @@ import {
   listSkillsAsAdmin,
   listTestimonialsAsAdmin,
   rejectCvUploadAsAdmin,
+  searchPublicContent,
+  sendNewsletterBroadcastAsAdmin,
   submitPublicEnquiry,
+  subscribeNewsletter,
+  unsubscribeNewsletter,
   updateEnquiryStatusAsAdmin,
   updateInsightAsAdmin,
   updateProjectAsAdmin,
@@ -530,6 +536,90 @@ export async function handleAdminDeleteCv(
   try {
     await rejectCvUploadAsAdmin(getAdminCookie(request), id, deps);
     return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+// --- Phase 4: Search & Newsletter Handlers ---
+
+export async function handleSearchPublic(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const query = request.nextUrl.searchParams.get("q") ?? "";
+    const clientIp = extractClientIp(request.headers);
+    const result = await searchPublicContent(query, clientIp, deps);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleNewsletterSubscribe(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const body = await parseJsonBody(request);
+    const clientIp = extractClientIp(request.headers);
+    const result = await subscribeNewsletter(body, clientIp, deps);
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleNewsletterUnsubscribe(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const body = await parseJsonBody(request);
+    const result = await unsubscribeNewsletter(body, deps);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminListNewsletter(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const items = await listNewsletterSubscribersAsAdmin(token, deps);
+    return NextResponse.json({ items }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteNewsletterSubscriber(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    await deleteNewsletterSubscriberAsAdmin(token, id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminSendNewsletter(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const result = await sendNewsletterBroadcastAsAdmin(token, body, deps);
+    return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
   }

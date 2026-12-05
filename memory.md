@@ -1,21 +1,20 @@
-# Memory — Phase 3 Complete & Deployed to Convex / GitHub (Ready for Phase 4)
+# Memory — Phases 1–4 Complete & Verified (Ready for Final Verification / Push)
 
-**Last updated:** 2026-12-05 10:33
-**Git branch:** `main` (synced with `origin/main` — `https://github.com/Thedetailedking/personal-portfolio.git`)
-**Active Blueprint / Graph Run:** `context/blueprints/phase-3-admin-dashboard-and-workflows.md` (`verified`; `.graph/runs/phase-3-admin-dashboard-and-workflows.md`)
+**Last updated:** 2026-12-05 10:52
+**Git branch:** `main` (Phase 4 implemented locally on top of `6df00a2` — `https://github.com/Thedetailedking/personal-portfolio.git`)
+**Active Blueprint / Graph Run:** `context/blueprints/phase-4-search-newsletter-seo-analytics.md` (`verified`; `.graph/runs/phase-4-search-newsletter-seo-analytics.md`)
 
 ## Completed This Session
-- **Phase 3 (`phase-3-admin-dashboard-and-workflows`):**
-  - Extended Convex schema (`siteProfile` singleton, `cvUploads` extraction/review fields, `by_external_id` indexes) and added `assertServerSecret`-guarded CRUD, `siteProfile`, private CV File Storage (`ctx.storage.generateUploadUrl` + `delete`), and `auth:upsertAdminUser` functions.
-  - Installed `resend@6.42.0` behind `src/lib/email.ts` (`stripHeaderBreaks`, `escapeHtml`, non-blocking `sendEnquiryNotification`) wired into `submitPublicEnquiry()`.
-  - Built server-side CV upload validation (`.pdf`/`%PDF-`, `.txt`, `.md`, `<= 5 MB`) and deterministic extractor (`src/server/cv/cv-extractor.ts`), `/api/admin/**` routes enforcing `requireAdminToken` before body/multipart parsing, updated `src/proxy.ts` (`/dashboard` → `/admin/login`), and added idempotent seed helpers (`src/server/content/seed-runner.ts`, `scripts/seed-convex.mjs`).
-  - Built `/admin/login`, `/dashboard` (Projects, Insights, Resources, Skills inline edit/reorder, Testimonials, Enquiries type+status filters, private CV Import, Profile & Socials), `CustomSelect`, `ConfirmDialog`, and wired public pages (`SiteShell`, `/`, `/about`, `/mentorship`) to `getPublicSiteProfile()`.
-  - Pushed updated Convex schema/functions to live dev deployment (`third-capybara-505`), created admin user (`theaugustineezekiel@gmail.com`) via `scrypt`, and pushed Phase 3 to GitHub (`origin/main`) to trigger Vercel deployment.
-- **Verification State:** `pnpm tsc --noEmit`, `pnpm lint`, `pnpm test:coverage` (52/52 passed, `88.02%` lines), `pnpm build` (33 routes), live `next start` smoke (`200`/`307`/`401`/`404`), `graphify update .` (`1,287` nodes), and independent `/review` (**PASS**).
+- **Phase 3 (`phase-3-admin-dashboard-and-workflows`):** Shipped `/admin/login`, `/dashboard`, full CRUD + Enquiry management + private CV File Storage upload/extraction/approval + Resend notifications, pushed to Convex (`third-capybara-505`) and GitHub (`6df00a2`), and created admin account (`theaugustineezekiel@gmail.com`).
+- **Phase 4 (`phase-4-search-newsletter-seo-analytics`):**
+  - Added `newsletterSubscribers` table and `assertServerSecret`-guarded `searchPublicContent` + newsletter Convex functions (pushed live to `third-capybara-505`).
+  - Installed `@vercel/analytics@2.0.1` (`<Analytics />` in `src/app/layout.tsx`), added `getSiteUrl()` + `NEXT_PUBLIC_SITE_URL`, OpenGraph/Twitter tags, dynamic `sitemap.xml`, and `robots.txt`.
+  - Built rate-limited global search (`/api/search`, `SearchDialog` + `Ctrl/Cmd+K`, `/search` page) and optional Resend-backed newsletter subscribe/unsubscribe + `/dashboard` **Newsletter** broadcast tab.
+- **Verification State:** `pnpm tsc --noEmit`, `pnpm lint`, `pnpm test:coverage` (65/65 passed, `88.92%` lines), `pnpm build` (43 routes), live `next start` smoke (`/search`, `/sitemap.xml`, `/robots.txt`, `/api/search`, `/api/admin/newsletter` `401`), `graphify update .` (`1,416` nodes), and independent `/review` (**PASS**).
 
 ## Unfinished Work & Current State
-- `.env.local` is configured locally with Convex + Resend keys; Vercel environment variables should mirror the 5 app keys (`NEXT_PUBLIC_CONVEX_URL`, `CONVEX_SERVER_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_NOTIFICATION_EMAIL`).
-- **Next milestone:** Phase 4 — Search, newsletter, SEO (`sitemap.xml`), Vercel Analytics, and final QA (`context/build-plan.md`).
+- Phase 4 changes are verified locally and pushed to Convex (`third-capybara-505`), ready to commit & push to GitHub (`origin/main`) for Vercel deployment.
+- Optional: Add `NEXT_PUBLIC_SITE_URL` in `.env.local` and Vercel once your preferred domain is finalized (defaults cleanly to `https://augustine-ezekiel.vercel.app` or `VERCEL_URL`).
 
 ## Next Session Starts With
-1. Run `/remember restore` to reconcile workspace state, then run `/verify` against the live app or `/graph phase 4` to draft the **Phase 4** blueprint for approval.
+1. Commit & push Phase 4 to GitHub for Vercel, or run `/verify` for standalone end-to-end verification across all features.

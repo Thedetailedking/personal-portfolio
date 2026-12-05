@@ -6,16 +6,20 @@ const optionalNonEmptyString = z.preprocess(
   z.string().min(1).optional(),
 );
 
+const optionalUrlString = z.preprocess(
+  (value) =>
+    typeof value === "string" && value.trim() === ""
+      ? undefined
+      : typeof value === "string"
+        ? value.trim().replace(/\/+$/, "")
+        : value,
+  z.string().url("Must be a valid http(s) URL").optional(),
+);
+
 const envSchema = z.object({
-  NEXT_PUBLIC_CONVEX_URL: z.preprocess(
-    (value) =>
-      typeof value === "string" && value.trim() === ""
-        ? undefined
-        : typeof value === "string"
-          ? value.trim().replace(/\/+$/, "")
-          : value,
-    z.string().url("NEXT_PUBLIC_CONVEX_URL must be a valid http(s) URL").optional(),
-  ),
+  NEXT_PUBLIC_CONVEX_URL: optionalUrlString,
+  NEXT_PUBLIC_SITE_URL: optionalUrlString,
+  VERCEL_URL: optionalNonEmptyString,
   // Server-only secrets: never expose with a NEXT_PUBLIC_ prefix.
   CONVEX_SERVER_SECRET: optionalNonEmptyString,
   CONVEX_DEPLOY_KEY: optionalNonEmptyString,
@@ -52,6 +56,19 @@ export function parseEnv(rawEnv: Record<string, string | undefined> = process.en
     });
   }
   return result.data;
+}
+
+export function getSiteUrl(
+  rawEnv: Record<string, string | undefined> = process.env,
+): string {
+  const env = parseEnv(rawEnv);
+  if (env.NEXT_PUBLIC_SITE_URL) {
+    return env.NEXT_PUBLIC_SITE_URL;
+  }
+  if (env.VERCEL_URL) {
+    return `https://${env.VERCEL_URL.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  }
+  return "https://augustine-ezekiel.vercel.app";
 }
 
 export function requireConvexEnv(

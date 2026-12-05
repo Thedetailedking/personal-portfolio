@@ -13,6 +13,7 @@ import {
   SkillsAdminPanel,
   TestimonialsAdminPanel,
 } from "./admin-content-panels";
+import { AdminNewsletterPanel } from "./admin-newsletter-panel";
 import {
   CvImportAdminPanel,
   EnquiriesAdminPanel,
@@ -28,6 +29,7 @@ const SECTION_OPTIONS: Array<{ value: AdminSection; label: string }> = [
   { value: "skills", label: "Skills" },
   { value: "testimonials", label: "Testimonials" },
   { value: "enquiries", label: "Enquiries" },
+  { value: "newsletter", label: "Newsletter" },
   { value: "cv", label: "CV Import" },
   { value: "profile", label: "Profile & Socials" },
 ];
@@ -129,18 +131,26 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
     }
   }
 
+  const handleAskDelete = useCallback(
+    (opts: { title: string; description: string; endpoint: string }) => setPendingDelete(opts),
+    [],
+  );
+
+  const handleNotify = useCallback((msg: string) => {
+    setErrorBanner(null);
+    setNotice(msg);
+  }, []);
+
+  const handleError = useCallback((msg: string) => {
+    setNotice(null);
+    setErrorBanner(msg);
+  }, []);
+
   const callbacks = {
     onRefresh: loadOverview,
-    onAskDelete: (opts: { title: string; description: string; endpoint: string }) =>
-      setPendingDelete(opts),
-    onNotify: (msg: string) => {
-      setErrorBanner(null);
-      setNotice(msg);
-    },
-    onError: (msg: string) => {
-      setNotice(null);
-      setErrorBanner(msg);
-    },
+    onAskDelete: handleAskDelete,
+    onNotify: handleNotify,
+    onError: handleError,
   };
 
   return (
@@ -311,6 +321,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
           ) : null}
           {section === "enquiries" ? (
             <EnquiriesAdminPanel items={data.enquiries} callbacks={callbacks} />
+          ) : null}
+          {section === "newsletter" ? (
+            <AdminNewsletterPanel
+              onAskDelete={handleAskDelete}
+              onNotify={handleNotify}
+              onError={handleError}
+            />
           ) : null}
           {section === "cv" ? (
             <CvImportAdminPanel items={data.cvUploads} callbacks={callbacks} />

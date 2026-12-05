@@ -6,6 +6,7 @@ import {
 } from "@/lib/convex";
 import { parseEnv, requireConvexServerSecret } from "@/lib/env";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
+import type { NewsletterSubscriber } from "@/lib/schemas/phase4";
 import type {
   Enquiry,
   Insight,
@@ -69,6 +70,17 @@ export interface ContentRepository {
     updates: Partial<Pick<CvUploadRecord, "status" | "extractedData" | "reviewedAt">>,
   ): Promise<CvUploadRecord | null>;
   deleteCvUpload(id: string): Promise<boolean>;
+
+  searchPublishedContent(
+    query: string,
+    nowIso: string,
+  ): Promise<{ projects: Project[]; insights: Insight[]; resources: Resource[] }>;
+
+  listNewsletterSubscribers(): Promise<NewsletterSubscriber[]>;
+  getNewsletterSubscriberByEmail(email: string): Promise<NewsletterSubscriber | null>;
+  getNewsletterSubscriberByToken(token: string): Promise<NewsletterSubscriber | null>;
+  upsertNewsletterSubscriber(subscriber: NewsletterSubscriber): Promise<NewsletterSubscriber>;
+  deleteNewsletterSubscriber(id: string): Promise<boolean>;
 }
 
 export class InMemoryContentRepository implements ContentRepository {
@@ -80,6 +92,7 @@ export class InMemoryContentRepository implements ContentRepository {
   private readonly enquiries: Enquiry[];
   private siteProfile: SiteProfile | null = null;
   private readonly cvUploads: CvUploadRecord[] = [];
+  private readonly newsletterSubscribers: NewsletterSubscriber[] = [];
 
   constructor() {
     this.skills = SEED_SKILLS.map((item) => ({ ...item }));
@@ -325,6 +338,85 @@ export class InMemoryContentRepository implements ContentRepository {
     this.cvUploads.splice(idx, 1);
     return true;
   }
+
+  async searchPublishedContent(
+    query: string,
+    nowIso: string,
+  ): Promise<{ projects: Project[]; insights: Insight[]; resources: Resource[] }> {
+    const needle = query.trim().toLowerCase();
+    if (needle.length < 2) {
+      return { projects: [], insights: [], resources: [] };
+    }
+    const nowMs = new Date(nowIso).getTime();
+
+    const projects = this.projects
+      .filter((p) => p.status === "published")
+      .filter((p) =>
+        `${p.title} ${p.summary} ${p.category} ${p.technologies.join(" ")}`
+          .toLowerCase()
+          .includes(needle),
+      )
+      .slice(0, 12)
+      .map((p) => ({
+        ...p,
+        technologies: [...p.technologies],
+        screenshots: [...p.screenshots],
+      }));
+
+    const insights = this.insights
+      .filter(
+        (i) =>
+          i.status === "published" ||
+          (i.status === "scheduled" && i.publishedAt && new Date(i.publishedAt).getTime() <= nowMs),
+      )
+      .filter((i) => `${i.title} ${i.summary} ${i.tags.join(" ")}`.toLowerCase().includes(needle))
+      .slice(0, 12)
+      .map((i) => ({ ...i, tags: [...i.tags] }));
+
+    const resources = this.resources
+      .filter((r) => r.status === "published")
+      .filter((r) => `${r.title} ${r.description} ${r.category}`.toLowerCase().includes(needle))
+      .slice(0, 12)
+      .map((r) => ({ ...r }));
+
+    return { projects, insights, resources };
+  }
+
+  async listNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+    return this.newsletterSubscribers.map((item) => ({ ...item }));
+  }
+
+  async getNewsletterSubscriberByEmail(email: string): Promise<NewsletterSubscriber | null> {
+    const normalized = email.trim().toLowerCase();
+    const found = this.newsletterSubscribers.find((item) => item.email === normalized);
+    return found ? { ...found } : null;
+  }
+
+  async getNewsletterSubscriberByToken(token: string): Promise<NewsletterSubscriber | null> {
+    const found = this.newsletterSubscribers.find((item) => item.unsubscribeToken === token);
+    return found ? { ...found } : null;
+  }
+
+  async upsertNewsletterSubscriber(
+    subscriber: NewsletterSubscriber,
+  ): Promise<NewsletterSubscriber> {
+    const normalizedEmail = subscriber.email.toLowerCase();
+    const idx = this.newsletterSubscribers.findIndex((item) => item.email === normalizedEmail);
+    const saved: NewsletterSubscriber = { ...subscriber, email: normalizedEmail };
+    if (idx >= 0) {
+      this.newsletterSubscribers[idx] = saved;
+    } else {
+      this.newsletterSubscribers.unshift(saved);
+    }
+    return { ...saved };
+  }
+
+  async deleteNewsletterSubscriber(id: string): Promise<boolean> {
+    const idx = this.newsletterSubscribers.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.newsletterSubscribers.splice(idx, 1);
+    return true;
+  }
 }
 
 const refs = {
@@ -368,6 +460,21 @@ const refs = {
   createCvUpload: makeFunctionReference<"mutation">("content:createCvUpload"),
   updateCvUpload: makeFunctionReference<"mutation">("content:updateCvUpload"),
   deleteCvUpload: makeFunctionReference<"mutation">("content:deleteCvUpload"),
+
+  searchPublicContent: makeFunctionReference<"query">("content:searchPublicContent"),
+  listNewsletterSubscribers: makeFunctionReference<"query">("content:listNewsletterSubscribers"),
+  getNewsletterSubscriberByEmail: makeFunctionReference<"query">(
+    "content:getNewsletterSubscriberByEmail",
+  ),
+  getNewsletterSubscriberByToken: makeFunctionReference<"query">(
+    "content:getNewsletterSubscriberByToken",
+  ),
+  upsertNewsletterSubscriber: makeFunctionReference<"mutation">(
+    "content:upsertNewsletterSubscriber",
+  ),
+  deleteNewsletterSubscriber: makeFunctionReference<"mutation">(
+    "content:deleteNewsletterSubscriber",
+  ),
 };
 
 type ConvexDoc<T> = T & {
@@ -736,6 +843,70 @@ export class ConvexContentRepository implements ContentRepository {
 
   async deleteCvUpload(id: string): Promise<boolean> {
     const result = (await this.getClient().mutation(refs.deleteCvUpload, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
+  async searchPublishedContent(
+    query: string,
+    nowIso: string,
+  ): Promise<{ projects: Project[]; insights: Insight[]; resources: Resource[] }> {
+    const result = (await this.getClient().query(refs.searchPublicContent, {
+      serverSecret: this.getSecret(),
+      query,
+      nowIso,
+    })) as {
+      projects?: ConvexDoc<Omit<Project, "id">>[];
+      insights?: ConvexDoc<Omit<Insight, "id">>[];
+      resources?: ConvexDoc<Omit<Resource, "id">>[];
+    };
+
+    return {
+      projects: (result.projects ?? []).map((doc) => stripConvexMeta<Project>(doc)),
+      insights: (result.insights ?? []).map((doc) => stripConvexMeta<Insight>(doc)),
+      resources: (result.resources ?? []).map((doc) => stripConvexMeta<Resource>(doc)),
+    };
+  }
+
+  async listNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+    const docs = (await this.getClient().query(refs.listNewsletterSubscribers, {
+      serverSecret: this.getSecret(),
+    })) as ConvexDoc<Omit<NewsletterSubscriber, "id">>[];
+    return docs.map((doc) => stripConvexMeta<NewsletterSubscriber>(doc));
+  }
+
+  async getNewsletterSubscriberByEmail(email: string): Promise<NewsletterSubscriber | null> {
+    const doc = (await this.getClient().query(refs.getNewsletterSubscriberByEmail, {
+      serverSecret: this.getSecret(),
+      email: email.toLowerCase(),
+    })) as ConvexDoc<Omit<NewsletterSubscriber, "id">> | null;
+    return doc ? stripConvexMeta<NewsletterSubscriber>(doc) : null;
+  }
+
+  async getNewsletterSubscriberByToken(token: string): Promise<NewsletterSubscriber | null> {
+    const doc = (await this.getClient().query(refs.getNewsletterSubscriberByToken, {
+      serverSecret: this.getSecret(),
+      token,
+    })) as ConvexDoc<Omit<NewsletterSubscriber, "id">> | null;
+    return doc ? stripConvexMeta<NewsletterSubscriber>(doc) : null;
+  }
+
+  async upsertNewsletterSubscriber(
+    subscriber: NewsletterSubscriber,
+  ): Promise<NewsletterSubscriber> {
+    const { id, ...rest } = subscriber;
+    const doc = (await this.getClient().mutation(refs.upsertNewsletterSubscriber, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...rest,
+    })) as ConvexDoc<Omit<NewsletterSubscriber, "id">>;
+    return stripConvexMeta<NewsletterSubscriber>(doc);
+  }
+
+  async deleteNewsletterSubscriber(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteNewsletterSubscriber, {
       serverSecret: this.getSecret(),
       externalId: id,
     })) as { deleted?: boolean };

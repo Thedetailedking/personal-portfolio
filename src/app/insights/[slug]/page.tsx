@@ -17,6 +17,11 @@ export async function generateMetadata({ params }: InsightPageProps): Promise<Me
     return {
       title: insight.title,
       description: insight.summary,
+      openGraph: {
+        type: "article",
+        title: insight.title,
+        description: insight.summary,
+      },
     };
   } catch {
     return { title: "Insight Not Found" };

@@ -11,12 +11,15 @@ import {
   Home,
   Mail,
   Menu,
+  Search,
   User,
   Users,
   X,
 } from "lucide-react";
 import type { SiteProfile } from "@/lib/schemas/admin";
 import { OWNER_PROFILE } from "@/lib/site-profile";
+import { NewsletterSignup } from "@/components/portfolio/newsletter-signup";
+import { SearchDialog } from "@/components/portfolio/search-dialog";
 import { IntroReveal } from "./intro-reveal";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -70,6 +73,18 @@ export function SiteShell({
   const activeProfile = profile ?? OWNER_PROFILE;
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -129,7 +144,16 @@ export function SiteShell({
               })}
             </nav>
 
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Search portfolio"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-secondary)] shadow-[var(--shadow-card)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
+              >
+                <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden sm:inline">Search</span>
+              </button>
               <ThemeToggle />
             </div>
           </div>
@@ -144,32 +168,37 @@ export function SiteShell({
 
         {/* Footer */}
         <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-24 md:pb-10">
-          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {activeProfile.name}
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {activeProfile.role} · {activeProfile.location}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              {activeProfile.socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
-                >
-                  <span>{social.label}</span>
-                  <ArrowUpRight
-                    className="h-3.5 w-3.5 transition-transform duration-150 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </a>
-              ))}
+          <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+            {!pathname.startsWith("/dashboard") && !pathname.startsWith("/admin") ? (
+              <NewsletterSignup />
+            ) : null}
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {activeProfile.name}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {activeProfile.role} · {activeProfile.location}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                {activeProfile.socialLinks.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
+                  >
+                    <span>{social.label}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 transition-transform duration-150 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </footer>
@@ -251,6 +280,22 @@ export function SiteShell({
               </button>
             </div>
             <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-3 text-left text-[var(--text-primary)]"
+              >
+                <Search className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">Search</p>
+                  <p className="truncate text-xs text-[var(--text-secondary)]">
+                    Search projects, insights & resources
+                  </p>
+                </div>
+              </button>
               {MOBILE_MORE_NAV.map(({ href, label, description, icon: Icon }) => {
                 const active = isRouteActive(pathname, href);
                 return (
@@ -276,6 +321,8 @@ export function SiteShell({
           </div>
         </div>
       ) : null}
+
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

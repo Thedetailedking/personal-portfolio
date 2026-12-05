@@ -1,6 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { z } from "zod";
-import { sendEnquiryNotification, type EmailNotificationResult } from "@/lib/email";
+import {
+  sendEnquiryNotification,
+  sendNewsletterBroadcast,
+  sendNewsletterWelcomeEmail,
+  type EmailNotificationResult,
+} from "@/lib/email";
+import { getSiteUrl } from "@/lib/env";
 import { HttpError } from "@/lib/http-error";
 import { OWNER_PROFILE } from "@/lib/site-profile";
 import {
@@ -15,6 +21,18 @@ import {
   type CvUploadRecord,
   type SiteProfile,
 } from "@/lib/schemas/admin";
+import {
+  newsletterBroadcastSchema,
+  newsletterSubscribeSchema,
+  newsletterUnsubscribeSchema,
+  sanitizeSearchQuery,
+  type NewsletterBroadcastInput,
+  type NewsletterBroadcastResult,
+  type NewsletterSubscriber,
+  type PublicNewsletterSubscriber,
+  type SearchResponse,
+  type SearchResultItem,
+} from "@/lib/schemas/phase4";
 import {
   enquirySubmissionSchema,
   insightInputSchema,
@@ -40,11 +58,28 @@ import {
 export interface ContentServiceDeps extends AuthServiceDeps {
   repository?: ContentRepository;
   enquiryRateLimiter?: LoginRateLimiter;
+  searchRateLimiter?: LoginRateLimiter;
+  newsletterRateLimiter?: LoginRateLimiter;
   now?: () => Date;
   sendEmail?: (enquiry: Enquiry) => Promise<EmailNotificationResult>;
+  sendWelcomeEmail?: (email: string, unsubscribeUrl: string) => Promise<EmailNotificationResult>;
+  sendBroadcastEmail?: (
+    recipients: Array<{ email: string; unsubscribeUrl: string }>,
+    input: NewsletterBroadcastInput,
+  ) => Promise<NewsletterBroadcastResult>;
 }
 
 const defaultEnquiryRateLimiter = new LoginRateLimiter({
+  maxFailures: 5,
+  lockoutMs: 15 * 60 * 1000,
+});
+
+const defaultSearchRateLimiter = new LoginRateLimiter({
+  maxFailures: 30,
+  lockoutMs: 60 * 1000,
+});
+
+const defaultNewsletterRateLimiter = new LoginRateLimiter({
   maxFailures: 5,
   lockoutMs: 15 * 60 * 1000,
 });
@@ -727,4 +762,203 @@ export async function rejectCvUploadAsAdmin(
   if (!deleted) {
     throw new HttpError(404, "CV_UPLOAD_NOT_FOUND", "CV upload record not found");
   }
+}
+
+// --- Phase 4: Global Search & Newsletter Workflows ---
+
+const INSIGHT_SEARCH_LABELS: Record<Insight["type"], string> = {
+  article: "Article",
+  short_post: "Short post",
+  video: "Video",
+};
+
+export async function searchPublicContent(
+  rawQuery: string,
+  clientIp: string,
+  deps?: ContentServiceDeps,
+): Promise<SearchResponse> {
+  const rateLimiter = deps?.searchRateLimiter ?? defaultSearchRateLimiter;
+  const rateKey = `search:${clientIp.trim().toLowerCase()}`;
+  rateLimiter.assertAllowed(rateKey);
+  rateLimiter.recordFailure(rateKey);
+
+  const query = sanitizeSearchQuery(rawQuery);
+  if (query.length < 2) {
+    return { query, results: [] };
+  }
+
+  const now = resolveNow(deps);
+  const raw = await resolveRepo(deps).searchPublishedContent(query, now.toISOString());
+
+  const results: SearchResultItem[] = [
+    ...raw.projects
+      .filter((project) => project.status === "published")
+      .map((project) => ({
+        id: project.id,
+        type: "project" as const,
+        typeLabel: "Project",
+        title: project.title,
+        summary: project.summary,
+        href: `/work/${project.slug}`,
+        meta: project.category,
+      })),
+    ...raw.insights
+      .filter((insight) => isInsightPubliclyVisible(insight, now))
+      .map((insight) => ({
+        id: insight.id,
+        type: "insight" as const,
+        typeLabel: INSIGHT_SEARCH_LABELS[insight.type],
+        title: insight.title,
+        summary: insight.summary,
+        href:
+          insight.type === "video" && insight.externalUrl
+            ? insight.externalUrl
+            : `/insights/${insight.slug}`,
+        external: insight.type === "video" && Boolean(insight.externalUrl),
+        meta: insight.platform ?? insight.tags[0],
+      })),
+    ...raw.resources
+      .filter((resource) => resource.status === "published")
+      .map((resource) => ({
+        id: resource.id,
+        type: "resource" as const,
+        typeLabel: "Resource",
+        title: resource.title,
+        summary: resource.description,
+        href: resource.accessUrl,
+        external: true,
+        meta: resource.category,
+      })),
+  ];
+
+  return { query, results };
+}
+
+function buildUnsubscribeUrl(token: string): string {
+  return `${getSiteUrl()}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+}
+
+function toPublicSubscriber(item: NewsletterSubscriber): PublicNewsletterSubscriber {
+  const { unsubscribeToken: _, ...rest } = item;
+  void _;
+  return rest;
+}
+
+export async function subscribeNewsletter(
+  rawInput: unknown,
+  clientIp: string,
+  deps?: ContentServiceDeps,
+): Promise<{ subscribed: boolean; status: "active" }> {
+  const rateLimiter = deps?.newsletterRateLimiter ?? defaultNewsletterRateLimiter;
+  const rateKey = `newsletter:${clientIp.trim().toLowerCase()}`;
+  rateLimiter.assertAllowed(rateKey);
+
+  const parsed = parseOrThrow(
+    newsletterSubscribeSchema,
+    rawInput,
+    "Please enter a valid email address",
+  );
+
+  if (parsed.website && parsed.website.trim().length > 0) {
+    throw new HttpError(400, "SPAM_DETECTED", "Newsletter submission rejected");
+  }
+
+  rateLimiter.recordFailure(rateKey);
+
+  const repo = resolveRepo(deps);
+  const existing = await repo.getNewsletterSubscriberByEmail(parsed.email);
+  if (existing && existing.status === "active") {
+    // Idempotent duplicate handling: stay silent without leaking or sending repeat emails.
+    return { subscribed: true, status: "active" };
+  }
+
+  const token = randomBytes(24).toString("hex");
+  const saved = await repo.upsertNewsletterSubscriber({
+    id: existing?.id ?? `sub-${randomUUID()}`,
+    email: parsed.email,
+    status: "active",
+    unsubscribeToken: token,
+    subscribedAt: resolveNow(deps).toISOString(),
+    unsubscribedAt: undefined,
+  });
+
+  const sendWelcome =
+    deps?.sendWelcomeEmail ??
+    ((email: string, unsubscribeUrl: string) => sendNewsletterWelcomeEmail(email, unsubscribeUrl));
+  await sendWelcome(saved.email, buildUnsubscribeUrl(saved.unsubscribeToken));
+
+  return { subscribed: true, status: "active" };
+}
+
+export async function unsubscribeNewsletter(
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<{ unsubscribed: boolean }> {
+  const parsed = parseOrThrow(
+    newsletterUnsubscribeSchema,
+    rawInput,
+    "Invalid unsubscribe token",
+  );
+  const repo = resolveRepo(deps);
+  const existing = await repo.getNewsletterSubscriberByToken(parsed.token);
+  if (!existing) {
+    throw new HttpError(404, "SUBSCRIBER_NOT_FOUND", "Subscription link not found or expired");
+  }
+
+  if (existing.status !== "unsubscribed") {
+    await repo.upsertNewsletterSubscriber({
+      ...existing,
+      status: "unsubscribed",
+      unsubscribedAt: resolveNow(deps).toISOString(),
+    });
+  }
+
+  return { unsubscribed: true };
+}
+
+export async function listNewsletterSubscribersAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<PublicNewsletterSubscriber[]> {
+  await requireAdminSession(accessToken, deps);
+  const items = await resolveRepo(deps).listNewsletterSubscribers();
+  return items.map(toPublicSubscriber);
+}
+
+export async function deleteNewsletterSubscriberAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<void> {
+  await requireAdminSession(accessToken, deps);
+  const deleted = await resolveRepo(deps).deleteNewsletterSubscriber(id);
+  if (!deleted) {
+    throw new HttpError(404, "SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+  }
+}
+
+export async function sendNewsletterBroadcastAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<NewsletterBroadcastResult> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(
+    newsletterBroadcastSchema,
+    rawInput,
+    "Please check the newsletter subject and body",
+  );
+
+  const subscribers = await resolveRepo(deps).listNewsletterSubscribers();
+  const activeRecipients = subscribers
+    .filter((item) => item.status === "active")
+    .map((item) => ({
+      email: item.email,
+      unsubscribeUrl: buildUnsubscribeUrl(item.unsubscribeToken),
+    }));
+
+  const sendBroadcast =
+    deps?.sendBroadcastEmail ??
+    ((recipients, input) => sendNewsletterBroadcast(recipients, input));
+  return sendBroadcast(activeRecipients, parsed);
 }

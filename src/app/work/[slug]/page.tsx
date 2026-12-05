@@ -17,6 +17,11 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
     return {
       title: project.seoTitle ?? project.title,
       description: project.seoDescription ?? project.summary,
+      openGraph: {
+        type: "article",
+        title: project.seoTitle ?? project.title,
+        description: project.seoDescription ?? project.summary,
+      },
     };
   } catch {
     return { title: "Project Not Found" };

@@ -18,7 +18,8 @@ type MutableTable =
   | "resources"
   | "testimonials"
   | "enquiries"
-  | "cvUploads";
+  | "cvUploads"
+  | "newsletterSubscribers";
 
 async function findByExternalId<T extends MutableTable>(
   ctx: GenericMutationCtx<DataModel>,
@@ -59,6 +60,11 @@ async function findByExternalId<T extends MutableTable>(
     case "cvUploads":
       return (await ctx.db
         .query("cvUploads")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "newsletterSubscribers":
+      return (await ctx.db
+        .query("newsletterSubscribers")
         .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
         .unique()) as Doc<T> | null;
   }
@@ -642,6 +648,199 @@ export const deleteCvUpload = mutationGeneric({
     if (!existing) return { deleted: false };
     // Remove the underlying private Convex File Storage blob alongside the metadata record.
     await ctx.storage.delete(existing.storageId);
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
+export const searchPublicContent = queryGeneric({
+  args: {
+    serverSecret: v.string(),
+    query: v.string(),
+    nowIso: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const needle = args.query.trim().toLowerCase();
+    if (needle.length < 2) {
+      return { projects: [], insights: [], resources: [] };
+    }
+
+    const [indexedProjects, allPublishedProjects, indexedInsights, publishedInsights, scheduledInsights, indexedResources, allPublishedResources] =
+      await Promise.all([
+        ctx.db
+          .query("projects")
+          .withSearchIndex("search_projects", (q) =>
+            q.search("title", args.query).eq("status", "published"),
+          )
+          .take(15),
+        ctx.db
+          .query("projects")
+          .withIndex("by_status", (q) => q.eq("status", "published"))
+          .collect(),
+        ctx.db
+          .query("insights")
+          .withSearchIndex("search_insights", (q) =>
+            q.search("title", args.query).eq("status", "published"),
+          )
+          .take(15),
+        ctx.db
+          .query("insights")
+          .withIndex("by_status", (q) => q.eq("status", "published"))
+          .collect(),
+        ctx.db
+          .query("insights")
+          .withIndex("by_status", (q) => q.eq("status", "scheduled"))
+          .collect(),
+        ctx.db
+          .query("resources")
+          .withSearchIndex("search_resources", (q) =>
+            q.search("title", args.query).eq("status", "published"),
+          )
+          .take(15),
+        ctx.db
+          .query("resources")
+          .withIndex("by_status", (q) => q.eq("status", "published"))
+          .collect(),
+      ]);
+
+    const projectMap = new Map<string, (typeof indexedProjects)[number]>();
+    for (const item of indexedProjects) {
+      projectMap.set(item.externalId, item);
+    }
+    for (const item of allPublishedProjects) {
+      if (
+        !projectMap.has(item.externalId) &&
+        `${item.title} ${item.summary} ${item.category} ${item.technologies.join(" ")}`
+          .toLowerCase()
+          .includes(needle)
+      ) {
+        projectMap.set(item.externalId, item);
+      }
+    }
+
+    const nowMs = new Date(args.nowIso).getTime();
+    const insightMap = new Map<string, (typeof indexedInsights)[number]>();
+    for (const item of indexedInsights) {
+      insightMap.set(item.externalId, item);
+    }
+    for (const item of publishedInsights) {
+      if (
+        !insightMap.has(item.externalId) &&
+        `${item.title} ${item.summary} ${item.tags.join(" ")}`.toLowerCase().includes(needle)
+      ) {
+        insightMap.set(item.externalId, item);
+      }
+    }
+    for (const item of scheduledInsights) {
+      if (
+        item.publishedAt &&
+        new Date(item.publishedAt).getTime() <= nowMs &&
+        !insightMap.has(item.externalId) &&
+        `${item.title} ${item.summary} ${item.tags.join(" ")}`.toLowerCase().includes(needle)
+      ) {
+        insightMap.set(item.externalId, item);
+      }
+    }
+
+    const resourceMap = new Map<string, (typeof indexedResources)[number]>();
+    for (const item of indexedResources) {
+      resourceMap.set(item.externalId, item);
+    }
+    for (const item of allPublishedResources) {
+      if (
+        !resourceMap.has(item.externalId) &&
+        `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(needle)
+      ) {
+        resourceMap.set(item.externalId, item);
+      }
+    }
+
+    return {
+      projects: Array.from(projectMap.values()).slice(0, 12),
+      insights: Array.from(insightMap.values()).slice(0, 12),
+      resources: Array.from(resourceMap.values()).slice(0, 12),
+    };
+  },
+});
+
+export const listNewsletterSubscribers = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db.query("newsletterSubscribers").collect();
+  },
+});
+
+export const getNewsletterSubscriberByEmail = queryGeneric({
+  args: { serverSecret: v.string(), email: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db
+      .query("newsletterSubscribers")
+      .withIndex("by_email", (q) => q.eq("email", args.email.toLowerCase()))
+      .unique();
+  },
+});
+
+export const getNewsletterSubscriberByToken = queryGeneric({
+  args: { serverSecret: v.string(), token: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db
+      .query("newsletterSubscribers")
+      .withIndex("by_unsubscribe_token", (q) => q.eq("unsubscribeToken", args.token))
+      .unique();
+  },
+});
+
+export const upsertNewsletterSubscriber = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    email: v.string(),
+    status: v.union(v.literal("active"), v.literal("unsubscribed")),
+    unsubscribeToken: v.string(),
+    subscribedAt: v.string(),
+    unsubscribedAt: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const normalizedEmail = args.email.toLowerCase();
+    const existing = await ctx.db
+      .query("newsletterSubscribers")
+      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
+      .unique();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        status: args.status,
+        unsubscribeToken: args.unsubscribeToken,
+        subscribedAt: args.subscribedAt,
+        unsubscribedAt: args.unsubscribedAt,
+      });
+      return await ctx.db.get(existing._id);
+    }
+
+    const doc = {
+      externalId: args.externalId,
+      email: normalizedEmail,
+      status: args.status,
+      unsubscribeToken: args.unsubscribeToken,
+      subscribedAt: args.subscribedAt,
+      unsubscribedAt: args.unsubscribedAt,
+    };
+    await ctx.db.insert("newsletterSubscribers", doc);
+    return doc;
+  },
+});
+
+export const deleteNewsletterSubscriber = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "newsletterSubscribers", args.externalId);
+    if (!existing) return { deleted: false };
     await ctx.db.delete(existing._id);
     return { deleted: true };
   },
