@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, FileText, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { estimateReadingTimeMinutes } from "@/lib/ai-cv";
 import type { Insight } from "@/lib/schemas/content";
 
@@ -47,8 +47,8 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
   }, [insights, selectedType]);
 
   return (
-    <div className="space-y-6">
-      <FilterPills
+    <div className="min-w-0 space-y-6">
+      <SegmentedTabs
         options={filterOptions}
         selected={selectedType}
         onSelect={setSelectedType}

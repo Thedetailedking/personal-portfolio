@@ -43,11 +43,14 @@ export function SegmentedTabs({
   }
 
   return (
-    <div className={`max-w-full overflow-x-auto pb-0.5 ${className}`}>
+    /* Complete outer frame stays whole on narrow screens while tabs scroll cleanly inside */
+    <div
+      className={`w-full max-w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 sm:w-fit ${className}`}
+    >
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="inline-flex min-w-max items-center gap-1 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1"
+        className="flex w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {options.map((option, index) => {
           const isActive = option.value === selected;
@@ -59,7 +62,7 @@ export function SegmentedTabs({
               aria-selected={isActive}
               onClick={() => onSelect(option.value)}
               onKeyDown={(e) => handleKeyDown(e, index)}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3.5 text-sm font-medium whitespace-nowrap select-none touch-manipulation transition-[background-color,color,box-shadow,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.98] ${
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-3.5 text-sm font-medium whitespace-nowrap select-none touch-manipulation transition-[background-color,color,box-shadow,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.98] ${
                 isActive
                   ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)] ring-1 ring-[var(--border-subtle)]"
                   : "text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"

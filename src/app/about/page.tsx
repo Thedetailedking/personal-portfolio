@@ -19,9 +19,9 @@ export default async function AboutPage() {
   const grouped = groupSkillsByCategory(skills);
 
   return (
-    <div className="space-y-14">
-      <section className="grid items-start gap-8 md:grid-cols-[1.2fr_0.8fr] md:gap-12">
-        <div>
+    <div className="min-w-0 space-y-14">
+      <section className="grid min-w-0 items-start gap-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-12">
+        <div className="min-w-0">
           <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-text)]">
             01 / ABOUT
           </p>
@@ -44,7 +44,7 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="card-surface overflow-hidden rounded-[var(--radius-card)] p-2">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)]">
               <Image
@@ -76,11 +76,11 @@ export default async function AboutPage() {
           title="Skills & Areas of Expertise"
           description="Grouped by how I contribute to engineering teams and business workflows."
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {grouped.map((group) => (
             <div
               key={group.key}
-              className="card-surface rounded-[var(--radius-card)] p-5"
+              className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
             >
               <h2 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h2>
               <ul className="mt-3 flex flex-wrap gap-2">

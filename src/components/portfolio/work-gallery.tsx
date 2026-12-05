@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { Project } from "@/lib/schemas/content";
 
 export function WorkGallery({ projects }: { projects: Project[] }) {
@@ -33,8 +33,8 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
   }, [projects, selectedCategory]);
 
   return (
-    <div className="space-y-6">
-      <FilterPills
+    <div className="min-w-0 space-y-6">
+      <SegmentedTabs
         options={categories}
         selected={selectedCategory}
         onSelect={setSelectedCategory}
@@ -52,13 +52,13 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           {filtered.map((project) => (
             <article
               key={project.id}
-              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
+              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6"
             >
-              <div>
+              <div className="min-w-0">
                 {project.coverImage ? (
                   <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
                     <Image

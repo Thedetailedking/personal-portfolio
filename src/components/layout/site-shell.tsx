@@ -102,18 +102,18 @@ export function SiteShell({
 
   if (isStudioOrAdminRoute) {
     return (
-      <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         {children}
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="flex min-h-[100dvh] w-full max-w-full flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <IntroReveal />
       <AnalyticsTracker />
 
-      <div id="site-shell-content" className="flex min-h-[100dvh] flex-1 flex-col">
+      <div id="site-shell-content" className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         {/* Refined Sticky Top Bar */}
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 md:h-[72px]">
@@ -172,8 +172,8 @@ export function SiteShell({
         </header>
 
         {/* Main Content Region with Fluid Route Entrance */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-16 md:pt-10">
-          <div key={pathname} className="page-enter">
+        <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-16 md:pt-10">
+          <div key={pathname} className="page-enter min-w-0">
             {children}
           </div>
         </main>

@@ -286,44 +286,39 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
       : 0;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Dedicated Studio Top Bar (no public portfolio navigation bar) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
-        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-h-[100dvh] w-full max-w-full flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Dedicated Studio Top Bar matching homepage top bar proportions & icon craft */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 backdrop-blur-md">
+        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 md:h-[72px]">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => selectSection("overview")}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-foreground)]"
+              className="group inline-flex min-h-11 min-w-0 items-center gap-2.5 text-left text-sm font-semibold tracking-tight text-[var(--text-primary)]"
               aria-label="Go to Studio Overview"
             >
-              AE
+              <span
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-foreground)] transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]"
+                aria-hidden="true"
+              >
+                AE
+              </span>
+              <span className="truncate font-[var(--font-display)] text-[15px] font-bold tracking-tight">
+                {activeNavMeta.label}
+              </span>
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="truncate font-[var(--font-display)] text-sm font-bold tracking-tight text-[var(--text-primary)] sm:text-base">
-                  {activeNavMeta.label}
-                </p>
-                <span className="hidden rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-text)] sm:inline-block">
-                  Studio
-                </span>
-              </div>
-              <p className="hidden truncate text-xs text-[var(--text-muted)] sm:block">
-                {activeNavMeta.description}
-              </p>
-            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
+          <div className="flex shrink-0 items-center gap-2">
+            <button
               type="button"
-              variant="secondary"
               onClick={() => selectSection("planner")}
-              className="hidden sm:inline-flex"
+              aria-label="Capture Idea"
+              title="Capture Idea"
+              className="hidden h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-[var(--shadow-card)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] sm:inline-flex"
             >
-              <Sparkles className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} aria-hidden="true" />
-              <span>Capture Idea</span>
-            </Button>
+              <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
 
             <button
               type="button"
@@ -331,20 +326,18 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               disabled={loading}
               aria-label="Refresh dashboard data"
               title="Refresh data"
-              className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:opacity-50"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-card)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden md:inline">Refresh</span>
             </button>
 
             <Link
               href="/"
               aria-label="Open live public portfolio"
               title="Switch to Live Portfolio"
-              className="hidden h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] md:inline-flex"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-card)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
             >
-              <span>View Site</span>
-              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
 
             <ThemeToggle />
@@ -352,9 +345,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         </div>
       </header>
 
-      <div className="flex flex-1 items-start">
+      <div className="flex min-w-0 flex-1 items-start">
         {/* Sticky Independently-Scrollable Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col">
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-16 md:lg:top-[72px] lg:flex lg:h-[calc(100dvh-4rem)] md:lg:h-[calc(100dvh-4.5rem)] lg:flex-col">
           <nav
             aria-label="Studio navigation"
             className="flex-1 space-y-5 overflow-y-auto p-3 overscroll-contain"
@@ -423,8 +416,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         </aside>
 
         {/* Main Scrollable Studio Workspace */}
-        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-12">
-          <div className="mx-auto max-w-5xl space-y-6">
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-12">
+          <div className="mx-auto min-w-0 max-w-5xl space-y-6">
             {notice ? (
               <div
                 role="status"
@@ -471,13 +464,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             ) : data ? (
               <>
                 {section === "overview" ? (
-                  <div className="space-y-6">
+                  <div className="min-w-0 space-y-6">
                     {/* Row 1: Executive Pulse KPIs */}
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                       <button
                         type="button"
                         onClick={() => selectSection("analytics")}
-                        className="card-surface card-interactive rounded-[var(--radius-card)] p-5 text-left"
+                        className="card-surface card-interactive min-w-0 rounded-[var(--radius-card)] p-5 text-left"
                       >
                         <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                           7-Day Visits
@@ -485,7 +478,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         <p className="mt-2 font-mono text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                           {data.analytics?.viewsLast7Days ?? 0}
                         </p>
-                        <p className="mt-1 font-mono text-xs text-[var(--accent-text)] tabular-nums">
+                        <p className="mt-1 truncate font-mono text-xs text-[var(--accent-text)] tabular-nums">
                           {trafficDelta >= 0 ? `+${trafficDelta}` : trafficDelta} vs prior 7d
                         </p>
                       </button>
@@ -493,7 +486,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       <button
                         type="button"
                         onClick={() => selectSection("analytics")}
-                        className="card-surface card-interactive rounded-[var(--radius-card)] p-5 text-left"
+                        className="card-surface card-interactive min-w-0 rounded-[var(--radius-card)] p-5 text-left"
                       >
                         <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                           Visitors & Conversion
@@ -501,7 +494,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         <p className="mt-2 font-mono text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                           {data.analytics?.uniqueSessions ?? 0}
                         </p>
-                        <p className="mt-1 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+                        <p className="mt-1 break-words font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                           {data.analytics?.enquiryConversionRatePct ?? 0}% enquiry rate ·{" "}
                           {data.analytics?.pagesPerSession ?? 0} pg/visit
                         </p>
@@ -512,7 +505,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         onClick={() =>
                           selectSection(counts.newEnquiries > 0 ? "enquiries" : "planner")
                         }
-                        className="card-surface card-interactive rounded-[var(--radius-card)] p-5 text-left"
+                        className="card-surface card-interactive min-w-0 rounded-[var(--radius-card)] p-5 text-left"
                       >
                         <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                           Pending Actions
@@ -520,7 +513,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         <p className="mt-2 font-mono text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                           {counts.pendingTotal}
                         </p>
-                        <p className="mt-1 font-mono text-xs text-[var(--accent-text)] tabular-nums">
+                        <p className="mt-1 break-words font-mono text-xs text-[var(--accent-text)] tabular-nums">
                           {counts.newEnquiries} leads · {counts.pendingCvs} CVs · {counts.drafts} drafts · {counts.scheduledSocial} social
                         </p>
                       </button>
@@ -528,7 +521,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                       <button
                         type="button"
                         onClick={() => selectSection("settings")}
-                        className="card-surface card-interactive rounded-[var(--radius-card)] p-5 text-left"
+                        className="card-surface card-interactive min-w-0 rounded-[var(--radius-card)] p-5 text-left"
                       >
                         <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                           Studio AI & Cloud
@@ -569,10 +562,10 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     </div>
 
                     {/* Row 2: Needs Attention Queue + 7-Day Traffic Sparkline */}
-                    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-                      <section className="card-surface space-y-4 rounded-[var(--radius-card)] p-5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
+                    <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                      <section className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
                             <h2 className="text-base font-semibold text-[var(--text-primary)]">
                               Needs Your Attention
                             </h2>
@@ -590,13 +583,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         </div>
 
                         {counts.pendingTotal === 0 ? (
-                          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-                            <div className="flex items-center gap-3">
+                          <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 sm:flex-row sm:items-center">
+                            <div className="flex min-w-0 items-center gap-3">
                               <CheckCircle2
                                 className="h-5 w-5 shrink-0 text-[var(--accent-text)]"
                                 strokeWidth={1.75}
                               />
-                              <div>
+                              <div className="min-w-0">
                                 <p className="text-sm font-medium text-[var(--text-primary)]">
                                   Inbox & draft queue are clear
                                 </p>
@@ -605,12 +598,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                 </p>
                               </div>
                             </div>
-                            <Button type="button" onClick={() => selectSection("planner")}>
+                            <Button type="button" onClick={() => selectSection("planner")} className="shrink-0">
                               New Idea
                             </Button>
                           </div>
                         ) : (
-                          <div className="space-y-2.5">
+                          <div className="min-w-0 space-y-2.5">
                             {data.enquiries
                               .filter((e) => e.status === "new")
                               .slice(0, 3)
@@ -619,9 +612,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={enquiry.id}
                                   type="button"
                                   onClick={() => selectSection("enquiries")}
-                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                                 >
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                                       New {enquiry.type} enquiry from {enquiry.fullName}
                                     </p>
@@ -643,13 +636,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={cv.id}
                                   type="button"
                                   onClick={() => selectSection("cv")}
-                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                                 >
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                                       Pending CV extraction: {cv.fileName}
                                     </p>
-                                    <p className="text-xs text-[var(--text-muted)]">
+                                    <p className="truncate text-xs text-[var(--text-muted)]">
                                       Approve extracted skills & highlights
                                     </p>
                                   </div>
@@ -673,9 +666,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={draft.item.id}
                                   type="button"
                                   onClick={() => selectSection("planner")}
-                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                                 >
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                                       {draft.kind} ({draft.item.status}): {draft.item.title}
                                     </p>
@@ -697,9 +690,9 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={post.id}
                                   type="button"
                                   onClick={() => selectSection("social")}
-                                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                                 >
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                                       Social {post.status} ({post.platform})
                                     </p>
@@ -721,28 +714,30 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                           <button
                             type="button"
                             onClick={() => selectSection("settings")}
-                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                           >
-                            <span className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                              <AlertCircle className="h-4 w-4 text-[var(--status-warning)]" />
-                              Add{" "}
-                              {!data.integrationStatus.groqConfigured &&
-                              !data.integrationStatus.deepgramConfigured
-                                ? "Groq & Deepgram API keys"
-                                : !data.integrationStatus.deepgramConfigured
-                                  ? "Deepgram API key for voice dictation"
-                                  : "Groq API key for smart CV & social drafting"}
+                            <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[var(--text-secondary)]">
+                              <AlertCircle className="h-4 w-4 shrink-0 text-[var(--status-warning)]" />
+                              <span className="truncate">
+                                Add{" "}
+                                {!data.integrationStatus.groqConfigured &&
+                                !data.integrationStatus.deepgramConfigured
+                                  ? "Groq & Deepgram API keys"
+                                  : !data.integrationStatus.deepgramConfigured
+                                    ? "Deepgram API key for voice dictation"
+                                    : "Groq API key for smart CV & social drafting"}
+                              </span>
                             </span>
-                            <span className="font-mono text-xs text-[var(--accent-text)]">
+                            <span className="shrink-0 font-mono text-xs text-[var(--accent-text)]">
                               Settings →
                             </span>
                           </button>
                         ) : null}
                       </section>
 
-                      <section className="card-surface flex flex-col justify-between space-y-4 rounded-[var(--radius-card)] p-5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
+                      <section className="card-surface flex min-w-0 flex-col justify-between space-y-4 rounded-[var(--radius-card)] p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
                             <h2 className="text-base font-semibold text-[var(--text-primary)]">
                               7-Day Traffic Snapshot
                             </h2>
@@ -759,11 +754,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                           </Button>
                         </div>
 
-                        <div className="flex h-28 items-end gap-2">
+                        <div className="flex h-28 min-w-0 items-end gap-1.5">
                           {(data.analytics?.dailyTrend ?? []).map((day) => {
                             const heightPct = Math.max(10, Math.round((day.views / maxTrend) * 100));
                             return (
-                              <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
+                              <div key={day.date} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
                                 <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
                                   {day.views}
                                 </span>
@@ -781,19 +776,19 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                           })}
                         </div>
 
-                        <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                        <div className="min-w-0 space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
                           {(data.analytics?.topPages ?? []).slice(0, 3).map((page) => (
                             <div
                               key={page.path}
-                              className="flex items-center justify-between text-xs"
+                              className="flex min-w-0 items-center justify-between gap-2 text-xs"
                             >
-                              <span className="truncate text-[var(--text-secondary)]">
+                              <span className="min-w-0 truncate text-[var(--text-secondary)]">
                                 <strong className="font-medium text-[var(--text-primary)]">
                                   {page.label}
                                 </strong>{" "}
                                 <span className="font-mono text-[var(--text-muted)]">{page.path}</span>
                               </span>
-                              <span className="font-mono font-semibold text-[var(--accent-text)] tabular-nums">
+                              <span className="shrink-0 font-mono font-semibold text-[var(--accent-text)] tabular-nums">
                                 {page.views}
                               </span>
                             </div>
@@ -803,8 +798,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     </div>
 
                     {/* Row 3: Portfolio Content & Audience Inventory Matrix */}
-                    <section className="card-surface rounded-[var(--radius-card)] p-5">
-                      <div className="mb-4 flex items-center justify-between">
+                    <section className="card-surface min-w-0 rounded-[var(--radius-card)] p-5">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-base font-semibold text-[var(--text-primary)]">
                           Portfolio Inventory
                         </h2>
@@ -813,7 +808,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                         </span>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {[
                           {
                             label: "Projects",
@@ -856,17 +851,17 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                             key={row.label}
                             type="button"
                             onClick={() => selectSection(row.target)}
-                            className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
                           >
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                                 {row.label}
                               </p>
                               <p className="truncate font-mono text-xs text-[var(--text-muted)]">
                                 {row.detail}
                               </p>
                             </div>
-                            <span className="font-mono text-xl font-bold text-[var(--accent-text)] tabular-nums">
+                            <span className="shrink-0 font-mono text-xl font-bold text-[var(--accent-text)] tabular-nums">
                               {row.total}
                             </span>
                           </button>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { EnquiryForm, type EnquiryFormType } from "@/components/ui/enquiry-form";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 const TAB_OPTIONS = [
   { value: "general", label: "General Contact" },
@@ -22,8 +22,8 @@ export function ContactTabs({ initialTab = "general" }: { initialTab?: EnquiryFo
   const [activeTab, setActiveTab] = useState<EnquiryFormType>(initialTab);
 
   return (
-    <div className="space-y-6">
-      <FilterPills
+    <div className="min-w-0 space-y-6">
+      <SegmentedTabs
         options={TAB_OPTIONS}
         selected={activeTab}
         onSelect={(value) => setActiveTab(value as EnquiryFormType)}

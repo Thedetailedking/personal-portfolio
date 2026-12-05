@@ -43,25 +43,25 @@ export default async function HomePage() {
   const groupedSkills = groupSkillsByCategory(skills);
 
   return (
-    <div className="space-y-16 md:space-y-20">
+    <div className="min-w-0 space-y-16 md:space-y-20">
       {/* 1. Hero / Professional Introduction */}
-      <section className="grid items-center gap-8 pt-2 md:grid-cols-[1.25fr_0.75fr] md:gap-12">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+      <section className="grid min-w-0 items-center gap-8 pt-2 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:gap-12">
+        <div className="min-w-0">
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
             <span
-              className="h-2 w-2 rounded-full bg-[var(--accent)]"
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]"
               aria-hidden="true"
             />
-            <span>{profile.availabilityLabel}</span>
+            <span className="truncate">{profile.availabilityLabel}</span>
           </div>
 
-          <h1 className="mt-5 text-[34px] font-bold leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+          <h1 className="mt-5 break-words text-[34px] font-bold leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-5xl">
             {profile.name}
           </h1>
-          <p className="mt-3 font-mono text-sm font-medium text-[var(--accent-text)]">
+          <p className="mt-3 break-words font-mono text-sm font-medium text-[var(--accent-text)]">
             {profile.role}
           </p>
-          <p className="mt-4 max-w-xl text-base leading-7 text-[var(--text-secondary)] sm:text-lg">
+          <p className="mt-4 max-w-xl break-words text-base leading-7 text-[var(--text-secondary)] sm:text-lg">
             {profile.tagline}
           </p>
 
@@ -119,14 +119,14 @@ export default async function HomePage() {
           }
         />
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid min-w-0 gap-4 md:grid-cols-3">
           {projects.slice(0, 3).map((project) => (
             <Link
               key={project.id}
               href={`/work/${project.slug}`}
-              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
+              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
-              <div>
+              <div className="min-w-0">
                 {project.coverImage ? (
                   <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
                     <Image
@@ -180,11 +180,11 @@ export default async function HomePage() {
           description="Core engineering capabilities across applied AI, automation, and full-stack product delivery."
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {groupedSkills.map((group) => (
             <div
               key={group.key}
-              className="card-surface rounded-[var(--radius-card)] p-5"
+              className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
             >
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -288,16 +288,16 @@ export default async function HomePage() {
           }
         />
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid min-w-0 gap-4 md:grid-cols-3">
           {resources.slice(0, 3).map((resource) => (
             <a
               key={resource.id}
               href={resource.accessUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
+              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
-              <div>
+              <div className="min-w-0">
                 {resource.previewImage ? (
                   <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
                     <Image
@@ -348,10 +348,10 @@ export default async function HomePage() {
           description="Structured 1-on-1 guidance for individuals and practical AI delivery for organizations."
         />
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-6">
-            <div>
-              <div className="flex items-center justify-between gap-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className="card-surface flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                   <Users className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Personal Mentorship</span>
@@ -377,9 +377,9 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-6">
-            <div>
-              <div className="flex items-center justify-between gap-2">
+          <div className="card-surface flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                   <Building2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Organizations & Teams</span>
@@ -415,13 +415,13 @@ export default async function HomePage() {
           title="What Teams & Mentees Say"
         />
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid min-w-0 gap-4 md:grid-cols-3">
           {testimonials.map((item) => (
             <figure
               key={item.id}
-              className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-5"
+              className="card-surface flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
-              <div>
+              <div className="min-w-0">
                 <Quote
                   className="h-5 w-5 text-[var(--accent-text)]"
                   strokeWidth={1.75}

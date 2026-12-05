@@ -77,6 +77,7 @@ export function CustomDateTimePicker({
 
   const selectedDate = useMemo(() => parseInitialDate(value), [value]);
   const [open, setOpen] = useState(false);
+  const [openAbove, setOpenAbove] = useState(false);
 
   const nowRef = useMemo(() => new Date(), []);
   const [viewYear, setViewYear] = useState(() => (selectedDate ?? nowRef).getFullYear());
@@ -94,6 +95,13 @@ export function CustomDateTimePicker({
     setViewMonth(base.getMonth());
     setDraftHour(selectedDate ? base.getHours() : 9);
     setDraftMinute(selectedDate ? Math.floor(base.getMinutes() / 15) * 15 : 0);
+
+    if (containerRef.current && typeof window !== "undefined") {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenAbove(spaceBelow < 390 && rect.top > spaceBelow);
+    }
+
     setOpen((prev) => !prev);
   }
 
@@ -162,62 +170,59 @@ export function CustomDateTimePicker({
   const displayValue = formatDisplay(selectedDate, mode);
   const effectiveDay = selectedDate ?? new Date(viewYear, viewMonth, new Date().getDate());
 
-  const panelBody = (
-    <div className="space-y-3 p-3.5">
-      {/* Quick Presets */}
+  const quickPresets =
+    mode === "datetime" ? (
       <div className="flex flex-wrap gap-1.5">
-        {mode === "datetime" ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                const soon = new Date(Date.now() + 60 * 60 * 1000);
-                setDraftHour(soon.getHours());
-                setDraftMinute(Math.floor(soon.getMinutes() / 15) * 15);
-                commitDate(soon, soon.getHours(), Math.floor(soon.getMinutes() / 15) * 15);
-                setOpen(false);
-              }}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
-            >
-              In 1 Hour
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuickPreset(1, 9, 0)}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
-            >
-              Tomorrow 09:00
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuickPreset(3, 14, 0)}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
-            >
-              +3 Days 14:00
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => applyQuickPreset(0)}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuickPreset(-1)}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
-            >
-              Yesterday
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            const soon = new Date(Date.now() + 60 * 60 * 1000);
+            setDraftHour(soon.getHours());
+            setDraftMinute(Math.floor(soon.getMinutes() / 15) * 15);
+            commitDate(soon, soon.getHours(), Math.floor(soon.getMinutes() / 15) * 15);
+            setOpen(false);
+          }}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+        >
+          In 1 Hour
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(1, 9, 0)}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+        >
+          Tomorrow 09:00
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(3, 14, 0)}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+        >
+          +3 Days 14:00
+        </button>
       </div>
+    ) : (
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(0)}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(-1)}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+        >
+          Yesterday
+        </button>
+      </div>
+    );
 
-      {/* Month Navigator */}
-      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+  const calendarSection = (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between">
         <button
           type="button"
           aria-label="Previous month"
@@ -237,12 +242,11 @@ export function CustomDateTimePicker({
         </button>
       </div>
 
-      {/* 7-column calendar grid */}
       <div className="grid grid-cols-7 gap-1 text-center">
         {WEEKDAYS.map((day) => (
           <span
             key={day}
-            className="py-1 font-mono text-[11px] font-medium text-[var(--text-muted)]"
+            className="py-0.5 font-mono text-[11px] font-medium text-[var(--text-muted)]"
           >
             {day}
           </span>
@@ -273,92 +277,94 @@ export function CustomDateTimePicker({
           );
         })}
       </div>
+    </div>
+  );
 
-      {/* Time Picker Controls */}
-      {mode === "datetime" ? (
-        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-              <Clock className="h-3.5 w-3.5 text-[var(--accent-text)]" strokeWidth={1.75} />
-              Time ({pad2(draftHour)}:{pad2(draftMinute)})
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Decrease hour"
-                onClick={() => {
-                  const nextH = (draftHour + 23) % 24;
-                  setDraftHour(nextH);
-                  commitDate(effectiveDay, nextH, draftMinute);
-                }}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] px-2.5 font-mono text-xs hover:bg-[var(--bg-subtle)]"
-              >
-                -1h
-              </button>
-              <button
-                type="button"
-                aria-label="Increase hour"
-                onClick={() => {
-                  const nextH = (draftHour + 1) % 24;
-                  setDraftHour(nextH);
-                  commitDate(effectiveDay, nextH, draftMinute);
-                }}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] px-2.5 font-mono text-xs hover:bg-[var(--bg-subtle)]"
-              >
-                +1h
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-1.5">
-            {MINUTE_CHOICES.map((min) => {
-              const active = draftMinute === min;
-              return (
-                <button
-                  key={min}
-                  type="button"
-                  onClick={() => {
-                    setDraftMinute(min);
-                    commitDate(effectiveDay, draftHour, min);
-                  }}
-                  className={`min-h-11 rounded-[var(--radius-chip)] border font-mono text-xs tabular-nums transition-colors duration-150 ${
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
-                      : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-                  }`}
-                >
-                  :{pad2(min)}
-                </button>
-              );
-            })}
-          </div>
+  const timeSection =
+    mode === "datetime" ? (
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+            <Clock className="h-3.5 w-3.5 text-[var(--accent-text)]" strokeWidth={1.75} />
+            Time ({pad2(draftHour)}:{pad2(draftMinute)})
+          </span>
         </div>
-      ) : null}
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            aria-label="Decrease hour"
+            onClick={() => {
+              const nextH = (draftHour + 23) % 24;
+              setDraftHour(nextH);
+              commitDate(effectiveDay, nextH, draftMinute);
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] px-2.5 font-mono text-xs hover:bg-[var(--bg-subtle)]"
+          >
+            -1 Hour
+          </button>
+          <button
+            type="button"
+            aria-label="Increase hour"
+            onClick={() => {
+              const nextH = (draftHour + 1) % 24;
+              setDraftHour(nextH);
+              commitDate(effectiveDay, nextH, draftMinute);
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-[var(--radius-chip)] border border-[var(--border-subtle)] px-2.5 font-mono text-xs hover:bg-[var(--bg-subtle)]"
+          >
+            +1 Hour
+          </button>
+        </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            onChange("");
-            setOpen(false);
-          }}
-          className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-        >
-          Clear
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)]"
-        >
-          Done
-        </button>
+        <div className="grid grid-cols-4 gap-1.5 md:grid-cols-2">
+          {MINUTE_CHOICES.map((min) => {
+            const active = draftMinute === min;
+            return (
+              <button
+                key={min}
+                type="button"
+                onClick={() => {
+                  setDraftMinute(min);
+                  commitDate(effectiveDay, draftHour, min);
+                }}
+                className={`min-h-11 rounded-[var(--radius-chip)] border font-mono text-xs tabular-nums transition-colors duration-150 ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
+                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                }`}
+              >
+                :{pad2(min)}
+              </button>
+            );
+          })}
+        </div>
       </div>
+    ) : null;
+
+  const footerActions = (
+    <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+      <button
+        type="button"
+        onClick={() => {
+          onChange("");
+          setOpen(false);
+        }}
+        className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+      >
+        Clear
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)]"
+      >
+        Done
+      </button>
     </div>
   );
 
   return (
-    <div ref={containerRef} className="relative space-y-1.5">
+    <div ref={containerRef} className="relative min-w-0 space-y-1.5">
       {label ? (
         <label htmlFor={controlId} className="block text-xs font-medium text-[var(--text-secondary)]">
           {label}
@@ -372,7 +378,7 @@ export function CustomDateTimePicker({
           disabled={disabled}
           aria-expanded={open}
           onClick={openPicker}
-          className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-left text-base text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50 sm:text-sm"
+          className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-left text-base text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50 sm:text-sm"
         >
           <span className={displayValue ? "truncate font-mono text-xs sm:text-sm" : "truncate text-[var(--text-muted)]"}>
             {displayValue || placeholder || (mode === "date" ? "Select date..." : "Pick date & time (optional)")}
@@ -393,9 +399,30 @@ export function CustomDateTimePicker({
 
       {open ? (
         <>
-          {/* Desktop Popover */}
-          <div className="popover-enter absolute left-0 top-full z-40 mt-1.5 hidden w-[320px] origin-top-left rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-popover)] shadow-[var(--shadow-card-hover)] md:block">
-            {panelBody}
+          {/* Compact Desktop Popover (side-by-side layout in datetime mode + smart upward flip) */}
+          <div
+            className={`popover-enter absolute left-0 z-40 hidden rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-popover)] p-4 shadow-[var(--shadow-card-hover)] md:block ${
+              openAbove ? "bottom-full mb-1.5 origin-bottom-left" : "top-full mt-1.5 origin-top-left"
+            } ${mode === "datetime" ? "w-[500px] max-w-[calc(100vw-2rem)]" : "w-[320px]"}`}
+          >
+            {mode === "datetime" ? (
+              <div className="grid grid-cols-[1fr_195px] gap-4">
+                <div>{calendarSection}</div>
+                <div className="flex flex-col justify-between gap-3 border-l border-[var(--border-subtle)] pl-4">
+                  <div className="space-y-3">
+                    {quickPresets}
+                    <div className="border-t border-[var(--border-subtle)] pt-3">{timeSection}</div>
+                  </div>
+                  {footerActions}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {quickPresets}
+                <div className="border-t border-[var(--border-subtle)] pt-3">{calendarSection}</div>
+                {footerActions}
+              </div>
+            )}
           </div>
 
           {/* Mobile Bottom Sheet */}
@@ -408,11 +435,18 @@ export function CustomDateTimePicker({
           >
             <div
               onClick={(event) => event.stopPropagation()}
-              className="sheet-enter w-full rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] pb-6 pt-3 overscroll-contain"
+              className="sheet-enter max-h-[86dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] p-4 pb-6 overscroll-contain"
               style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
             >
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--border-strong)]" />
-              {panelBody}
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+              <div className="space-y-3">
+                {quickPresets}
+                <div className="border-t border-[var(--border-subtle)] pt-3">{calendarSection}</div>
+                {timeSection ? (
+                  <div className="border-t border-[var(--border-subtle)] pt-3">{timeSection}</div>
+                ) : null}
+                {footerActions}
+              </div>
             </div>
           </div>
         </>

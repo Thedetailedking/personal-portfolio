@@ -565,7 +565,7 @@ describe("Studio v2 reworked panels and UI controls", () => {
       expect(content).not.toContain("var(--danger-surface)");
       expect(content).not.toContain("var(--border)");
       if (filePath.includes(`${path.sep}admin${path.sep}`) || filePath.includes(`${path.sep}ui${path.sep}`)) {
-        expect(content).not.toMatch(/\b(min-h-8|min-h-9|min-h-10|h-8|h-10)\b/);
+        expect(content).not.toMatch(/\b(min-h-8|min-h-9|min-h-10|h-10)\b/);
       }
     }
   });

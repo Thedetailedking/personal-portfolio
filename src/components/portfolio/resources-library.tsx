@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpRight, Download, FolderGit2, PlayCircle, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { trackPortfolioEvent } from "@/components/portfolio/analytics-tracker";
 import type { Resource } from "@/lib/schemas/content";
 
@@ -52,8 +52,8 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
   }, [resources, selectedType]);
 
   return (
-    <div className="space-y-6">
-      <FilterPills
+    <div className="min-w-0 space-y-6">
+      <SegmentedTabs
         options={options}
         selected={selectedType}
         onSelect={setSelectedType}
@@ -71,7 +71,7 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           {filtered.map((resource) => {
             const meta = RESOURCE_META[resource.type];
             const Icon = meta.icon;
@@ -79,9 +79,9 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
             return (
               <article
                 key={resource.id}
-                className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
+                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6"
               >
-                <div>
+                <div className="min-w-0">
                   {resource.previewImage ? (
                     <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
                       <Image
