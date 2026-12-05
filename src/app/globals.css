@@ -45,10 +45,11 @@
 
 .dark {
   color-scheme: dark;
-  --bg-canvas: #0a0c0b;
-  --bg-surface: #121614;
-  --bg-subtle: #191f1c;
-  --bg-popover: #1b221f;
+  /* Subtle yet clear step from obsidian canvas to elevated graphite card surface while preserving outlines */
+  --bg-canvas: #090b0a;
+  --bg-surface: #161b18;
+  --bg-subtle: #1f2622;
+  --bg-popover: #1d2420;
   --border-subtle: rgba(236, 253, 245, 0.09);
   --border-strong: rgba(236, 253, 245, 0.18);
 

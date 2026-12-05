@@ -54,12 +54,12 @@ context/ui-registry.md → reusable UI components proven in implementation (mana
 ### Dark Mode (Anodized Dark Graphite)
 | Token | Value | Role & Contrast |
 |---|---|---|
-| `--bg-canvas` | `#0a0c0b` | Primary page background (organic near-black, never harsh `#000`) |
-| `--bg-surface` | `#121614` | Elevated cards & panels (cleanly stepped from canvas) |
-| `--bg-subtle` | `#191f1c` | Secondary pills, code blocks, muted containers |
-| `--bg-popover` | `#1b221f` | Floating menus, selects, bottom sheets, modals |
-| `--border-subtle` | `rgba(236, 253, 245, 0.08)` | Quiet structural hairlines |
-| `--border-strong` | `rgba(236, 253, 245, 0.16)` | Inputs, hover borders, active dividers |
+| `--bg-canvas` | `#090b0a` | Primary page background (deep anodized obsidian, never harsh `#000`) |
+| `--bg-surface` | `#161b18` | Elevated cards & panels (visibly stepped above canvas without washing out) |
+| `--bg-subtle` | `#1f2622` | Secondary pills, code blocks, muted inner containers |
+| `--bg-popover` | `#1d2420` | Floating menus, selects, bottom sheets, modals |
+| `--border-subtle` | `rgba(236, 253, 245, 0.09)` | Quiet structural hairlines |
+| `--border-strong` | `rgba(236, 253, 245, 0.18)` | Inputs, hover borders, active dividers |
 | `--text-primary` | `#f3f6f4` | Headings & primary copy (>16:1 on canvas) |
 | `--text-secondary` | `#a7b3ac` | Supporting body & descriptions (>8.5:1 on canvas) |
 | `--text-muted` | `#829088` | Timestamps, metadata, captions (>5.4:1 on canvas) |

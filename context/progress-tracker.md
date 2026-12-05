@@ -10,6 +10,12 @@
 
 ## Current Status
 
+- **Dark Mode Surface Contrast Step-Up (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`src/app/globals.css`, `context/ui-tokens.md`):**
+    - Deepened `.dark` `--bg-canvas` to `#090b0a` and lifted `--bg-surface` (`#161b18`), `--bg-subtle` (`#1f2622`), and `--bg-popover` (`#1d2420`) while keeping the crisp hairline borders intact so cards separate clearly above the dark background without washing out.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 21 test files, 93/93 passed (`86.08%` stmts, `84.46%` funcs, `87.97%` lines); `pnpm build`: Next.js 16.5.0 compiled cleanly across 33/33 pages; `graphify update .`: `1,779` nodes, `4,406` edges, `120` communities.
+
 - **Settings Responsive Key Cards, Verified Groq Models & 60% Mobile More Drawer (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`src/lib/{ai-cv,schemas/studio}.ts`, `src/components/ui/custom-select.tsx`, `src/components/admin/{site-settings-panel,admin-dashboard}.tsx`, `src/components/layout/site-shell.tsx`):**
     - Verified Groq's active production models (`openai/gpt-oss-120b` default and `openai/gpt-oss-20b` ultra-fast alongside `llama-3.3-70b-versatile` / `llama-3.1-8b-instant`), removed retired `mixtral-8x7b-32768` & `gemma2-9b-it`, and added `resolveGroqModelCandidates()` automatic fallback retry in `callGroqJson()` on HTTP `400`/`404`/`410` model/availability errors.
