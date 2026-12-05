@@ -5,6 +5,7 @@ import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { deriveYouTubeThumbnail, estimateReadingTimeMinutes, slugifyTitle } from "@/lib/ai-cv";
 import type {
   Insight,
   Project,
@@ -13,6 +14,7 @@ import type {
   Testimonial,
 } from "@/lib/schemas/content";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { MediaUploadField, ScreenshotsListField } from "./media-upload-field";
 
 interface PanelCallbacks {
   onRefresh: () => Promise<void>;
@@ -103,6 +105,8 @@ export function ProjectsAdminPanel({
   const [implementation, setImplementation] = useState("");
   const [results, setResults] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
+  const [coverImage, setCoverImage] = useState("");
+  const [screenshots, setScreenshots] = useState<string[]>([]);
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [featured, setFeatured] = useState(false);
@@ -121,6 +125,8 @@ export function ProjectsAdminPanel({
     setImplementation("");
     setResults("");
     setLiveUrl("");
+    setCoverImage("");
+    setScreenshots([]);
     setSeoTitle("");
     setSeoDescription("");
     setFeatured(false);
@@ -140,6 +146,8 @@ export function ProjectsAdminPanel({
     setImplementation(item.implementation);
     setResults(item.results);
     setLiveUrl(item.liveUrl ?? "");
+    setCoverImage(item.coverImage ?? "");
+    setScreenshots(item.screenshots ?? []);
     setSeoTitle(item.seoTitle ?? "");
     setSeoDescription(item.seoDescription ?? "");
     setFeatured(item.featured);
@@ -164,6 +172,8 @@ export function ProjectsAdminPanel({
         implementation: implementation.trim(),
         results: results.trim(),
         liveUrl: liveUrl.trim() || undefined,
+        coverImage: coverImage.trim() || undefined,
+        screenshots,
         seoTitle: seoTitle.trim() || undefined,
         seoDescription: seoDescription.trim() || undefined,
         featured,
@@ -236,7 +246,13 @@ export function ProjectsAdminPanel({
               <input
                 required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTitle(next);
+                  if (creating && !editingId) {
+                    setSlug(slugifyTitle(next));
+                  }
+                }}
                 className={INPUT_CLASSES}
                 placeholder="AI Operations Triage Engine"
               />
@@ -360,6 +376,21 @@ export function ProjectsAdminPanel({
               />
             </div>
           </div>
+
+          <MediaUploadField
+            label="Cover Image"
+            value={coverImage}
+            onChange={setCoverImage}
+            onNotify={callbacks.onNotify}
+            onError={callbacks.onError}
+          />
+
+          <ScreenshotsListField
+            urls={screenshots}
+            onChange={setScreenshots}
+            onNotify={callbacks.onNotify}
+            onError={callbacks.onError}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -493,6 +524,7 @@ export function InsightsAdminPanel({
   const [summary, setSummary] = useState("");
   const [body, setBody] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [platform, setPlatform] = useState("YouTube");
   const [tags, setTags] = useState("AI Engineering");
   const [status, setStatus] = useState<Insight["status"]>("draft");
@@ -507,6 +539,7 @@ export function InsightsAdminPanel({
     setSummary("");
     setBody("");
     setExternalUrl("");
+    setThumbnailUrl("");
     setPlatform("YouTube");
     setTags("AI Engineering");
     setStatus("draft");
@@ -522,6 +555,7 @@ export function InsightsAdminPanel({
     setSummary(item.summary);
     setBody(item.body ?? "");
     setExternalUrl(item.externalUrl ?? "");
+    setThumbnailUrl(item.thumbnailUrl ?? "");
     setPlatform(item.platform ?? "YouTube");
     setTags(item.tags.join(", "));
     setStatus(item.status);
@@ -540,6 +574,7 @@ export function InsightsAdminPanel({
         summary: summary.trim(),
         body: type === "video" ? undefined : body.trim(),
         externalUrl: type === "video" ? externalUrl.trim() : externalUrl.trim() || undefined,
+        thumbnailUrl: thumbnailUrl.trim() || undefined,
         platform: type === "video" ? platform.trim() || "YouTube" : undefined,
         tags: tags
           .split(",")
@@ -627,7 +662,13 @@ export function InsightsAdminPanel({
               <input
                 required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTitle(next);
+                  if (creating && !editingId) {
+                    setSlug(slugifyTitle(next));
+                  }
+                }}
                 className={INPUT_CLASSES}
               />
             </div>
@@ -666,7 +707,12 @@ export function InsightsAdminPanel({
                 <input
                   required
                   value={externalUrl}
-                  onChange={(e) => setExternalUrl(e.target.value)}
+                  onChange={(e) => {
+                    const nextUrl = e.target.value;
+                    setExternalUrl(nextUrl);
+                    const yt = deriveYouTubeThumbnail(nextUrl);
+                    if (yt && !thumbnailUrl) setThumbnailUrl(yt);
+                  }}
                   className={INPUT_CLASSES}
                   placeholder="https://youtube.com/watch?v=..."
                 />
@@ -684,9 +730,14 @@ export function InsightsAdminPanel({
             </div>
           ) : (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Body Content
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Body Content
+                </label>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  ~{estimateReadingTimeMinutes(body)} min read
+                </span>
+              </div>
               <textarea
                 required
                 rows={5}
@@ -696,6 +747,14 @@ export function InsightsAdminPanel({
               />
             </div>
           )}
+
+          <MediaUploadField
+            label="Thumbnail / Cover Image (auto-filled for YouTube links)"
+            value={thumbnailUrl}
+            onChange={setThumbnailUrl}
+            onNotify={callbacks.onNotify}
+            onError={callbacks.onError}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -817,6 +876,7 @@ export function ResourcesAdminPanel({
   const [category, setCategory] = useState("Starter Kit");
   const [type, setType] = useState<Resource["type"]>("repository");
   const [accessUrl, setAccessUrl] = useState("");
+  const [previewImage, setPreviewImage] = useState("");
   const [instructions, setInstructions] = useState("");
   const [status, setStatus] = useState<Resource["status"]>("published");
 
@@ -828,6 +888,7 @@ export function ResourcesAdminPanel({
     setCategory("Starter Kit");
     setType("repository");
     setAccessUrl("");
+    setPreviewImage("");
     setInstructions("");
     setStatus("published");
   }
@@ -840,6 +901,7 @@ export function ResourcesAdminPanel({
     setCategory(item.category);
     setType(item.type);
     setAccessUrl(item.accessUrl);
+    setPreviewImage(item.previewImage ?? "");
     setInstructions(item.instructions ?? "");
     setStatus(item.status);
   }
@@ -854,6 +916,7 @@ export function ResourcesAdminPanel({
         category: category.trim(),
         type,
         accessUrl: accessUrl.trim(),
+        previewImage: previewImage.trim() || undefined,
         instructions: instructions.trim() || undefined,
         status,
       };
@@ -972,6 +1035,14 @@ export function ResourcesAdminPanel({
               className={INPUT_CLASSES}
             />
           </div>
+
+          <MediaUploadField
+            label="Preview Image (optional)"
+            value={previewImage}
+            onChange={setPreviewImage}
+            onNotify={callbacks.onNotify}
+            onError={callbacks.onError}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
@@ -1289,6 +1360,7 @@ export function TestimonialsAdminPanel({
   const [role, setRole] = useState("");
   const [organization, setOrganization] = useState("");
   const [quote, setQuote] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [status, setStatus] = useState<Testimonial["status"]>("published");
 
   function openCreate() {
@@ -1298,6 +1370,7 @@ export function TestimonialsAdminPanel({
     setRole("");
     setOrganization("");
     setQuote("");
+    setAvatarUrl("");
     setStatus("published");
   }
 
@@ -1308,6 +1381,7 @@ export function TestimonialsAdminPanel({
     setRole(item.role);
     setOrganization(item.organization);
     setQuote(item.quote);
+    setAvatarUrl(item.avatarUrl ?? "");
     setStatus(item.status);
   }
 
@@ -1320,6 +1394,7 @@ export function TestimonialsAdminPanel({
         role: role.trim(),
         organization: organization.trim(),
         quote: quote.trim(),
+        avatarUrl: avatarUrl.trim() || undefined,
         status,
       };
       if (editingId) {
@@ -1418,6 +1493,14 @@ export function TestimonialsAdminPanel({
               className={TEXTAREA_CLASSES}
             />
           </div>
+
+          <MediaUploadField
+            label="Author Photo / Avatar (optional)"
+            value={avatarUrl}
+            onChange={setAvatarUrl}
+            onNotify={callbacks.onNotify}
+            onError={callbacks.onError}
+          />
 
           <div className="flex justify-end gap-2">
             <Button

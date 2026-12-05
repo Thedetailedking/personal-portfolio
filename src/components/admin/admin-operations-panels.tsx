@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, FileUp, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { CheckCircle2, FileUp, RefreshCw, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -9,6 +9,7 @@ import { FilterPills } from "@/components/ui/filter-pills";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
 import type { Enquiry } from "@/lib/schemas/content";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { MediaUploadField } from "./media-upload-field";
 
 interface OperationsCallbacks {
   onRefresh: () => Promise<void>;
@@ -215,6 +216,7 @@ export function CvImportAdminPanel({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reextractingId, setReextractingId] = useState<string | null>(null);
   const [draftEdits, setDraftEdits] = useState<Record<string, CvExtractionDraft>>({});
   const [aboutHighlight, setAboutHighlight] = useState<Record<string, string>>({});
 
@@ -258,6 +260,35 @@ export function CvImportAdminPanel({
       callbacks.onError(error instanceof Error ? error.message : "Failed to upload CV");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleReextract(item: CvUploadRecord) {
+    setReextractingId(item.id);
+    try {
+      const res = await fetch(`/api/admin/cv-uploads/${item.id}/reextract`, {
+        method: "POST",
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(formatAdminError(body, "Could not re-extract CV"));
+      }
+      setDraftEdits((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      const engine = body?.item?.extractedData?.extractorEngine;
+      callbacks.onNotify(
+        engine === "groq"
+          ? "Re-extracted CV cleanly using Groq AI."
+          : "Re-extracted CV using local PDF parser (add Groq key in Settings for richer AI insights).",
+      );
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Re-extraction failed");
+    } finally {
+      setReextractingId(null);
     }
   }
 
@@ -349,31 +380,49 @@ export function CvImportAdminPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <FileUp className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
                       <p className="font-semibold text-[var(--text-primary)]">{item.fileName}</p>
                       <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                         {item.status}
+                      </span>
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        {draft.extractorEngine === "groq" ? "Groq AI" : "Local Parser"}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
                       {item.mimeType} · uploaded {new Date(item.uploadedAt).toLocaleString()}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      callbacks.onAskDelete({
-                        title: `Delete private CV "${item.fileName}"?`,
-                        description:
-                          "This removes both the extraction record and the private file from Convex File Storage.",
-                        endpoint: `/api/admin/cv-uploads/${item.id}`,
-                      })
-                    }
-                  >
-                    <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
-                    <span>Reject & Delete</span>
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      disabled={reextractingId === item.id}
+                      onClick={() => void handleReextract(item)}
+                    >
+                      <RefreshCw
+                        className={`h-4 w-4 ${reextractingId === item.id ? "animate-spin" : ""}`}
+                        strokeWidth={1.75}
+                      />
+                      <span>
+                        {reextractingId === item.id ? "Extracting..." : "Re-extract with Groq AI"}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        callbacks.onAskDelete({
+                          title: `Delete private CV "${item.fileName}"?`,
+                          description:
+                            "This removes both the extraction record and the private file from Convex File Storage.",
+                          endpoint: `/api/admin/cv-uploads/${item.id}`,
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                      <span>Reject & Delete</span>
+                    </Button>
+                  </div>
                 </div>
 
                 {draft.warnings.length > 0 ? (
@@ -440,9 +489,27 @@ export function CvImportAdminPanel({
                 {item.status === "pending" ? (
                   <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                        Optional About Story Highlight to Append on Approval
-                      </label>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-medium text-[var(--text-secondary)]">
+                          Optional About Story Highlight to Append on Approval
+                        </label>
+                        {draft.aboutSuggestion ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() =>
+                              setAboutHighlight((prev) => ({
+                                ...prev,
+                                [item.id]: draft.aboutSuggestion ?? "",
+                              }))
+                            }
+                            className="px-2.5 text-xs"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            Use AI Summary
+                          </Button>
+                        ) : null}
+                      </div>
                       <textarea
                         rows={2}
                         value={aboutHighlight[item.id] ?? ""}
@@ -490,7 +557,16 @@ export function ProfileAdminPanel({
   const [availabilityLabel, setAvailabilityLabel] = useState(profile.availabilityLabel);
   const [location, setLocation] = useState(profile.location);
   const [mentorshipFeeNgn, setMentorshipFeeNgn] = useState(profile.mentorshipFeeNgn);
+  const [portraitUrl, setPortraitUrl] = useState(profile.portraitUrl ?? profile.portraitPath ?? "");
+  const [defaultSeoDescription, setDefaultSeoDescription] = useState(
+    profile.defaultSeoDescription ?? "",
+  );
   const [aboutStoryText, setAboutStoryText] = useState(profile.aboutStory.join("\n\n"));
+  const [highlights, setHighlights] = useState(profile.highlights);
+  const [mentorshipIncludesText, setMentorshipIncludesText] = useState(
+    (profile.mentorshipIncludes ?? []).join("\n"),
+  );
+  const [mentorshipSteps, setMentorshipSteps] = useState(profile.mentorshipSteps ?? []);
   const [socialLinks, setSocialLinks] = useState(profile.socialLinks);
   const [saving, setSaving] = useState(false);
 
@@ -498,6 +574,18 @@ export function ProfileAdminPanel({
     event.preventDefault();
     setSaving(true);
     try {
+      const cleanedIncludes = mentorshipIncludesText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const cleanedSteps = mentorshipSteps
+        .map((item) => ({
+          step: item.step.trim(),
+          title: item.title.trim(),
+          text: item.text.trim(),
+        }))
+        .filter((item) => item.step && item.title && item.text);
+
       const payload = {
         name: name.trim(),
         role: role.trim(),
@@ -505,11 +593,17 @@ export function ProfileAdminPanel({
         availabilityLabel: availabilityLabel.trim(),
         location: location.trim(),
         mentorshipFeeNgn: mentorshipFeeNgn.trim(),
+        portraitUrl: portraitUrl.trim() || undefined,
+        defaultSeoDescription: defaultSeoDescription.trim() || undefined,
         aboutStory: aboutStoryText
           .split(/\n{2,}/)
           .map((p) => p.trim())
           .filter(Boolean),
-        highlights: profile.highlights,
+        highlights: highlights
+          .map((h) => ({ label: h.label.trim(), value: h.value.trim() }))
+          .filter((h) => h.label && h.value),
+        mentorshipIncludes: cleanedIncludes.length > 0 ? cleanedIncludes : undefined,
+        mentorshipSteps: cleanedSteps.length > 0 ? cleanedSteps : undefined,
         socialLinks: socialLinks
           .map((item) => ({ label: item.label.trim(), href: item.href.trim() }))
           .filter((item) => item.label && item.href),
@@ -604,6 +698,27 @@ export function ProfileAdminPanel({
           </div>
         </div>
 
+        <MediaUploadField
+          label="Homepage & About Portrait"
+          value={portraitUrl}
+          onChange={setPortraitUrl}
+          helperText="Upload a portrait image or keep /images/augustine-ezekiel.jpg."
+          onNotify={callbacks.onNotify}
+          onError={callbacks.onError}
+        />
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            Default SEO Meta Description (optional)
+          </label>
+          <input
+            value={defaultSeoDescription}
+            onChange={(e) => setDefaultSeoDescription(e.target.value)}
+            placeholder="Portfolio, AI engineering case studies, free resources, and practical mentorship by Augustine Ezekiel."
+            className={INPUT_CLASSES}
+          />
+        </div>
+
         <div>
           <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
             About Story (separate paragraphs with a blank line)
@@ -615,6 +730,129 @@ export function ProfileAdminPanel({
             onChange={(e) => setAboutStoryText(e.target.value)}
             className={TEXTAREA_CLASSES}
           />
+        </div>
+
+        {/* Highlights */}
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-xs text-[var(--text-muted)]">HERO & ABOUT HIGHLIGHT CARDS</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setHighlights((prev) => [...prev, { label: "", value: "" }])}
+            >
+              Add Highlight
+            </Button>
+          </div>
+          <div className="grid gap-3">
+            {highlights.map((item, idx) => (
+              <div key={idx} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
+                <input
+                  value={item.label}
+                  onChange={(e) =>
+                    setHighlights((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row)),
+                    )
+                  }
+                  placeholder="Specialty"
+                  className={INPUT_CLASSES}
+                />
+                <input
+                  value={item.value}
+                  onChange={(e) =>
+                    setHighlights((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, value: e.target.value } : row)),
+                    )
+                  }
+                  placeholder="AI Systems, Full-Stack Products, Workflows"
+                  className={INPUT_CLASSES}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setHighlights((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Mentorship Includes & Onboarding Steps */}
+        <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Mentorship Deliverables (one per line, shown on /mentorship)
+            </label>
+            <textarea
+              rows={4}
+              value={mentorshipIncludesText}
+              onChange={(e) => setMentorshipIncludesText(e.target.value)}
+              className={TEXTAREA_CLASSES}
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-xs text-[var(--text-muted)]">MENTORSHIP ONBOARDING STEPS</p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setMentorshipSteps((prev) => [
+                    ...prev,
+                    { step: `0${prev.length + 1}`, title: "", text: "" },
+                  ])
+                }
+              >
+                Add Step
+              </Button>
+            </div>
+            <div className="grid gap-3">
+              {mentorshipSteps.map((stepRow, idx) => (
+                <div key={idx} className="grid gap-2 sm:grid-cols-[80px_200px_1fr_auto]">
+                  <input
+                    value={stepRow.step}
+                    onChange={(e) =>
+                      setMentorshipSteps((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, step: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="01"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={stepRow.title}
+                    onChange={(e) =>
+                      setMentorshipSteps((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, title: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Apply"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={stepRow.text}
+                    onChange={(e) =>
+                      setMentorshipSteps((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, text: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Share your background and learning goals..."
+                    className={INPUT_CLASSES}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setMentorshipSteps((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">

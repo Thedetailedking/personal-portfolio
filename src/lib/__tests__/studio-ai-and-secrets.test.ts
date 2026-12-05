@@ -1,0 +1,118 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  deriveYouTubeThumbnail,
+  draftSocialPostsWithGroq,
+  estimateReadingTimeMinutes,
+  extractCvWithGroq,
+  slugifyTitle,
+} from "../ai-cv";
+import { analyticsEventInputSchema, socialAccountInputSchema, videoMetricInputSchema } from "../schemas/studio";
+import { decryptSecret, encryptSecret, maskSecret } from "../secret-box";
+
+describe("SecretBox AES-GCM encryption, Groq AI helpers & studio schemas", () => {
+  it("encrypts, decrypts, and masks secrets cleanly without exposing plaintext", () => {
+    const encrypted = encryptSecret("gsk_test_1234567890abcdef", "server-secret-xyz");
+    expect(encrypted).not.toContain("gsk_test_1234567890abcdef");
+    expect(decryptSecret(encrypted, "server-secret-xyz")).toBe("gsk_test_1234567890abcdef");
+    expect(decryptSecret(encrypted, "wrong-secret")).toBeNull();
+    expect(decryptSecret("malformed", "server-secret-xyz")).toBeNull();
+    expect(maskSecret("gsk_test_1234567890abcdef")).toBe("gsk_••••cdef");
+    expect(maskSecret("short")).toBe("••••");
+  });
+
+  it("derives YouTube thumbnails, reading time, and clean URL slugs", () => {
+    expect(deriveYouTubeThumbnail("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+    );
+    expect(deriveYouTubeThumbnail("https://youtu.be/dQw4w9WgXcQ")).toBe(
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+    );
+    expect(deriveYouTubeThumbnail("https://example.com/video")).toBeUndefined();
+    expect(estimateReadingTimeMinutes("word ".repeat(450))).toBe(3);
+    expect(slugifyTitle("AI Operations Triage Engine (v2)!")).toBe(
+      "ai-operations-triage-engine-v2",
+    );
+  });
+
+  it("parses Groq CV extraction JSON strictly and falls back gracefully on social drafts", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  skills: [{ name: "LangGraph", category: "ai_engineering" }],
+                  experienceHighlights: ["Built automated RAG triage workflows cutting latency 60%."],
+                  educationHighlights: ["B.Sc. Computer Science"],
+                  projectDrafts: [
+                    {
+                      slug: "rag-triage",
+                      title: "RAG Support Triage",
+                      summary: "Automated support routing backed by eval suites.",
+                      category: "AI Engineering",
+                      technologies: ["Python", "LangGraph"],
+                    },
+                  ],
+                  aboutSuggestion: "I build practical AI evaluation and workflow systems.",
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const extracted = await extractCvWithGroq("Resume text...", {
+      apiKey: "gsk_test_123456",
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+    expect(extracted.extractorEngine).toBe("groq");
+    expect(extracted.skills[0]?.name).toBe("LangGraph");
+    expect(extracted.projectDrafts[0]?.slug).toBe("rag-triage");
+
+    const templateDrafts = await draftSocialPostsWithGroq({
+      title: "Practical AI Evals",
+      summary: "Why automated evaluation suites prevent production regressions.",
+      kind: "insight",
+      url: "https://augustine.dev/insights/evals",
+      platforms: ["linkedin", "x"],
+    });
+    expect(templateDrafts.engine).toBe("template");
+    expect(templateDrafts.drafts.x.length).toBeLessThanOrEqual(280);
+    expect(templateDrafts.drafts.linkedin).toContain("Practical AI Evals");
+  });
+
+  it("validates studio analytics, social account, and video metric schemas", () => {
+    expect(
+      analyticsEventInputSchema.safeParse({
+        eventType: "project_view",
+        path: "/work/ai-triage",
+        entitySlug: "ai-triage",
+        sessionKey: "sess_123456",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      socialAccountInputSchema.safeParse({
+        platform: "linkedin",
+        handle: "@augustineezekiel",
+        profileUrl: "https://linkedin.com/in/augustine",
+        automationMode: "manual_handoff",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      videoMetricInputSchema.safeParse({
+        title: "AI Eval Walkthrough",
+        platform: "youtube",
+        url: "https://youtube.com/watch?v=abc12345",
+        views: 1250,
+        likes: 84,
+        comments: 12,
+        recordedAt: "2026-12-05",
+      }).success,
+    ).toBe(true);
+  });
+});

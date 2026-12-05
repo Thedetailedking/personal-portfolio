@@ -29,6 +29,14 @@ const ONBOARDING_STEPS = [
 
 export default async function MentorshipPage() {
   const profile = await getPublicSiteProfile();
+  const mentorshipIncludes =
+    profile.mentorshipIncludes && profile.mentorshipIncludes.length > 0
+      ? profile.mentorshipIncludes
+      : MENTORSHIP_INCLUDES;
+  const onboardingSteps =
+    profile.mentorshipSteps && profile.mentorshipSteps.length > 0
+      ? profile.mentorshipSteps
+      : ONBOARDING_STEPS;
 
   return (
     <div className="space-y-14">
@@ -61,7 +69,7 @@ export default async function MentorshipPage() {
             What is included
           </h2>
           <ul className="mt-4 space-y-3">
-            {MENTORSHIP_INCLUDES.map((item) => (
+            {mentorshipIncludes.map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
                 <Check
                   className="mt-1 h-4 w-4 shrink-0 text-[var(--accent-text)]"
@@ -76,7 +84,7 @@ export default async function MentorshipPage() {
           <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
             <p className="font-mono text-xs text-[var(--text-muted)]">HOW ONBOARDING WORKS</p>
             <ol className="mt-3 grid gap-3 sm:grid-cols-2">
-              {ONBOARDING_STEPS.map((item) => (
+              {onboardingSteps.map((item) => (
                 <li
                   key={item.step}
                   className="rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-3.5"

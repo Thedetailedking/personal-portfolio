@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, FileText, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterPills } from "@/components/ui/filter-pills";
+import { estimateReadingTimeMinutes } from "@/lib/ai-cv";
 import type { Insight } from "@/lib/schemas/content";
 
 const TYPE_META = {
@@ -71,40 +73,58 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
             const isVideo = item.type === "video" && item.externalUrl;
 
             const content = (
-              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--accent-text)]">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{meta.label}</span>
-                    {item.platform ? <span>· {item.platform}</span> : null}
-                    {item.publishedAt ? (
-                      <span className="text-[var(--text-muted)] tabular-nums">
-                        · {new Date(item.publishedAt).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <h2 className="mt-1.5 text-lg font-semibold text-[var(--text-primary)]">
-                    {item.title}
-                  </h2>
-                  <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
-                    {item.summary}
-                  </p>
-                  {item.tags.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
+              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                  {item.thumbnailUrl ? (
+                    <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] sm:h-20 sm:w-32">
+                      <Image
+                        src={item.thumbnailUrl}
+                        alt={item.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
                     </div>
                   ) : null}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--accent-text)]">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{meta.label}</span>
+                      {item.platform ? <span>· {item.platform}</span> : null}
+                      {item.type !== "video" ? (
+                        <span className="text-[var(--text-muted)]">
+                          · {estimateReadingTimeMinutes(item.body)} min read
+                        </span>
+                      ) : null}
+                      {item.publishedAt ? (
+                        <span className="text-[var(--text-muted)] tabular-nums">
+                          · {new Date(item.publishedAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+                    <h2 className="mt-1.5 text-lg font-semibold text-[var(--text-primary)]">
+                      {item.title}
+                    </h2>
+                    <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
+                      {item.summary}
+                    </p>
+                    {item.tags.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
 
                 <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--accent-text)]">

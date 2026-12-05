@@ -54,3 +54,9 @@
 - **Evidence:** Phase 3 independent `/review` caught `handleAdminUploadCv` and JSON mutation handlers parsing bodies before checking the admin session cookie, turning unauthenticated empty/malformed requests into `400` instead of `401`.
 - **Structural Guard:** `src/app/api/content/__tests__/admin-routes.test.ts` asserts `expect(res.status).toBe(401)` across all unauthenticated `/api/admin/**` route wrappers; `src/server/content/api-handlers.ts` shares `requireAdminToken(...)`.
 - **Applies To:** `src/server/content/api-handlers.ts`, `src/app/api/**`, `src/app/api/content/__tests__/admin-routes.test.ts`
+
+### Enforce UI Token, Motion & Touch-Target Hygiene With a Structural Component Scan
+- **Rule:** Never ship `transition-all`, native `<select>`, `window.confirm()`, `type="search"`, undefined `var(--danger)` tokens, or sub-`44px` (`min-h-8`/`min-h-9`) buttons in `src/components/**`, and always strip `undefined` keys from partial update payloads before merging into in-memory stores.
+- **Evidence:** Studio Rework independent `/review` caught `transition-all` in `AnalyticsStudioPanel`, `var(--danger)` tokens, sub-44px buttons, missing required project draft fields in Quick Idea Capture, and `undefined` keys overwriting fields on partial updates.
+- **Structural Guard:** `src/components/admin/__tests__/studio-ui.test.tsx` automatically scans `src/components/**/*.{ts,tsx}` during `pnpm test` for forbidden UI patterns and undefined `--danger` CSS tokens.
+- **Applies To:** `src/components/**`, `src/server/content/content-service.ts`, `src/app/layout.tsx`

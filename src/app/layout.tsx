@@ -29,30 +29,37 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
-  title: {
-    default: "Augustine Ezekiel — AI Engineer & Product Developer",
-    template: "%s | Augustine Ezekiel",
-  },
-  description:
-    "Personal portfolio of Augustine Ezekiel — AI Engineer & Product Developer building practical AI-powered products, workflow automations, and business solutions.",
-  openGraph: {
-    type: "website",
-    siteName: "Augustine Ezekiel",
-    title: "Augustine Ezekiel — AI Engineer & Product Developer",
-    description:
-      "Practical AI-powered products, workflow automations, case studies, resources, and mentorship.",
-    images: [{ url: "/images/augustine-ezekiel.jpg", alt: "Augustine Ezekiel" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Augustine Ezekiel — AI Engineer & Product Developer",
-    description:
-      "Practical AI-powered products, workflow automations, case studies, resources, and mentorship.",
-    images: ["/images/augustine-ezekiel.jpg"],
-  },
-};
+const DEFAULT_SEO_DESCRIPTION =
+  "Personal portfolio of Augustine Ezekiel — AI Engineer & Product Developer building practical AI-powered products, workflow automations, and business solutions.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getPublicSiteProfile();
+  const titleDefault = `${profile.name} — ${profile.role}`;
+  const description = profile.defaultSeoDescription || DEFAULT_SEO_DESCRIPTION;
+  const portrait = profile.portraitPath || "/images/augustine-ezekiel.jpg";
+
+  return {
+    metadataBase: new URL(getSiteUrl()),
+    title: {
+      default: titleDefault,
+      template: `%s | ${profile.name}`,
+    },
+    description,
+    openGraph: {
+      type: "website",
+      siteName: profile.name,
+      title: titleDefault,
+      description,
+      images: [{ url: portrait, alt: profile.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: titleDefault,
+      description,
+      images: [portrait],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

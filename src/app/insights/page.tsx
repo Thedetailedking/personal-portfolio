@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { InsightsFeed } from "@/components/portfolio/insights-feed";
 import { listPublicInsights } from "@/server/content/content-service";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Insights",
   description: "Articles, short engineering notes, and external videos by Augustine Ezekiel.",

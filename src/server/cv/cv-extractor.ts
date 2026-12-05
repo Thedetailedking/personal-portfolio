@@ -1,3 +1,5 @@
+import { extractText } from "unpdf";
+import { extractCvWithGroq, type GroqClientOptions } from "@/lib/ai-cv";
 import { HttpError } from "@/lib/http-error";
 import { cvExtractionDraftSchema, type CvExtractionDraft } from "@/lib/schemas/admin";
 import type { Skill } from "@/lib/schemas/content";
@@ -19,7 +21,7 @@ interface KnownSkillRule {
 }
 
 const KNOWN_SKILL_RULES: KnownSkillRule[] = [
-  { label: "LLM Systems & Prompt Engineering", pattern: /\b(llm|prompt engineering|gpt|claude|gemini|openai|anthropic)\b/i, category: "ai_engineering" },
+  { label: "LLM Systems & Prompt Engineering", pattern: /\b(llm|prompt engineering|gpt|claude|gemini|openai|anthropic|groq)\b/i, category: "ai_engineering" },
   { label: "RAG & Vector Search", pattern: /\b(rag|retrieval|embeddings|vector|pinecone|qdrant|weaviate)\b/i, category: "ai_engineering" },
   { label: "AI Evaluation & Guardrails", pattern: /\b(eval|evals|evaluation|guardrails|benchmark)\b/i, category: "ai_engineering" },
   { label: "LangGraph & Agent Workflows", pattern: /\b(langgraph|langchain|ai agents?|multi-agent)\b/i, category: "ai_automation" },
@@ -122,24 +124,34 @@ function toSlug(title: string): string {
   return base.length >= 2 ? base : "cv-project-draft";
 }
 
-export function extractCvDataFromBuffer(
+export async function extractRawTextFromCvBuffer(
   bytes: Uint8Array,
   mimeType: string,
   fileName: string,
-): CvExtractionDraft {
-  const warnings: string[] = [];
-  let text = "";
-
+): Promise<string> {
   if (mimeType === "application/pdf" || getExtension(fileName) === ".pdf") {
-    const latin = Buffer.from(bytes).toString("latin1");
-    text = decodePdfLiteralStrings(latin);
-    if (text.trim().length < 30) {
-      warnings.push(
-        "This PDF appears compressed or image-based. Review and enter any missing skills or experience manually before approving.",
-      );
+    try {
+      const parsed = await extractText(new Uint8Array(bytes), { mergePages: true });
+      const merged = typeof parsed.text === "string" ? parsed.text.trim() : "";
+      if (merged.length >= 20) {
+        return merged;
+      }
+    } catch {
+      // Fallback to raw literal extraction for minimal/unusual PDF structures.
     }
-  } else {
-    text = Buffer.from(bytes).toString("utf8");
+    const latin = Buffer.from(bytes).toString("latin1");
+    return decodePdfLiteralStrings(latin).trim();
+  }
+
+  return Buffer.from(bytes).toString("utf8").trim();
+}
+
+export function extractCvDataFromText(text: string, extraWarnings: string[] = []): CvExtractionDraft {
+  const warnings = [...extraWarnings];
+  if (text.trim().length < 30 && warnings.length === 0) {
+    warnings.push(
+      "Could not extract enough text from this file (it may be an image-only scan). Review or add items manually before approving.",
+    );
   }
 
   const normalizedLines = text
@@ -226,5 +238,57 @@ export function extractCvDataFromBuffer(
     projectDrafts,
     rawTextPreview: text.trim().slice(0, 2500),
     warnings,
+    extractorEngine: "local",
   });
+}
+
+export function extractCvDataFromBuffer(
+  bytes: Uint8Array,
+  mimeType: string,
+  fileName: string,
+): CvExtractionDraft {
+  let text = "";
+  if (mimeType === "application/pdf" || getExtension(fileName) === ".pdf") {
+    const latin = Buffer.from(bytes).toString("latin1");
+    text = decodePdfLiteralStrings(latin);
+  } else {
+    text = Buffer.from(bytes).toString("utf8");
+  }
+  return extractCvDataFromText(text);
+}
+
+export async function extractCvFromRawText(
+  rawText: string,
+  groqOpts?: GroqClientOptions,
+): Promise<CvExtractionDraft> {
+  if (rawText.trim().length < 30) {
+    return extractCvDataFromText(rawText);
+  }
+  if (!groqOpts?.apiKey) {
+    return extractCvDataFromText(rawText, [
+      "Add your Groq API key in Settings & AI Keys for intelligent LLM extraction.",
+    ]);
+  }
+  try {
+    return await extractCvWithGroq(rawText, groqOpts);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Groq request failed";
+    return extractCvDataFromText(rawText, [
+      `Groq AI fallback used local extraction (${reason}).`,
+    ]);
+  }
+}
+
+export async function extractCvIntelligence(input: {
+  bytes: Uint8Array;
+  mimeType: string;
+  fileName: string;
+  groqOpts?: GroqClientOptions;
+}): Promise<{ extractedData: CvExtractionDraft; rawText: string }> {
+  const rawText = await extractRawTextFromCvBuffer(input.bytes, input.mimeType, input.fileName);
+  const extractedData = await extractCvFromRawText(rawText, input.groqOpts);
+  return {
+    extractedData,
+    rawText: rawText.slice(0, 18000),
+  };
 }

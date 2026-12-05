@@ -19,6 +19,7 @@ import {
 import type { SiteProfile } from "@/lib/schemas/admin";
 import { OWNER_PROFILE } from "@/lib/site-profile";
 import { NewsletterSignup } from "@/components/portfolio/newsletter-signup";
+import { AnalyticsTracker } from "@/components/portfolio/analytics-tracker";
 import { SearchDialog } from "@/components/portfolio/search-dialog";
 import { IntroReveal } from "./intro-reveal";
 import { ThemeToggle } from "./theme-toggle";
@@ -100,6 +101,7 @@ export function SiteShell({
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <IntroReveal />
+      <AnalyticsTracker />
 
       <div id="site-shell-content" className="flex min-h-[100dvh] flex-1 flex-col">
         {/* Refined Sticky Top Bar */}

@@ -94,6 +94,12 @@ export const profileSocialLinkSchema = z.object({
   href: safeHttpUrlSchema,
 });
 
+export const mentorshipStepSchema = z.object({
+  step: singleLineText(1, 10, "Step number"),
+  title: singleLineText(2, 80, "Step title"),
+  text: singleLineText(4, 240, "Step description"),
+});
+
 export const siteProfileInputSchema = z.object({
   name: singleLineText(2, 100, "Name"),
   role: singleLineText(2, 120, "Role"),
@@ -101,8 +107,12 @@ export const siteProfileInputSchema = z.object({
   availabilityLabel: singleLineText(2, 140, "Availability label"),
   location: singleLineText(2, 100, "Location"),
   mentorshipFeeNgn: singleLineText(1, 40, "Mentorship fee"),
+  portraitUrl: z.string().trim().max(500).optional(),
+  defaultSeoDescription: z.string().trim().max(320).optional(),
   aboutStory: z.array(z.string().trim().min(10).max(2000)).min(1).max(8),
   highlights: z.array(profileHighlightSchema).min(1).max(6),
+  mentorshipIncludes: z.array(singleLineText(3, 240, "Mentorship item")).min(1).max(8).optional(),
+  mentorshipSteps: z.array(mentorshipStepSchema).min(1).max(6).optional(),
   socialLinks: z.array(profileSocialLinkSchema).max(10),
 });
 
@@ -135,6 +145,8 @@ export const cvExtractionDraftSchema = z.object({
   projectDrafts: z.array(cvExtractedProjectDraftSchema).max(10),
   rawTextPreview: z.string().max(4000),
   warnings: z.array(z.string().max(240)).max(10),
+  extractorEngine: z.enum(["groq", "local"]).optional(),
+  aboutSuggestion: z.string().trim().max(2000).optional(),
 });
 
 export type CvExtractionDraft = z.infer<typeof cvExtractionDraftSchema>;
@@ -160,6 +172,7 @@ export interface CvUploadRecord {
   fileSizeBytes?: number;
   status: z.infer<typeof cvUploadStatusSchema>;
   extractedData?: CvExtractionDraft;
+  rawText?: string;
   uploadedAt: string;
   reviewedAt?: string;
 }

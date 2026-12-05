@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Download, FolderGit2, PlayCircle, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterPills } from "@/components/ui/filter-pills";
+import { trackPortfolioEvent } from "@/components/portfolio/analytics-tracker";
 import type { Resource } from "@/lib/schemas/content";
 
 const RESOURCE_META = {
@@ -80,6 +82,17 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
                 className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
               >
                 <div>
+                  {resource.previewImage ? (
+                    <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                      <Image
+                        src={resource.previewImage}
+                        alt={resource.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : null}
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                       <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -104,7 +117,20 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
                 </div>
 
                 <div className="mt-5 pt-2">
-                  <Button href={resource.accessUrl} external variant="secondary" className="w-full sm:w-auto">
+                  <Button
+                    href={resource.accessUrl}
+                    external
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                    onClick={() =>
+                      trackPortfolioEvent({
+                        eventType: "resource_click",
+                        path: "/resources",
+                        entitySlug: resource.id,
+                        entityTitle: resource.title,
+                      })
+                    }
+                  >
                     <span>Access Resource</span>
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </Button>

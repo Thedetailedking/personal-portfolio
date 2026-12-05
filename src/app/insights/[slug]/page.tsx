@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { AnalyticsTracker } from "@/components/portfolio/analytics-tracker";
 import { Button } from "@/components/ui/button";
+import { estimateReadingTimeMinutes } from "@/lib/ai-cv";
 import { HttpError } from "@/lib/http-error";
 import { getPublicInsightBySlug } from "@/server/content/content-service";
+
+export const dynamic = "force-dynamic";
 
 interface InsightPageProps {
   params: Promise<{ slug: string }>;
@@ -45,6 +50,11 @@ export default async function InsightDetailPage({ params }: InsightPageProps) {
 
   return (
     <article className="mx-auto max-w-2xl space-y-8">
+      <AnalyticsTracker
+        eventType="insight_view"
+        entitySlug={insight.slug}
+        entityTitle={insight.title}
+      />
       <div>
         <Link
           href="/insights"
@@ -60,6 +70,9 @@ export default async function InsightDetailPage({ params }: InsightPageProps) {
             : insight.type === "short_post"
               ? "SHORT POST"
               : "EXTERNAL VIDEO"}
+          {insight.type !== "video" ? (
+            <span> · {estimateReadingTimeMinutes(insight.body)} min read</span>
+          ) : null}
           {insight.publishedAt
             ? ` · ${new Date(insight.publishedAt).toLocaleDateString("en-US", {
                 month: "long",
@@ -73,6 +86,18 @@ export default async function InsightDetailPage({ params }: InsightPageProps) {
           {insight.title}
         </h1>
         <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">{insight.summary}</p>
+
+        {insight.thumbnailUrl ? (
+          <div className="relative mt-6 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+            <Image
+              src={insight.thumbnailUrl}
+              alt={insight.title}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+        ) : null}
       </div>
 
       {insight.type === "video" && insight.externalUrl ? (

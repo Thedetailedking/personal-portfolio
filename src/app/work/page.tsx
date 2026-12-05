@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { WorkGallery } from "@/components/portfolio/work-gallery";
 import { listPublicProjects } from "@/server/content/content-service";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Work",
   description: "Selected AI engineering, automation, and product case studies by Augustine Ezekiel.",

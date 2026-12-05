@@ -17,13 +17,15 @@ Answers what external libraries and providers **Personal Portfolio Platform** us
 | `shadcn/ui` | Accessible component primitives styled with `context/ui-tokens.md` | https://ui.shadcn.com |
 | `resend` (`6.42.x`) | Transactional email & newsletter delivery behind `src/lib/email.ts` (installed in Phase 3) | https://resend.com/docs |
 | `@vercel/analytics` (`2.0.x`) | Client-side analytics tracking mounted in `src/app/layout.tsx` (installed in Phase 4) | https://vercel.com/docs/analytics |
+| `unpdf` (`2.2.x`) | Pure-JS server-side PDF text extraction inside `src/server/cv/cv-extractor.ts` (installed in Studio rework) | https://github.com/unjs/unpdf |
 
 > **Verify Before Installing (Self-Healing Rule):** Treat the package names above as **suggested starting packages**, not unverified literals. Before installing any package for the first time (Phase 1 scaffold or any new integration), check the live package registry or official documentation to confirm the exact current official package name, install command, and recommended setup. If a package was renamed, deprecated, or replaced by a newer official SDK, install the current official package and update this table in `context/library-docs.md` in the same task. Do not swap core vendor/stack choices (e.g., database, auth, or hosting provider) without an explicit user decision.
 
 ## 2. Provider Adapter Boundaries
 - **Resend** → keep provider-specific SDK payloads inside `src/lib/email.ts` so domain code depends on project-owned interfaces.
 - **Vercel Analytics** → keep provider-specific SDK payloads inside `src/app/layout.tsx` so domain code depends on project-owned interfaces.
-- **Social Platforms** → keep provider-specific SDK payloads inside `src/app/dashboard/social.tsx` so domain code depends on project-owned interfaces.
+- **Groq AI** → keep OpenAI-compatible HTTP calls and JSON extraction prompts inside `src/lib/ai-cv.ts` and encrypted key management inside `src/lib/secret-box.ts`.
+- **Social Platforms** → keep webhook dispatch, copy-ready handoff, and social studio queue state inside `src/server/content/content-service.ts` and `src/components/admin/social-studio-panel.tsx`.
 
 ## 3. Companion Agent Skills
 

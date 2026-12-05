@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { AnalyticsTracker } from "@/components/portfolio/analytics-tracker";
 import { Button } from "@/components/ui/button";
 import { HttpError } from "@/lib/http-error";
 import { getPublicProjectBySlug } from "@/server/content/content-service";
+
+export const dynamic = "force-dynamic";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -50,6 +54,11 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
   return (
     <article className="mx-auto max-w-3xl space-y-10">
+      <AnalyticsTracker
+        eventType="project_view"
+        entitySlug={project.slug}
+        entityTitle={project.title}
+      />
       <div>
         <Link
           href="/work"
@@ -86,6 +95,18 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             </Button>
           </div>
         ) : null}
+
+        {project.coverImage ? (
+          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+            <Image
+              src={project.coverImage}
+              alt={project.title}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="space-y-6">
@@ -104,6 +125,28 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           </section>
         ))}
       </div>
+
+      {project.screenshots.length > 0 ? (
+        <section className="space-y-4">
+          <p className="font-mono text-xs text-[var(--accent-text)]">05 / PRODUCT SCREENS</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {project.screenshots.map((shotUrl, idx) => (
+              <div
+                key={`${shotUrl}-${idx}`}
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+              >
+                <Image
+                  src={shotUrl}
+                  alt={`${project.title} screenshot ${idx + 1}`}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">

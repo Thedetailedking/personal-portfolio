@@ -1,14 +1,39 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { z } from "zod";
 import {
+  DEFAULT_GROQ_MODEL,
+  deriveYouTubeThumbnail,
+  draftSocialPostsWithGroq,
+  type GroqClientOptions,
+} from "@/lib/ai-cv";
+import {
   sendEnquiryNotification,
   sendNewsletterBroadcast,
   sendNewsletterWelcomeEmail,
   type EmailNotificationResult,
 } from "@/lib/email";
+import { getResendEnv, parseEnv } from "@/lib/env";
 import { getSiteUrl } from "@/lib/env";
 import { HttpError } from "@/lib/http-error";
+import { decryptSecret, encryptSecret, maskSecret } from "@/lib/secret-box";
 import { OWNER_PROFILE } from "@/lib/site-profile";
+import {
+  analyticsEventInputSchema,
+  integrationSettingsInputSchema,
+  socialAccountInputSchema,
+  socialDraftGenerationInputSchema,
+  socialPostInputSchema,
+  socialPostUpdateSchema,
+  videoMetricInputSchema,
+  videoMetricUpdateSchema,
+  type AnalyticsSummary,
+  type IntegrationSettingsPublic,
+  type SocialAccountPublic,
+  type SocialAccountRecord,
+  type SocialPlatform,
+  type SocialPost,
+  type VideoMetric,
+} from "@/lib/schemas/studio";
 import {
   cvApproveInputSchema,
   enquiryStatusUpdateSchema,
@@ -49,7 +74,12 @@ import {
 } from "@/lib/schemas/content";
 import { requireAdminSession, type AuthServiceDeps } from "@/server/auth/auth-service";
 import { LoginRateLimiter } from "@/server/auth/rate-limiter";
-import { extractCvDataFromBuffer, validateCvUploadInput } from "@/server/cv/cv-extractor";
+import {
+  extractCvFromRawText,
+  extractCvIntelligence,
+  validateCvUploadInput,
+} from "@/server/cv/cv-extractor";
+import { seedPortfolioContent, type SeedSummary } from "./seed-runner";
 import {
   getDefaultContentRepository,
   type ContentRepository,
@@ -60,7 +90,10 @@ export interface ContentServiceDeps extends AuthServiceDeps {
   enquiryRateLimiter?: LoginRateLimiter;
   searchRateLimiter?: LoginRateLimiter;
   newsletterRateLimiter?: LoginRateLimiter;
+  analyticsRateLimiter?: LoginRateLimiter;
   now?: () => Date;
+  secretKey?: string;
+  fetchImpl?: typeof fetch;
   sendEmail?: (enquiry: Enquiry) => Promise<EmailNotificationResult>;
   sendWelcomeEmail?: (email: string, unsubscribeUrl: string) => Promise<EmailNotificationResult>;
   sendBroadcastEmail?: (
@@ -84,6 +117,11 @@ const defaultNewsletterRateLimiter = new LoginRateLimiter({
   lockoutMs: 15 * 60 * 1000,
 });
 
+const defaultAnalyticsRateLimiter = new LoginRateLimiter({
+  maxFailures: 60,
+  lockoutMs: 60 * 1000,
+});
+
 function resolveRepo(deps?: ContentServiceDeps): ContentRepository {
   return deps?.repository ?? getDefaultContentRepository();
 }
@@ -105,6 +143,20 @@ function parseOrThrow<T>(schema: z.ZodType<T>, raw: unknown, message: string): T
   return parsed.data;
 }
 
+export const DEFAULT_MENTORSHIP_INCLUDES = [
+  "1-on-1 personal guidance tailored to your field and development goals",
+  "Weekly live teaching and mentorship meetings",
+  "Practical code, architecture, and portfolio project reviews",
+  "Access to a private communication group after payment confirmation",
+];
+
+export const DEFAULT_MENTORSHIP_STEPS = [
+  { step: "01", title: "Submit enquiry", text: "Share your current background and learning goals below." },
+  { step: "02", title: "Review & reply", text: "Augustine reviews your submission and reaches out directly." },
+  { step: "03", title: "Confirm payment", text: "Schedule details and the ₦100,000 fee are discussed and confirmed." },
+  { step: "04", title: "Onboarding", text: "You join the private communication group and begin weekly sessions." },
+];
+
 export function getDefaultSiteProfile(): SiteProfile {
   return {
     name: OWNER_PROFILE.name,
@@ -116,6 +168,8 @@ export function getDefaultSiteProfile(): SiteProfile {
     mentorshipFeeNgn: OWNER_PROFILE.mentorshipFeeNgn,
     aboutStory: [...OWNER_PROFILE.aboutStory],
     highlights: OWNER_PROFILE.highlights.map((item) => ({ ...item })),
+    mentorshipIncludes: [...DEFAULT_MENTORSHIP_INCLUDES],
+    mentorshipSteps: DEFAULT_MENTORSHIP_STEPS.map((item) => ({ ...item })),
     socialLinks: OWNER_PROFILE.socialLinks.map((item) => ({ ...item })),
   };
 }
@@ -358,13 +412,12 @@ export async function updateProjectAsAdmin(
     }
   }
 
-  const updates = {
-    ...parsed,
-    publishedAt:
-      parsed.status === "published" && !parsed.publishedAt
-        ? resolveNow(deps).toISOString()
-        : parsed.publishedAt,
-  };
+  const updates: Partial<Project> = { ...parsed };
+  if (parsed.status === "published" && !parsed.publishedAt) {
+    updates.publishedAt = resolveNow(deps).toISOString();
+  } else if (parsed.publishedAt === undefined) {
+    delete updates.publishedAt;
+  }
 
   const updated = await repo.updateProject(id, updates);
   if (!updated) {
@@ -409,6 +462,9 @@ export async function createInsightAsAdmin(
 
   return repo.createInsight({
     ...parsed,
+    thumbnailUrl:
+      parsed.thumbnailUrl ||
+      (parsed.type === "video" ? deriveYouTubeThumbnail(parsed.externalUrl) : undefined),
     id: `ins-${randomUUID()}`,
     publishedAt:
       parsed.status === "published"
@@ -434,13 +490,21 @@ export async function updateInsightAsAdmin(
     }
   }
 
-  const updates = {
-    ...parsed,
-    publishedAt:
-      parsed.status === "published" && !parsed.publishedAt
-        ? resolveNow(deps).toISOString()
-        : parsed.publishedAt,
-  };
+  const updates: Partial<Insight> = { ...parsed };
+  const derivedThumb =
+    parsed.thumbnailUrl ||
+    (parsed.type === "video" ? deriveYouTubeThumbnail(parsed.externalUrl) : undefined);
+  if (derivedThumb) {
+    updates.thumbnailUrl = derivedThumb;
+  } else if (parsed.thumbnailUrl === undefined) {
+    delete updates.thumbnailUrl;
+  }
+
+  if (parsed.status === "published" && !parsed.publishedAt) {
+    updates.publishedAt = resolveNow(deps).toISOString();
+  } else if (parsed.publishedAt === undefined) {
+    delete updates.publishedAt;
+  }
 
   const updated = await repo.updateInsight(id, updates);
   if (!updated) {
@@ -622,6 +686,39 @@ export async function updateSiteProfileAsAdmin(
   });
 }
 
+function resolveEncryptionSecret(deps?: ContentServiceDeps): string {
+  return (
+    deps?.secretKey ??
+    parseEnv().CONVEX_SERVER_SECRET ??
+    "local-offline-dev-encryption-key"
+  );
+}
+
+async function resolveGroqConfig(
+  repo: ContentRepository,
+  deps?: ContentServiceDeps,
+): Promise<GroqClientOptions | undefined> {
+  const settings = await repo.getIntegrationSettings();
+  const model = settings?.groqModel || DEFAULT_GROQ_MODEL;
+  if (settings?.groqApiKeyEncrypted) {
+    const decrypted = decryptSecret(settings.groqApiKeyEncrypted, resolveEncryptionSecret(deps));
+    if (decrypted) {
+      return { apiKey: decrypted, model, fetchImpl: deps?.fetchImpl };
+    }
+  }
+  const envKey = parseEnv().GROQ_API_KEY;
+  if (envKey) {
+    return { apiKey: envKey, model, fetchImpl: deps?.fetchImpl };
+  }
+  return undefined;
+}
+
+function toClientCvUpload(record: CvUploadRecord): CvUploadRecord {
+  const { rawText: _, ...safe } = record;
+  void _;
+  return safe;
+}
+
 // --- Private CV Upload, Extraction & Approval ---
 
 export async function listCvUploadsAsAdmin(
@@ -629,7 +726,8 @@ export async function listCvUploadsAsAdmin(
   deps?: ContentServiceDeps,
 ): Promise<CvUploadRecord[]> {
   await requireAdminSession(accessToken, deps);
-  return resolveRepo(deps).listCvUploads();
+  const items = await resolveRepo(deps).listCvUploads();
+  return items.map(toClientCvUpload);
 }
 
 export async function uploadCvAsAdmin(
@@ -639,11 +737,14 @@ export async function uploadCvAsAdmin(
 ): Promise<CvUploadRecord> {
   await requireAdminSession(accessToken, deps);
   const { normalizedMimeType } = validateCvUploadInput(fileInput);
-  const extractedData = extractCvDataFromBuffer(
-    fileInput.bytes,
-    normalizedMimeType,
-    fileInput.fileName,
-  );
+  const repo = resolveRepo(deps);
+  const groqOpts = await resolveGroqConfig(repo, deps);
+  const { extractedData, rawText } = await extractCvIntelligence({
+    bytes: fileInput.bytes,
+    mimeType: normalizedMimeType,
+    fileName: fileInput.fileName,
+    groqOpts,
+  });
 
   const record: CvUploadRecord = {
     id: `cv-${randomUUID()}`,
@@ -652,10 +753,35 @@ export async function uploadCvAsAdmin(
     fileSizeBytes: fileInput.bytes.byteLength,
     status: "pending",
     extractedData,
+    rawText,
     uploadedAt: resolveNow(deps).toISOString(),
   };
 
-  return resolveRepo(deps).createCvUpload(record, fileInput.bytes);
+  const saved = await repo.createCvUpload(record, fileInput.bytes);
+  return toClientCvUpload(saved);
+}
+
+export async function reextractCvUploadAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<CvUploadRecord> {
+  await requireAdminSession(accessToken, deps);
+  const repo = resolveRepo(deps);
+  const uploads = await repo.listCvUploads();
+  const target = uploads.find((item) => item.id === id);
+  if (!target) {
+    throw new HttpError(404, "CV_UPLOAD_NOT_FOUND", "CV upload record not found");
+  }
+
+  const rawText = target.rawText ?? target.extractedData?.rawTextPreview ?? "";
+  const groqOpts = await resolveGroqConfig(repo, deps);
+  const extractedData = await extractCvFromRawText(rawText, groqOpts);
+  const updated = await repo.updateCvUpload(id, { extractedData });
+  if (!updated) {
+    throw new HttpError(404, "CV_UPLOAD_NOT_FOUND", "CV upload record not found");
+  }
+  return toClientCvUpload(updated);
 }
 
 export async function approveCvUploadAsAdmin(
@@ -728,8 +854,12 @@ export async function approveCvUploadAsAdmin(
         availabilityLabel: currentProfile.availabilityLabel,
         location: currentProfile.location,
         mentorshipFeeNgn: currentProfile.mentorshipFeeNgn,
+        portraitUrl: currentProfile.portraitUrl,
+        defaultSeoDescription: currentProfile.defaultSeoDescription,
         aboutStory: updatedStory,
         highlights: currentProfile.highlights,
+        mentorshipIncludes: currentProfile.mentorshipIncludes,
+        mentorshipSteps: currentProfile.mentorshipSteps,
         socialLinks: currentProfile.socialLinks,
         updatedAt: resolveNow(deps).toISOString(),
       });
@@ -746,7 +876,7 @@ export async function approveCvUploadAsAdmin(
   }
 
   return {
-    upload: updatedUpload,
+    upload: toClientCvUpload(updatedUpload),
     addedSkills,
     addedProjects,
   };
@@ -961,4 +1091,495 @@ export async function sendNewsletterBroadcastAsAdmin(
     deps?.sendBroadcastEmail ??
     ((recipients, input) => sendNewsletterBroadcast(recipients, input));
   return sendBroadcast(activeRecipients, parsed);
+}
+
+// --- Studio Rework: Media Uploads, Starter Seed, AI Settings, Socials & Analytics ---
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+function validatePublicImageUpload(input: {
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}): string {
+  if (input.bytes.byteLength === 0) {
+    throw new HttpError(400, "EMPTY_IMAGE_FILE", "Uploaded image file is empty");
+  }
+  if (input.bytes.byteLength > MAX_IMAGE_BYTES) {
+    throw new HttpError(400, "IMAGE_TOO_LARGE", "Image exceeds the 4 MB upload limit");
+  }
+  const b = input.bytes;
+  const isPng =
+    b.byteLength >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  const isJpeg = b.byteLength >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const isWebp =
+    b.byteLength >= 12 &&
+    Buffer.from(b.subarray(0, 4)).toString("ascii") === "RIFF" &&
+    Buffer.from(b.subarray(8, 12)).toString("ascii") === "WEBP";
+
+  if (isPng) return "image/png";
+  if (isJpeg) return "image/jpeg";
+  if (isWebp) return "image/webp";
+
+  throw new HttpError(
+    400,
+    "INVALID_IMAGE_FILE",
+    "Image must be a valid PNG, JPEG, or WebP file",
+  );
+}
+
+export async function uploadPublicMediaAsAdmin(
+  accessToken: string | null | undefined,
+  fileInput: { fileName: string; mimeType: string; bytes: Uint8Array },
+  deps?: ContentServiceDeps,
+): Promise<{ url: string }> {
+  await requireAdminSession(accessToken, deps);
+  const normalizedMime = validatePublicImageUpload(fileInput);
+  return resolveRepo(deps).uploadPublicMedia(fileInput.bytes, normalizedMime);
+}
+
+export async function seedStarterContentAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<SeedSummary> {
+  await requireAdminSession(accessToken, deps);
+  return seedPortfolioContent(resolveRepo(deps));
+}
+
+export async function getIntegrationSettingsAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<IntegrationSettingsPublic> {
+  await requireAdminSession(accessToken, deps);
+  const stored = await resolveRepo(deps).getIntegrationSettings();
+  const env = parseEnv();
+  const groqEnvFallback = Boolean(env.GROQ_API_KEY);
+  return {
+    groqConfigured: Boolean(stored?.groqApiKeyEncrypted) || groqEnvFallback,
+    groqEnvFallback: !stored?.groqApiKeyEncrypted && groqEnvFallback,
+    groqKeyHint: stored?.groqKeyHint,
+    groqModel: stored?.groqModel ?? DEFAULT_GROQ_MODEL,
+    resendConfigured: Boolean(getResendEnv()),
+    convexConfigured: Boolean(env.NEXT_PUBLIC_CONVEX_URL && env.CONVEX_SERVER_SECRET),
+    updatedAt: stored?.updatedAt,
+  };
+}
+
+export async function updateIntegrationSettingsAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<IntegrationSettingsPublic> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(
+    integrationSettingsInputSchema,
+    rawInput,
+    "Invalid integration settings",
+  );
+  const repo = resolveRepo(deps);
+  const secret = resolveEncryptionSecret(deps);
+
+  const groqApiKeyEncrypted = parsed.groqApiKey
+    ? encryptSecret(parsed.groqApiKey, secret)
+    : undefined;
+  const groqKeyHint = parsed.groqApiKey ? maskSecret(parsed.groqApiKey) : undefined;
+
+  await repo.upsertIntegrationSettings({
+    groqApiKeyEncrypted,
+    groqKeyHint,
+    groqModel: parsed.groqModel,
+    clearGroqKey: parsed.clearGroqKey,
+    updatedAt: resolveNow(deps).toISOString(),
+  });
+
+  return getIntegrationSettingsAsAdmin(accessToken, deps);
+}
+
+function toPublicSocialAccount(account: SocialAccountRecord): SocialAccountPublic {
+  const { webhookUrlEncrypted, ...rest } = account;
+  return {
+    ...rest,
+    hasWebhook: Boolean(webhookUrlEncrypted),
+  };
+}
+
+export async function listSocialAccountsAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<SocialAccountPublic[]> {
+  await requireAdminSession(accessToken, deps);
+  const accounts = await resolveRepo(deps).listSocialAccounts();
+  return accounts.map(toPublicSocialAccount);
+}
+
+export async function upsertSocialAccountAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<SocialAccountPublic> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(socialAccountInputSchema, rawInput, "Invalid social account details");
+  const repo = resolveRepo(deps);
+  const secret = resolveEncryptionSecret(deps);
+  const existing = (await repo.listSocialAccounts()).find(
+    (item) => item.platform === parsed.platform,
+  );
+
+  const saved = await repo.upsertSocialAccount({
+    id: existing?.id ?? `soc-acc-${randomUUID()}`,
+    platform: parsed.platform,
+    handle: parsed.handle,
+    profileUrl: parsed.profileUrl,
+    connected: parsed.connected,
+    automationMode: parsed.automationMode,
+    webhookUrlEncrypted: parsed.webhookUrl
+      ? encryptSecret(parsed.webhookUrl, secret)
+      : undefined,
+    clearWebhook: parsed.clearWebhook,
+    notes: parsed.notes,
+    updatedAt: resolveNow(deps).toISOString(),
+  });
+
+  return toPublicSocialAccount(saved);
+}
+
+export async function deleteSocialAccountAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<void> {
+  await requireAdminSession(accessToken, deps);
+  const deleted = await resolveRepo(deps).deleteSocialAccount(id);
+  if (!deleted) {
+    throw new HttpError(404, "SOCIAL_ACCOUNT_NOT_FOUND", "Social account not found");
+  }
+}
+
+export async function listSocialPostsAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<SocialPost[]> {
+  await requireAdminSession(accessToken, deps);
+  const posts = await resolveRepo(deps).listSocialPosts();
+  return posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function createSocialPostAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<SocialPost> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(socialPostInputSchema, rawInput, "Invalid social post payload");
+  return resolveRepo(deps).createSocialPost({
+    ...parsed,
+    id: `soc-post-${randomUUID()}`,
+    createdAt: resolveNow(deps).toISOString(),
+  });
+}
+
+export async function updateSocialPostAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<SocialPost> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(socialPostUpdateSchema, rawInput, "Invalid social post update");
+  const updated = await resolveRepo(deps).updateSocialPost(id, parsed);
+  if (!updated) {
+    throw new HttpError(404, "SOCIAL_POST_NOT_FOUND", "Social post not found");
+  }
+  return updated;
+}
+
+export async function deleteSocialPostAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<void> {
+  await requireAdminSession(accessToken, deps);
+  const deleted = await resolveRepo(deps).deleteSocialPost(id);
+  if (!deleted) {
+    throw new HttpError(404, "SOCIAL_POST_NOT_FOUND", "Social post not found");
+  }
+}
+
+export async function draftSocialPostsAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<{ drafts: Record<SocialPlatform, string>; engine: "groq" | "template" }> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(
+    socialDraftGenerationInputSchema,
+    rawInput,
+    "Invalid social post draft input",
+  );
+  const repo = resolveRepo(deps);
+  const groqOpts = await resolveGroqConfig(repo, deps);
+  return draftSocialPostsWithGroq(parsed, groqOpts);
+}
+
+export async function dispatchSocialPostAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<SocialPost> {
+  await requireAdminSession(accessToken, deps);
+  const repo = resolveRepo(deps);
+  const post = (await repo.listSocialPosts()).find((item) => item.id === id);
+  if (!post) {
+    throw new HttpError(404, "SOCIAL_POST_NOT_FOUND", "Social post not found");
+  }
+
+  const account = (await repo.listSocialAccounts()).find(
+    (item) => item.platform === post.platform && item.connected,
+  );
+
+  if (account?.automationMode === "webhook_bridge" && account.webhookUrlEncrypted) {
+    const webhookUrl = decryptSecret(account.webhookUrlEncrypted, resolveEncryptionSecret(deps));
+    if (webhookUrl) {
+      const fetchFn = deps?.fetchImpl ?? fetch;
+      try {
+        const res = await fetchFn(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            platform: post.platform,
+            handle: account.handle,
+            content: post.content,
+            mediaUrl: post.mediaUrl,
+            scheduledFor: post.scheduledFor,
+          }),
+        });
+        if (!res.ok) {
+          const failed = await repo.updateSocialPost(id, {
+            status: "failed",
+            statusNote: `Webhook responded with HTTP ${res.status}`,
+          });
+          return failed ?? post;
+        }
+        const published = await repo.updateSocialPost(id, {
+          status: "published",
+          publishedAt: resolveNow(deps).toISOString(),
+          statusNote: "Dispatched via configured social webhook bridge.",
+        });
+        return published ?? post;
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : "Network error";
+        const failed = await repo.updateSocialPost(id, {
+          status: "failed",
+          statusNote: `Webhook error: ${msg}`,
+        });
+        return failed ?? post;
+      }
+    }
+  }
+
+  const manualReady = await repo.updateSocialPost(id, {
+    status: "manual_ready",
+    statusNote:
+      "Ready for manual posting — direct API publishing is unavailable without a connected webhook bridge.",
+  });
+  return manualReady ?? post;
+}
+
+export async function trackPublicAnalyticsEvent(
+  rawInput: unknown,
+  clientIp: string,
+  deps?: ContentServiceDeps,
+): Promise<{ tracked: boolean }> {
+  const rateLimiter = deps?.analyticsRateLimiter ?? defaultAnalyticsRateLimiter;
+  const rateKey = `analytics:${clientIp.trim().toLowerCase()}`;
+  rateLimiter.assertAllowed(rateKey);
+  rateLimiter.recordFailure(rateKey);
+
+  const parsed = parseOrThrow(analyticsEventInputSchema, rawInput, "Invalid analytics event");
+  await resolveRepo(deps).recordAnalyticsEvent({
+    ...parsed,
+    id: `evt-${randomUUID()}`,
+    createdAt: resolveNow(deps).toISOString(),
+  });
+  return { tracked: true };
+}
+
+export async function getAnalyticsSummaryAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<AnalyticsSummary> {
+  await requireAdminSession(accessToken, deps);
+  const repo = resolveRepo(deps);
+  const now = resolveNow(deps);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  const [events, enquiries, videoMetrics] = await Promise.all([
+    repo.listAnalyticsEvents(thirtyDaysAgo),
+    repo.listEnquiries(),
+    repo.listVideoMetrics(),
+  ]);
+
+  const sessions = new Set<string>();
+  let viewsLast7Days = 0;
+  const pageCounts = new Map<string, number>();
+  const projectCounts = new Map<string, { slug: string; title: string; views: number }>();
+  const insightCounts = new Map<string, { slug: string; title: string; views: number }>();
+  const resourceCounts = new Map<string, number>();
+  const dayBuckets = new Map<string, number>();
+
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
+    const key = d.toISOString().slice(0, 10);
+    dayBuckets.set(key, 0);
+  }
+
+  for (const evt of events) {
+    sessions.add(evt.sessionKey);
+    if (evt.createdAt >= sevenDaysAgo) {
+      viewsLast7Days++;
+    }
+    const dayKey = evt.createdAt.slice(0, 10);
+    if (dayBuckets.has(dayKey)) {
+      dayBuckets.set(dayKey, (dayBuckets.get(dayKey) ?? 0) + 1);
+    }
+
+    if (evt.eventType === "page_view") {
+      pageCounts.set(evt.path, (pageCounts.get(evt.path) ?? 0) + 1);
+    } else if (evt.eventType === "project_view" && evt.entitySlug) {
+      const prev = projectCounts.get(evt.entitySlug);
+      projectCounts.set(evt.entitySlug, {
+        slug: evt.entitySlug,
+        title: evt.entityTitle ?? evt.entitySlug,
+        views: (prev?.views ?? 0) + 1,
+      });
+    } else if (evt.eventType === "insight_view" && evt.entitySlug) {
+      const prev = insightCounts.get(evt.entitySlug);
+      insightCounts.set(evt.entitySlug, {
+        slug: evt.entitySlug,
+        title: evt.entityTitle ?? evt.entitySlug,
+        views: (prev?.views ?? 0) + 1,
+      });
+    } else if (evt.eventType === "resource_click") {
+      const key = evt.entityTitle ?? evt.path;
+      resourceCounts.set(key, (resourceCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  const dailyTrend = Array.from(dayBuckets.entries()).map(([date, views]) => ({
+    date,
+    label: date.slice(5),
+    views,
+  }));
+
+  const byPlatformMap = new Map<string, { views: number; count: number }>();
+  let totalVideoViews = 0;
+  let totalVideoLikes = 0;
+  let totalVideoComments = 0;
+  for (const vm of videoMetrics) {
+    totalVideoViews += vm.views;
+    totalVideoLikes += vm.likes;
+    totalVideoComments += vm.comments;
+    const prev = byPlatformMap.get(vm.platform) ?? { views: 0, count: 0 };
+    byPlatformMap.set(vm.platform, {
+      views: prev.views + vm.views,
+      count: prev.count + 1,
+    });
+  }
+
+  return {
+    totalViews: events.length,
+    uniqueSessions: sessions.size,
+    viewsLast7Days,
+    viewsLast30Days: events.length,
+    dailyTrend,
+    topPages: Array.from(pageCounts.entries())
+      .map(([path, views]) => ({ path, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 6),
+    topProjects: Array.from(projectCounts.values())
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 5),
+    topInsights: Array.from(insightCounts.values())
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 5),
+    topResources: Array.from(resourceCounts.entries())
+      .map(([title, clicks]) => ({ title, clicks }))
+      .sort((a, b) => b.clicks - a.clicks)
+      .slice(0, 5),
+    enquiryBreakdown: {
+      total: enquiries.length,
+      byStatus: {
+        new: enquiries.filter((e) => e.status === "new").length,
+        contacted: enquiries.filter((e) => e.status === "contacted").length,
+        completed: enquiries.filter((e) => e.status === "completed").length,
+      },
+      byType: {
+        mentorship: enquiries.filter((e) => e.type === "mentorship").length,
+        organization: enquiries.filter((e) => e.type === "organization").length,
+        general: enquiries.filter((e) => e.type === "general").length,
+      },
+    },
+    videoSummary: {
+      totalEntries: videoMetrics.length,
+      totalViews: totalVideoViews,
+      totalLikes: totalVideoLikes,
+      totalComments: totalVideoComments,
+      byPlatform: Array.from(byPlatformMap.entries()).map(([platform, stats]) => ({
+        platform,
+        views: stats.views,
+        count: stats.count,
+      })),
+    },
+  };
+}
+
+export async function listVideoMetricsAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+): Promise<VideoMetric[]> {
+  await requireAdminSession(accessToken, deps);
+  const items = await resolveRepo(deps).listVideoMetrics();
+  return items.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+}
+
+export async function createVideoMetricAsAdmin(
+  accessToken: string | null | undefined,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<VideoMetric> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(videoMetricInputSchema, rawInput, "Invalid video metric payload");
+  return resolveRepo(deps).createVideoMetric({
+    ...parsed,
+    id: `vm-${randomUUID()}`,
+    createdAt: resolveNow(deps).toISOString(),
+  });
+}
+
+export async function updateVideoMetricAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  rawInput: unknown,
+  deps?: ContentServiceDeps,
+): Promise<VideoMetric> {
+  await requireAdminSession(accessToken, deps);
+  const parsed = parseOrThrow(videoMetricUpdateSchema, rawInput, "Invalid video metric update");
+  const updated = await resolveRepo(deps).updateVideoMetric(id, parsed);
+  if (!updated) {
+    throw new HttpError(404, "VIDEO_METRIC_NOT_FOUND", "Video metric entry not found");
+  }
+  return updated;
+}
+
+export async function deleteVideoMetricAsAdmin(
+  accessToken: string | null | undefined,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<void> {
+  await requireAdminSession(accessToken, deps);
+  const deleted = await resolveRepo(deps).deleteVideoMetric(id);
+  if (!deleted) {
+    throw new HttpError(404, "VIDEO_METRIC_NOT_FOUND", "Video metric entry not found");
+  }
 }

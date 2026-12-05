@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ResourcesLibrary } from "@/components/portfolio/resources-library";
 import { listPublicResources } from "@/server/content/content-service";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Resources",
   description: "Free AI engineering starter kits, videos, and downloadable checklists by Augustine Ezekiel.",

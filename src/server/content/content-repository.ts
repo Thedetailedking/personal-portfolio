@@ -8,6 +8,13 @@ import { parseEnv, requireConvexServerSecret } from "@/lib/env";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
 import type { NewsletterSubscriber } from "@/lib/schemas/phase4";
 import type {
+  AnalyticsEvent,
+  IntegrationSettingsRecord,
+  SocialAccountRecord,
+  SocialPost,
+  VideoMetric,
+} from "@/lib/schemas/studio";
+import type {
   Enquiry,
   Insight,
   Project,
@@ -81,6 +88,39 @@ export interface ContentRepository {
   getNewsletterSubscriberByToken(token: string): Promise<NewsletterSubscriber | null>;
   upsertNewsletterSubscriber(subscriber: NewsletterSubscriber): Promise<NewsletterSubscriber>;
   deleteNewsletterSubscriber(id: string): Promise<boolean>;
+
+  uploadPublicMedia(fileBytes: Uint8Array, mimeType: string): Promise<{ url: string }>;
+
+  getIntegrationSettings(): Promise<IntegrationSettingsRecord | null>;
+  upsertIntegrationSettings(settings: {
+    groqApiKeyEncrypted?: string;
+    groqKeyHint?: string;
+    groqModel: string;
+    clearGroqKey?: boolean;
+    updatedAt: string;
+  }): Promise<IntegrationSettingsRecord>;
+
+  listSocialAccounts(): Promise<SocialAccountRecord[]>;
+  upsertSocialAccount(
+    account: SocialAccountRecord & { clearWebhook?: boolean },
+  ): Promise<SocialAccountRecord>;
+  deleteSocialAccount(id: string): Promise<boolean>;
+
+  listSocialPosts(): Promise<SocialPost[]>;
+  createSocialPost(post: SocialPost): Promise<SocialPost>;
+  updateSocialPost(id: string, updates: Partial<Omit<SocialPost, "id" | "createdAt">>): Promise<SocialPost | null>;
+  deleteSocialPost(id: string): Promise<boolean>;
+
+  recordAnalyticsEvent(event: AnalyticsEvent): Promise<AnalyticsEvent>;
+  listAnalyticsEvents(sinceIso?: string): Promise<AnalyticsEvent[]>;
+
+  listVideoMetrics(): Promise<VideoMetric[]>;
+  createVideoMetric(metric: VideoMetric): Promise<VideoMetric>;
+  updateVideoMetric(
+    id: string,
+    updates: Partial<Omit<VideoMetric, "id" | "createdAt">>,
+  ): Promise<VideoMetric | null>;
+  deleteVideoMetric(id: string): Promise<boolean>;
 }
 
 export class InMemoryContentRepository implements ContentRepository {
@@ -93,6 +133,11 @@ export class InMemoryContentRepository implements ContentRepository {
   private siteProfile: SiteProfile | null = null;
   private readonly cvUploads: CvUploadRecord[] = [];
   private readonly newsletterSubscribers: NewsletterSubscriber[] = [];
+  private integrationSettings: IntegrationSettingsRecord | null = null;
+  private readonly socialAccounts: SocialAccountRecord[] = [];
+  private readonly socialPosts: SocialPost[] = [];
+  private readonly analyticsEvents: AnalyticsEvent[] = [];
+  private readonly videoMetrics: VideoMetric[] = [];
 
   constructor() {
     this.skills = SEED_SKILLS.map((item) => ({ ...item }));
@@ -417,6 +462,138 @@ export class InMemoryContentRepository implements ContentRepository {
     this.newsletterSubscribers.splice(idx, 1);
     return true;
   }
+
+  async uploadPublicMedia(fileBytes: Uint8Array, mimeType: string): Promise<{ url: string }> {
+    const ext = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+    return {
+      url: `https://media.local.test/uploads/img-${fileBytes.byteLength}.${ext}`,
+    };
+  }
+
+  async getIntegrationSettings(): Promise<IntegrationSettingsRecord | null> {
+    return this.integrationSettings ? { ...this.integrationSettings } : null;
+  }
+
+  async upsertIntegrationSettings(settings: {
+    groqApiKeyEncrypted?: string;
+    groqKeyHint?: string;
+    groqModel: string;
+    clearGroqKey?: boolean;
+    updatedAt: string;
+  }): Promise<IntegrationSettingsRecord> {
+    const current = this.integrationSettings;
+    this.integrationSettings = {
+      id: "primary",
+      groqApiKeyEncrypted: settings.clearGroqKey
+        ? undefined
+        : (settings.groqApiKeyEncrypted ?? current?.groqApiKeyEncrypted),
+      groqKeyHint: settings.clearGroqKey ? undefined : (settings.groqKeyHint ?? current?.groqKeyHint),
+      groqModel: settings.groqModel,
+      updatedAt: settings.updatedAt,
+    };
+    return { ...this.integrationSettings };
+  }
+
+  async listSocialAccounts(): Promise<SocialAccountRecord[]> {
+    return this.socialAccounts.map((item) => ({ ...item }));
+  }
+
+  async upsertSocialAccount(
+    account: SocialAccountRecord & { clearWebhook?: boolean },
+  ): Promise<SocialAccountRecord> {
+    const idx = this.socialAccounts.findIndex((item) => item.platform === account.platform);
+    const existing = idx >= 0 ? this.socialAccounts[idx] : undefined;
+    const saved: SocialAccountRecord = {
+      id: existing?.id ?? account.id,
+      platform: account.platform,
+      handle: account.handle,
+      profileUrl: account.profileUrl,
+      connected: account.connected,
+      automationMode: account.automationMode,
+      webhookUrlEncrypted: account.clearWebhook
+        ? undefined
+        : (account.webhookUrlEncrypted ?? existing?.webhookUrlEncrypted),
+      notes: account.notes,
+      updatedAt: account.updatedAt,
+    };
+    if (idx >= 0) {
+      this.socialAccounts[idx] = saved;
+    } else {
+      this.socialAccounts.push(saved);
+    }
+    return { ...saved };
+  }
+
+  async deleteSocialAccount(id: string): Promise<boolean> {
+    const idx = this.socialAccounts.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.socialAccounts.splice(idx, 1);
+    return true;
+  }
+
+  async listSocialPosts(): Promise<SocialPost[]> {
+    return this.socialPosts.map((item) => ({ ...item }));
+  }
+
+  async createSocialPost(post: SocialPost): Promise<SocialPost> {
+    this.socialPosts.unshift({ ...post });
+    return { ...post };
+  }
+
+  async updateSocialPost(
+    id: string,
+    updates: Partial<Omit<SocialPost, "id" | "createdAt">>,
+  ): Promise<SocialPost | null> {
+    const idx = this.socialPosts.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.socialPosts[idx] = { ...this.socialPosts[idx], ...updates };
+    return { ...this.socialPosts[idx] };
+  }
+
+  async deleteSocialPost(id: string): Promise<boolean> {
+    const idx = this.socialPosts.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.socialPosts.splice(idx, 1);
+    return true;
+  }
+
+  async recordAnalyticsEvent(event: AnalyticsEvent): Promise<AnalyticsEvent> {
+    this.analyticsEvents.push({ ...event });
+    return { ...event };
+  }
+
+  async listAnalyticsEvents(sinceIso?: string): Promise<AnalyticsEvent[]> {
+    if (!sinceIso) return this.analyticsEvents.map((e) => ({ ...e }));
+    return this.analyticsEvents
+      .filter((e) => e.createdAt >= sinceIso)
+      .map((e) => ({ ...e }));
+  }
+
+  async listVideoMetrics(): Promise<VideoMetric[]> {
+    return this.videoMetrics.map((item) => ({ ...item }));
+  }
+
+  async createVideoMetric(metric: VideoMetric): Promise<VideoMetric> {
+    this.videoMetrics.unshift({ ...metric });
+    return { ...metric };
+  }
+
+  async updateVideoMetric(
+    id: string,
+    updates: Partial<Omit<VideoMetric, "id" | "createdAt">>,
+  ): Promise<VideoMetric | null> {
+    const idx = this.videoMetrics.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.videoMetrics[idx] = { ...this.videoMetrics[idx], ...updates };
+    return { ...this.videoMetrics[idx] };
+  }
+
+  async deleteVideoMetric(id: string): Promise<boolean> {
+    const idx = this.videoMetrics.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.videoMetrics.splice(idx, 1);
+    return true;
+  }
 }
 
 const refs = {
@@ -475,6 +652,29 @@ const refs = {
   deleteNewsletterSubscriber: makeFunctionReference<"mutation">(
     "content:deleteNewsletterSubscriber",
   ),
+
+  generateMediaUploadUrl: makeFunctionReference<"mutation">("content:generateMediaUploadUrl"),
+  resolveMediaUrl: makeFunctionReference<"query">("content:resolveMediaUrl"),
+
+  getIntegrationSettings: makeFunctionReference<"query">("content:getIntegrationSettings"),
+  upsertIntegrationSettings: makeFunctionReference<"mutation">("content:upsertIntegrationSettings"),
+
+  listSocialAccounts: makeFunctionReference<"query">("content:listSocialAccounts"),
+  upsertSocialAccount: makeFunctionReference<"mutation">("content:upsertSocialAccount"),
+  deleteSocialAccount: makeFunctionReference<"mutation">("content:deleteSocialAccount"),
+
+  listSocialPosts: makeFunctionReference<"query">("content:listSocialPosts"),
+  createSocialPost: makeFunctionReference<"mutation">("content:createSocialPost"),
+  updateSocialPost: makeFunctionReference<"mutation">("content:updateSocialPost"),
+  deleteSocialPost: makeFunctionReference<"mutation">("content:deleteSocialPost"),
+
+  recordAnalyticsEvent: makeFunctionReference<"mutation">("content:recordAnalyticsEvent"),
+  listAnalyticsEvents: makeFunctionReference<"query">("content:listAnalyticsEvents"),
+
+  listVideoMetrics: makeFunctionReference<"query">("content:listVideoMetrics"),
+  createVideoMetric: makeFunctionReference<"mutation">("content:createVideoMetric"),
+  updateVideoMetric: makeFunctionReference<"mutation">("content:updateVideoMetric"),
+  deleteVideoMetric: makeFunctionReference<"mutation">("content:deleteVideoMetric"),
 };
 
 type ConvexDoc<T> = T & {
@@ -769,7 +969,7 @@ export class ConvexContentRepository implements ContentRepository {
     void externalId;
     return {
       ...(rest as Omit<SiteProfile, "portraitPath">),
-      portraitPath: "/images/augustine-ezekiel.jpg",
+      portraitPath: (rest as { portraitUrl?: string }).portraitUrl || "/images/augustine-ezekiel.jpg",
     };
   }
 
@@ -786,7 +986,7 @@ export class ConvexContentRepository implements ContentRepository {
     void externalId;
     return {
       ...(rest as Omit<SiteProfile, "portraitPath">),
-      portraitPath: "/images/augustine-ezekiel.jpg",
+      portraitPath: (rest as { portraitUrl?: string }).portraitUrl || "/images/augustine-ezekiel.jpg",
     };
   }
 
@@ -821,6 +1021,7 @@ export class ConvexContentRepository implements ContentRepository {
       fileSizeBytes: record.fileSizeBytes,
       status: record.status,
       extractedData: record.extractedData ? JSON.stringify(record.extractedData) : undefined,
+      rawText: record.rawText,
       uploadedAt: record.uploadedAt,
     });
 
@@ -907,6 +1108,170 @@ export class ConvexContentRepository implements ContentRepository {
 
   async deleteNewsletterSubscriber(id: string): Promise<boolean> {
     const result = (await this.getClient().mutation(refs.deleteNewsletterSubscriber, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
+  async uploadPublicMedia(fileBytes: Uint8Array, mimeType: string): Promise<{ url: string }> {
+    const uploadUrl = (await this.getClient().mutation(refs.generateMediaUploadUrl, {
+      serverSecret: this.getSecret(),
+    })) as string;
+
+    const uploadRes = await this.fetchImpl(uploadUrl, {
+      method: "POST",
+      headers: { "Content-Type": mimeType },
+      body: Buffer.from(fileBytes),
+    });
+    if (!uploadRes.ok) {
+      throw new Error(`Convex media upload failed (${uploadRes.status})`);
+    }
+    const { storageId } = (await uploadRes.json()) as { storageId: string };
+    const url = (await this.getClient().query(refs.resolveMediaUrl, {
+      serverSecret: this.getSecret(),
+      storageId,
+    })) as string | null;
+    if (!url) {
+      throw new Error("Could not resolve uploaded media URL");
+    }
+    return { url };
+  }
+
+  async getIntegrationSettings(): Promise<IntegrationSettingsRecord | null> {
+    const doc = (await this.getClient().query(refs.getIntegrationSettings, {
+      serverSecret: this.getSecret(),
+    })) as ConvexDoc<Omit<IntegrationSettingsRecord, "id">> | null;
+    return doc ? stripConvexMeta<IntegrationSettingsRecord>(doc) : null;
+  }
+
+  async upsertIntegrationSettings(settings: {
+    groqApiKeyEncrypted?: string;
+    groqKeyHint?: string;
+    groqModel: string;
+    clearGroqKey?: boolean;
+    updatedAt: string;
+  }): Promise<IntegrationSettingsRecord> {
+    const doc = (await this.getClient().mutation(refs.upsertIntegrationSettings, {
+      serverSecret: this.getSecret(),
+      ...settings,
+    })) as ConvexDoc<Omit<IntegrationSettingsRecord, "id">>;
+    return stripConvexMeta<IntegrationSettingsRecord>(doc);
+  }
+
+  async listSocialAccounts(): Promise<SocialAccountRecord[]> {
+    const docs = (await this.getClient().query(refs.listSocialAccounts, {
+      serverSecret: this.getSecret(),
+    })) as ConvexDoc<Omit<SocialAccountRecord, "id">>[];
+    return docs.map((doc) => stripConvexMeta<SocialAccountRecord>(doc));
+  }
+
+  async upsertSocialAccount(
+    account: SocialAccountRecord & { clearWebhook?: boolean },
+  ): Promise<SocialAccountRecord> {
+    const { id, ...rest } = account;
+    const doc = (await this.getClient().mutation(refs.upsertSocialAccount, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...rest,
+    })) as ConvexDoc<Omit<SocialAccountRecord, "id">>;
+    return stripConvexMeta<SocialAccountRecord>(doc);
+  }
+
+  async deleteSocialAccount(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteSocialAccount, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
+  async listSocialPosts(): Promise<SocialPost[]> {
+    const docs = (await this.getClient().query(refs.listSocialPosts, {
+      serverSecret: this.getSecret(),
+    })) as ConvexDoc<Omit<SocialPost, "id">>[];
+    return docs.map((doc) => stripConvexMeta<SocialPost>(doc));
+  }
+
+  async createSocialPost(post: SocialPost): Promise<SocialPost> {
+    const { id, ...rest } = post;
+    await this.getClient().mutation(refs.createSocialPost, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...rest,
+    });
+    return post;
+  }
+
+  async updateSocialPost(
+    id: string,
+    updates: Partial<Omit<SocialPost, "id" | "createdAt">>,
+  ): Promise<SocialPost | null> {
+    const doc = (await this.getClient().mutation(refs.updateSocialPost, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<SocialPost, "id">> | null;
+    return doc ? stripConvexMeta<SocialPost>(doc) : null;
+  }
+
+  async deleteSocialPost(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteSocialPost, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
+  async recordAnalyticsEvent(event: AnalyticsEvent): Promise<AnalyticsEvent> {
+    const { id, ...rest } = event;
+    await this.getClient().mutation(refs.recordAnalyticsEvent, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...rest,
+    });
+    return event;
+  }
+
+  async listAnalyticsEvents(sinceIso?: string): Promise<AnalyticsEvent[]> {
+    const docs = (await this.getClient().query(refs.listAnalyticsEvents, {
+      serverSecret: this.getSecret(),
+      sinceIso,
+    })) as ConvexDoc<Omit<AnalyticsEvent, "id">>[];
+    return docs.map((doc) => stripConvexMeta<AnalyticsEvent>(doc));
+  }
+
+  async listVideoMetrics(): Promise<VideoMetric[]> {
+    const docs = (await this.getClient().query(refs.listVideoMetrics, {
+      serverSecret: this.getSecret(),
+    })) as ConvexDoc<Omit<VideoMetric, "id">>[];
+    return docs.map((doc) => stripConvexMeta<VideoMetric>(doc));
+  }
+
+  async createVideoMetric(metric: VideoMetric): Promise<VideoMetric> {
+    const { id, ...rest } = metric;
+    await this.getClient().mutation(refs.createVideoMetric, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...rest,
+    });
+    return metric;
+  }
+
+  async updateVideoMetric(
+    id: string,
+    updates: Partial<Omit<VideoMetric, "id" | "createdAt">>,
+  ): Promise<VideoMetric | null> {
+    const doc = (await this.getClient().mutation(refs.updateVideoMetric, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<VideoMetric, "id">> | null;
+    return doc ? stripConvexMeta<VideoMetric>(doc) : null;
+  }
+
+  async deleteVideoMetric(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteVideoMetric, {
       serverSecret: this.getSecret(),
       externalId: id,
     })) as { deleted?: boolean };

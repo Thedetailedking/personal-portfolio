@@ -95,6 +95,7 @@ export default async function HomePage() {
                 alt={`Studio portrait of ${profile.name}`}
                 fill
                 priority
+                unoptimized
                 sizes="(max-width: 768px) 300px, 320px"
                 className="object-cover object-top"
               />
@@ -137,6 +138,17 @@ export default async function HomePage() {
               className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div>
+                {project.coverImage ? (
+                  <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                    <Image
+                      src={project.coverImage}
+                      alt={project.title}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
+                    />
+                  </div>
+                ) : null}
                 <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
                 <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
                   {project.title}
@@ -297,6 +309,17 @@ export default async function HomePage() {
               className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div>
+                {resource.previewImage ? (
+                  <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                    <Image
+                      src={resource.previewImage}
+                      alt={resource.title}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[var(--accent-text)]">
                     {resource.category}
@@ -419,13 +442,26 @@ export default async function HomePage() {
                   “{item.quote}”
                 </blockquote>
               </div>
-              <figcaption className="mt-5 border-t border-[var(--border-subtle)] pt-3">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  {item.authorName}
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {item.role} · {item.organization}
-                </p>
+              <figcaption className="mt-5 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-3">
+                {item.avatarUrl ? (
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                    <Image
+                      src={item.avatarUrl}
+                      alt={item.authorName}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    {item.authorName}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {item.role} · {item.organization}
+                  </p>
+                </div>
               </figcaption>
             </figure>
           ))}

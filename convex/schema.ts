@@ -143,12 +143,24 @@ export default defineSchema({
     availabilityLabel: v.string(),
     location: v.string(),
     mentorshipFeeNgn: v.string(),
+    portraitUrl: v.optional(v.string()),
+    defaultSeoDescription: v.optional(v.string()),
     aboutStory: v.array(v.string()),
     highlights: v.array(
       v.object({
         label: v.string(),
         value: v.string(),
       }),
+    ),
+    mentorshipIncludes: v.optional(v.array(v.string())),
+    mentorshipSteps: v.optional(
+      v.array(
+        v.object({
+          step: v.string(),
+          title: v.string(),
+          text: v.string(),
+        }),
+      ),
     ),
     socialLinks: v.array(
       v.object({
@@ -168,6 +180,7 @@ export default defineSchema({
     fileSizeBytes: v.optional(v.number()),
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
     extractedData: v.optional(v.string()),
+    rawText: v.optional(v.string()),
     uploadedAt: v.string(),
     reviewedAt: v.optional(v.string()),
   }).index("by_external_id", ["externalId"]),
@@ -183,4 +196,96 @@ export default defineSchema({
     .index("by_external_id", ["externalId"])
     .index("by_email", ["email"])
     .index("by_unsubscribe_token", ["unsubscribeToken"]),
+
+  integrationSettings: defineTable({
+    externalId: v.string(),
+    groqApiKeyEncrypted: v.optional(v.string()),
+    groqKeyHint: v.optional(v.string()),
+    groqModel: v.string(),
+    updatedAt: v.string(),
+  }).index("by_external_id", ["externalId"]),
+
+  socialAccounts: defineTable({
+    externalId: v.string(),
+    platform: v.union(
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("facebook"),
+      v.literal("instagram"),
+      v.literal("youtube"),
+      v.literal("tiktok"),
+    ),
+    handle: v.string(),
+    profileUrl: v.string(),
+    connected: v.boolean(),
+    automationMode: v.union(v.literal("manual_handoff"), v.literal("webhook_bridge")),
+    webhookUrlEncrypted: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    updatedAt: v.string(),
+  }).index("by_external_id", ["externalId"]),
+
+  socialPosts: defineTable({
+    externalId: v.string(),
+    platform: v.union(
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("facebook"),
+      v.literal("instagram"),
+      v.literal("youtube"),
+      v.literal("tiktok"),
+    ),
+    sourceType: v.union(v.literal("project"), v.literal("insight"), v.literal("custom")),
+    sourceId: v.optional(v.string()),
+    content: v.string(),
+    mediaUrl: v.optional(v.string()),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("scheduled"),
+      v.literal("published"),
+      v.literal("manual_ready"),
+      v.literal("failed"),
+    ),
+    scheduledFor: v.optional(v.string()),
+    publishedAt: v.optional(v.string()),
+    externalPostUrl: v.optional(v.string()),
+    statusNote: v.optional(v.string()),
+    createdAt: v.string(),
+  }).index("by_external_id", ["externalId"]),
+
+  analyticsEvents: defineTable({
+    externalId: v.string(),
+    eventType: v.union(
+      v.literal("page_view"),
+      v.literal("project_view"),
+      v.literal("insight_view"),
+      v.literal("resource_click"),
+    ),
+    path: v.string(),
+    entitySlug: v.optional(v.string()),
+    entityTitle: v.optional(v.string()),
+    sessionKey: v.string(),
+    createdAt: v.string(),
+  })
+    .index("by_created_at", ["createdAt"])
+    .index("by_event_type", ["eventType"]),
+
+  videoMetrics: defineTable({
+    externalId: v.string(),
+    title: v.string(),
+    platform: v.union(
+      v.literal("youtube"),
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("tiktok"),
+      v.literal("instagram"),
+      v.literal("other"),
+    ),
+    url: v.string(),
+    views: v.number(),
+    likes: v.number(),
+    comments: v.number(),
+    recordedAt: v.string(),
+    notes: v.optional(v.string()),
+    createdAt: v.string(),
+  }).index("by_external_id", ["externalId"]),
 });

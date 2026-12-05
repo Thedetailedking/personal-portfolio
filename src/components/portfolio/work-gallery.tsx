@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -58,6 +59,17 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
               className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
             >
               <div>
+                {project.coverImage ? (
+                  <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                    <Image
+                      src={project.coverImage}
+                      alt={project.title}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
+                    />
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[var(--accent-text)]">
                     {project.category}

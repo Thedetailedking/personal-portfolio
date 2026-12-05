@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError, toErrorResponse } from "@/lib/http-error";
 import { requireAdminSession } from "@/server/auth/auth-service";
@@ -8,14 +9,23 @@ import {
   createProjectAsAdmin,
   createResourceAsAdmin,
   createSkillAsAdmin,
+  createSocialPostAsAdmin,
   createTestimonialAsAdmin,
+  createVideoMetricAsAdmin,
   deleteEnquiryAsAdmin,
   deleteInsightAsAdmin,
   deleteNewsletterSubscriberAsAdmin,
   deleteProjectAsAdmin,
   deleteResourceAsAdmin,
   deleteSkillAsAdmin,
+  deleteSocialAccountAsAdmin,
+  deleteSocialPostAsAdmin,
   deleteTestimonialAsAdmin,
+  deleteVideoMetricAsAdmin,
+  dispatchSocialPostAsAdmin,
+  draftSocialPostsAsAdmin,
+  getAnalyticsSummaryAsAdmin,
+  getIntegrationSettingsAsAdmin,
   getSiteProfileAsAdmin,
   listCvUploadsAsAdmin,
   listEnquiriesAsAdmin,
@@ -29,23 +39,42 @@ import {
   listPublicTestimonials,
   listResourcesAsAdmin,
   listSkillsAsAdmin,
+  listSocialAccountsAsAdmin,
+  listSocialPostsAsAdmin,
   listTestimonialsAsAdmin,
+  listVideoMetricsAsAdmin,
+  reextractCvUploadAsAdmin,
   rejectCvUploadAsAdmin,
   searchPublicContent,
+  seedStarterContentAsAdmin,
   sendNewsletterBroadcastAsAdmin,
   submitPublicEnquiry,
   subscribeNewsletter,
+  trackPublicAnalyticsEvent,
   unsubscribeNewsletter,
   updateEnquiryStatusAsAdmin,
   updateInsightAsAdmin,
+  updateIntegrationSettingsAsAdmin,
   updateProjectAsAdmin,
   updateResourceAsAdmin,
   updateSiteProfileAsAdmin,
   updateSkillAsAdmin,
+  updateSocialPostAsAdmin,
   updateTestimonialAsAdmin,
+  updateVideoMetricAsAdmin,
   uploadCvAsAdmin,
+  uploadPublicMediaAsAdmin,
+  upsertSocialAccountAsAdmin,
   type ContentServiceDeps,
 } from "./content-service";
+
+function tryRevalidateSite(): void {
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    // Ignore outside Next.js request lifecycle (e.g. Vitest unit runs).
+  }
+}
 
 async function parseJsonBody(request: NextRequest): Promise<unknown> {
   try {
@@ -91,6 +120,7 @@ export async function handleCreateProject(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await createProjectAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -120,6 +150,7 @@ export async function handleCreateInsight(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await createInsightAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -151,6 +182,7 @@ export async function handleCreateResource(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await createResourceAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -174,6 +206,7 @@ export async function handleCreateSkill(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await createSkillAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -197,6 +230,7 @@ export async function handleCreateTestimonial(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await createTestimonialAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -281,6 +315,7 @@ export async function handleAdminUpdateProject(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await updateProjectAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -294,6 +329,7 @@ export async function handleAdminDeleteProject(
 ): Promise<Response> {
   try {
     await deleteProjectAsAdmin(getAdminCookie(request), id, deps);
+    tryRevalidateSite();
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -309,6 +345,7 @@ export async function handleAdminUpdateInsight(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await updateInsightAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -322,6 +359,7 @@ export async function handleAdminDeleteInsight(
 ): Promise<Response> {
   try {
     await deleteInsightAsAdmin(getAdminCookie(request), id, deps);
+    tryRevalidateSite();
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -337,6 +375,7 @@ export async function handleAdminUpdateResource(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await updateResourceAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -350,6 +389,7 @@ export async function handleAdminDeleteResource(
 ): Promise<Response> {
   try {
     await deleteResourceAsAdmin(getAdminCookie(request), id, deps);
+    tryRevalidateSite();
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -365,6 +405,7 @@ export async function handleAdminUpdateSkill(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await updateSkillAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -378,6 +419,7 @@ export async function handleAdminDeleteSkill(
 ): Promise<Response> {
   try {
     await deleteSkillAsAdmin(getAdminCookie(request), id, deps);
+    tryRevalidateSite();
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -393,6 +435,7 @@ export async function handleAdminUpdateTestimonial(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const item = await updateTestimonialAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ item }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -406,6 +449,7 @@ export async function handleAdminDeleteTestimonial(
 ): Promise<Response> {
   try {
     await deleteTestimonialAsAdmin(getAdminCookie(request), id, deps);
+    tryRevalidateSite();
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -460,6 +504,7 @@ export async function handleAdminUpdateSiteProfile(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const profile = await updateSiteProfileAsAdmin(token, body, deps);
+    tryRevalidateSite();
     return NextResponse.json({ profile }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -522,6 +567,7 @@ export async function handleAdminApproveCv(
     const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
     const result = await approveCvUploadAsAdmin(token, id, body, deps);
+    tryRevalidateSite();
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -620,6 +666,289 @@ export async function handleAdminSendNewsletter(
     const body = await parseJsonBody(request);
     const result = await sendNewsletterBroadcastAsAdmin(token, body, deps);
     return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+// --- Studio Rework: Media, Starter Seed, Settings, Re-extract, Socials & Analytics ---
+
+export async function handleAdminUploadMedia(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      throw new HttpError(400, "INVALID_FORM_DATA", "Expected multipart/form-data upload");
+    }
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      throw new HttpError(400, "MISSING_MEDIA_FILE", "Attach an image under the 'file' field");
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const result = await uploadPublicMediaAsAdmin(
+      token,
+      { fileName: file.name, mimeType: file.type, bytes },
+      deps,
+    );
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminSeedStarter(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const summary = await seedStarterContentAsAdmin(token, deps);
+    tryRevalidateSite();
+    return NextResponse.json({ summary }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminGetSettings(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const settings = await getIntegrationSettingsAsAdmin(token, deps);
+    return NextResponse.json({ settings }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateSettings(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const settings = await updateIntegrationSettingsAsAdmin(token, body, deps);
+    return NextResponse.json({ settings }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminReextractCv(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const item = await reextractCvUploadAsAdmin(token, id, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminListSocialAccounts(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const items = await listSocialAccountsAsAdmin(token, deps);
+    return NextResponse.json({ items }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpsertSocialAccount(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await upsertSocialAccountAsAdmin(token, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteSocialAccount(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    await deleteSocialAccountAsAdmin(token, id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminListSocialPosts(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const items = await listSocialPostsAsAdmin(token, deps);
+    return NextResponse.json({ items }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminCreateSocialPost(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await createSocialPostAsAdmin(token, body, deps);
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateSocialPost(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateSocialPostAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteSocialPost(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    await deleteSocialPostAsAdmin(token, id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDraftSocialPosts(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const result = await draftSocialPostsAsAdmin(token, body, deps);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDispatchSocialPost(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const item = await dispatchSocialPostAsAdmin(token, id, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleTrackAnalyticsEvent(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const body = await parseJsonBody(request);
+    const clientIp = extractClientIp(request.headers);
+    const result = await trackPublicAnalyticsEvent(body, clientIp, deps);
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminGetAnalytics(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const [summary, videoMetrics] = await Promise.all([
+      getAnalyticsSummaryAsAdmin(token, deps),
+      listVideoMetricsAsAdmin(token, deps),
+    ]);
+    return NextResponse.json({ summary, videoMetrics }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminCreateVideoMetric(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await createVideoMetricAsAdmin(token, body, deps);
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateVideoMetric(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateVideoMetricAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteVideoMetric(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    await deleteVideoMetricAsAdmin(token, id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
   }

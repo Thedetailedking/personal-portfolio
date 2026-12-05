@@ -1,20 +1,15 @@
-# Memory — Phases 1–4 Complete & Verified (Ready for Final Verification / Push)
+# Memory — Dashboard Studio Rework Complete & Pushed
 
-**Last updated:** 2026-12-05 10:52
-**Git branch:** `main` (Phase 4 implemented locally on top of `6df00a2` — `https://github.com/Thedetailedking/personal-portfolio.git`)
-**Active Blueprint / Graph Run:** `context/blueprints/phase-4-search-newsletter-seo-analytics.md` (`verified`; `.graph/runs/phase-4-search-newsletter-seo-analytics.md`)
+**Last updated:** 2026-12-05 11:30
+**Git branch:** `main` (`https://github.com/Thedetailedking/personal-portfolio.git`)
+**Latest Completed Blueprint:** `context/blueprints/dashboard-studio-rework.md` (`verified`; `.graph/runs/dashboard-studio-rework.md`)
 
 ## Completed This Session
-- **Phase 3 (`phase-3-admin-dashboard-and-workflows`):** Shipped `/admin/login`, `/dashboard`, full CRUD + Enquiry management + private CV File Storage upload/extraction/approval + Resend notifications, pushed to Convex (`third-capybara-505`) and GitHub (`6df00a2`), and created admin account (`theaugustineezekiel@gmail.com`).
-- **Phase 4 (`phase-4-search-newsletter-seo-analytics`):**
-  - Added `newsletterSubscribers` table and `assertServerSecret`-guarded `searchPublicContent` + newsletter Convex functions (pushed live to `third-capybara-505`).
-  - Installed `@vercel/analytics@2.0.1` (`<Analytics />` in `src/app/layout.tsx`), added `getSiteUrl()` + `NEXT_PUBLIC_SITE_URL`, OpenGraph/Twitter tags, dynamic `sitemap.xml`, and `robots.txt`.
-  - Built rate-limited global search (`/api/search`, `SearchDialog` + `Ctrl/Cmd+K`, `/search` page) and optional Resend-backed newsletter subscribe/unsubscribe + `/dashboard` **Newsletter** broadcast tab.
-- **Verification State:** `pnpm tsc --noEmit`, `pnpm lint`, `pnpm test:coverage` (65/65 passed, `88.92%` lines), `pnpm build` (43 routes), live `next start` smoke (`/search`, `/sitemap.xml`, `/robots.txt`, `/api/search`, `/api/admin/newsletter` `401`), `graphify update .` (`1,416` nodes), and independent `/review` (**PASS**).
+- **Dashboard Studio Rework (`T1`–`T6` Verified):**
+  - Reworked `/dashboard` into a full **Creator & Portfolio Studio** with sidebar navigation: **Overview**, **Content Planner** (Quick Idea Capture, drafts/scheduled/published/archived pipeline, live preview, "View Live", "Draft Socials"), **Analytics & Video** (7/30-day first-party page/project/insight/resource traffic, enquiry funnel, manual video metrics ledger), **Social Studio** (account connections, copy-ready handoff vs encrypted webhook bridge, AI/template post drafting), **CV Import** (`unpdf` FlateDecode PDF extraction + optional Groq AI key from **Settings & AI Keys** + **"Re-extract with Groq AI"**), and **Settings & AI Keys** (encrypted Groq API key stored via `secret-box.ts` AES-256-GCM, integration status, one-click **"Load Starter Content"**).
+  - Synced every editable detail to public pages (`coverImage`, `screenshots`, `thumbnailUrl` + auto-YouTube thumbnails, `previewImage`, `avatarUrl`, `portraitUrl`, `highlights`, `mentorshipIncludes`, `mentorshipSteps`, `defaultSeoDescription`), added `force-dynamic` + `revalidatePath("/", "layout")` on every admin mutation so updates reflect immediately, and deployed live schema/functions to Convex (`third-capybara-505`).
+- **Verification State:** `pnpm tsc --noEmit`, `pnpm lint`, `pnpm test:coverage` (19 files, 83/83 passed, `87.42%` lines), `pnpm build`, live `next start` smoke check against live Convex, and independent `/review` (**PASS**).
 
-## Unfinished Work & Current State
-- Phase 4 changes are verified locally and pushed to Convex (`third-capybara-505`), ready to commit & push to GitHub (`origin/main`) for Vercel deployment.
-- Optional: Add `NEXT_PUBLIC_SITE_URL` in `.env.local` and Vercel once your preferred domain is finalized (defaults cleanly to `https://augustine-ezekiel.vercel.app` or `VERCEL_URL`).
-
-## Next Session Starts With
-1. Commit & push Phase 4 to GitHub for Vercel, or run `/verify` for standalone end-to-end verification across all features.
+## Next Steps / Reminders for User
+1. **Groq Free API Key:** Sign in at `/dashboard` → **Settings & AI Keys** and paste your free Groq key (`gsk_...`) to activate AI CV extraction and AI social copy drafting (stored AES-256-GCM encrypted in Convex).
+2. **Optional Starter Content:** Click **Load Starter Content** in **Settings & AI Keys** if you want missing portfolio sections pre-populated safely without overwriting your existing entries.

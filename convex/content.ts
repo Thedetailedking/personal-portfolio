@@ -19,7 +19,10 @@ type MutableTable =
   | "testimonials"
   | "enquiries"
   | "cvUploads"
-  | "newsletterSubscribers";
+  | "newsletterSubscribers"
+  | "socialAccounts"
+  | "socialPosts"
+  | "videoMetrics";
 
 async function findByExternalId<T extends MutableTable>(
   ctx: GenericMutationCtx<DataModel>,
@@ -65,6 +68,21 @@ async function findByExternalId<T extends MutableTable>(
     case "newsletterSubscribers":
       return (await ctx.db
         .query("newsletterSubscribers")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "socialAccounts":
+      return (await ctx.db
+        .query("socialAccounts")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "socialPosts":
+      return (await ctx.db
+        .query("socialPosts")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "videoMetrics":
+      return (await ctx.db
+        .query("videoMetrics")
         .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
         .unique()) as Doc<T> | null;
   }
@@ -546,12 +564,24 @@ export const upsertSiteProfile = mutationGeneric({
     availabilityLabel: v.string(),
     location: v.string(),
     mentorshipFeeNgn: v.string(),
+    portraitUrl: v.optional(v.string()),
+    defaultSeoDescription: v.optional(v.string()),
     aboutStory: v.array(v.string()),
     highlights: v.array(
       v.object({
         label: v.string(),
         value: v.string(),
       }),
+    ),
+    mentorshipIncludes: v.optional(v.array(v.string())),
+    mentorshipSteps: v.optional(
+      v.array(
+        v.object({
+          step: v.string(),
+          title: v.string(),
+          text: v.string(),
+        }),
+      ),
     ),
     socialLinks: v.array(
       v.object({
@@ -609,6 +639,7 @@ export const createCvUpload = mutationGeneric({
     fileSizeBytes: v.optional(v.number()),
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
     extractedData: v.optional(v.string()),
+    rawText: v.optional(v.string()),
     uploadedAt: v.string(),
   },
   handler: async (ctx, args) => {
@@ -840,6 +871,350 @@ export const deleteNewsletterSubscriber = mutationGeneric({
   handler: async (ctx, args) => {
     assertServerSecret(args.serverSecret);
     const existing = await findByExternalId(ctx, "newsletterSubscribers", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
+// Public portfolio image uploads only (strictly separate from private cvUploads).
+export const generateMediaUploadUrl = mutationGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const resolveMediaUrl = queryGeneric({
+  args: { serverSecret: v.string(), storageId: v.id("_storage") },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.storage.getUrl(args.storageId);
+  },
+});
+
+export const getIntegrationSettings = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db
+      .query("integrationSettings")
+      .withIndex("by_external_id", (q) => q.eq("externalId", "primary"))
+      .unique();
+  },
+});
+
+export const upsertIntegrationSettings = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    groqApiKeyEncrypted: v.optional(v.string()),
+    groqKeyHint: v.optional(v.string()),
+    groqModel: v.string(),
+    clearGroqKey: v.optional(v.boolean()),
+    updatedAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await ctx.db
+      .query("integrationSettings")
+      .withIndex("by_external_id", (q) => q.eq("externalId", "primary"))
+      .unique();
+
+    const nextEncrypted = args.clearGroqKey
+      ? undefined
+      : (args.groqApiKeyEncrypted ?? existing?.groqApiKeyEncrypted);
+    const nextHint = args.clearGroqKey ? undefined : (args.groqKeyHint ?? existing?.groqKeyHint);
+
+    const doc = {
+      externalId: "primary",
+      groqApiKeyEncrypted: nextEncrypted,
+      groqKeyHint: nextHint,
+      groqModel: args.groqModel,
+      updatedAt: args.updatedAt,
+    };
+
+    if (existing) {
+      await ctx.db.patch(existing._id, doc);
+      return await ctx.db.get(existing._id);
+    }
+
+    await ctx.db.insert("integrationSettings", doc);
+    return doc;
+  },
+});
+
+export const listSocialAccounts = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db.query("socialAccounts").collect();
+  },
+});
+
+export const upsertSocialAccount = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    platform: v.union(
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("facebook"),
+      v.literal("instagram"),
+      v.literal("youtube"),
+      v.literal("tiktok"),
+    ),
+    handle: v.string(),
+    profileUrl: v.string(),
+    connected: v.boolean(),
+    automationMode: v.union(v.literal("manual_handoff"), v.literal("webhook_bridge")),
+    webhookUrlEncrypted: v.optional(v.string()),
+    clearWebhook: v.optional(v.boolean()),
+    notes: v.optional(v.string()),
+    updatedAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "socialAccounts", args.externalId);
+    const webhookUrlEncrypted = args.clearWebhook
+      ? undefined
+      : (args.webhookUrlEncrypted ?? existing?.webhookUrlEncrypted);
+    const doc = {
+      externalId: args.externalId,
+      platform: args.platform,
+      handle: args.handle,
+      profileUrl: args.profileUrl,
+      connected: args.connected,
+      automationMode: args.automationMode,
+      webhookUrlEncrypted,
+      notes: args.notes,
+      updatedAt: args.updatedAt,
+    };
+    if (existing) {
+      await ctx.db.patch(existing._id, doc);
+      return await ctx.db.get(existing._id);
+    }
+    await ctx.db.insert("socialAccounts", doc);
+    return doc;
+  },
+});
+
+export const deleteSocialAccount = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "socialAccounts", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
+export const listSocialPosts = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db.query("socialPosts").collect();
+  },
+});
+
+export const createSocialPost = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    platform: v.union(
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("facebook"),
+      v.literal("instagram"),
+      v.literal("youtube"),
+      v.literal("tiktok"),
+    ),
+    sourceType: v.union(v.literal("project"), v.literal("insight"), v.literal("custom")),
+    sourceId: v.optional(v.string()),
+    content: v.string(),
+    mediaUrl: v.optional(v.string()),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("scheduled"),
+      v.literal("published"),
+      v.literal("manual_ready"),
+      v.literal("failed"),
+    ),
+    scheduledFor: v.optional(v.string()),
+    publishedAt: v.optional(v.string()),
+    externalPostUrl: v.optional(v.string()),
+    statusNote: v.optional(v.string()),
+    createdAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const { serverSecret: _, ...doc } = args;
+    void _;
+    await ctx.db.insert("socialPosts", doc);
+    return doc;
+  },
+});
+
+export const updateSocialPost = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    content: v.optional(v.string()),
+    mediaUrl: v.optional(v.string()),
+    status: v.optional(
+      v.union(
+        v.literal("draft"),
+        v.literal("scheduled"),
+        v.literal("published"),
+        v.literal("manual_ready"),
+        v.literal("failed"),
+      ),
+    ),
+    scheduledFor: v.optional(v.string()),
+    publishedAt: v.optional(v.string()),
+    externalPostUrl: v.optional(v.string()),
+    statusNote: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "socialPosts", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteSocialPost = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "socialPosts", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
+export const recordAnalyticsEvent = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    eventType: v.union(
+      v.literal("page_view"),
+      v.literal("project_view"),
+      v.literal("insight_view"),
+      v.literal("resource_click"),
+    ),
+    path: v.string(),
+    entitySlug: v.optional(v.string()),
+    entityTitle: v.optional(v.string()),
+    sessionKey: v.string(),
+    createdAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const { serverSecret: _, ...doc } = args;
+    void _;
+    await ctx.db.insert("analyticsEvents", doc);
+    return doc;
+  },
+});
+
+export const listAnalyticsEvents = queryGeneric({
+  args: { serverSecret: v.string(), sinceIso: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    if (args.sinceIso) {
+      return await ctx.db
+        .query("analyticsEvents")
+        .withIndex("by_created_at", (q) => q.gte("createdAt", args.sinceIso!))
+        .collect();
+    }
+    return await ctx.db.query("analyticsEvents").collect();
+  },
+});
+
+export const listVideoMetrics = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db.query("videoMetrics").collect();
+  },
+});
+
+export const createVideoMetric = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    title: v.string(),
+    platform: v.union(
+      v.literal("youtube"),
+      v.literal("linkedin"),
+      v.literal("x"),
+      v.literal("tiktok"),
+      v.literal("instagram"),
+      v.literal("other"),
+    ),
+    url: v.string(),
+    views: v.number(),
+    likes: v.number(),
+    comments: v.number(),
+    recordedAt: v.string(),
+    notes: v.optional(v.string()),
+    createdAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const { serverSecret: _, ...doc } = args;
+    void _;
+    await ctx.db.insert("videoMetrics", doc);
+    return doc;
+  },
+});
+
+export const updateVideoMetric = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    title: v.optional(v.string()),
+    platform: v.optional(
+      v.union(
+        v.literal("youtube"),
+        v.literal("linkedin"),
+        v.literal("x"),
+        v.literal("tiktok"),
+        v.literal("instagram"),
+        v.literal("other"),
+      ),
+    ),
+    url: v.optional(v.string()),
+    views: v.optional(v.number()),
+    likes: v.optional(v.number()),
+    comments: v.optional(v.number()),
+    recordedAt: v.optional(v.string()),
+    notes: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "videoMetrics", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteVideoMetric = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "videoMetrics", args.externalId);
     if (!existing) return { deleted: false };
     await ctx.db.delete(existing._id);
     return { deleted: true };

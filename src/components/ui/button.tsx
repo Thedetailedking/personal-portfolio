@@ -15,7 +15,7 @@ type ButtonProps =
       external?: boolean;
       type?: never;
       disabled?: never;
-      onClick?: never;
+      onClick?: () => void;
     })
   | (BaseProps & {
       href?: never;
@@ -48,6 +48,7 @@ export function Button(props: ButtonProps) {
           href={props.href}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={props.onClick}
           className={classes}
         >
           {props.children}
@@ -55,7 +56,7 @@ export function Button(props: ButtonProps) {
       );
     }
     return (
-      <Link href={props.href} className={classes}>
+      <Link href={props.href} onClick={props.onClick} className={classes}>
         {props.children}
       </Link>
     );

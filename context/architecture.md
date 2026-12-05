@@ -101,18 +101,35 @@ Single admin role with email/password; all other users are unauthenticated visit
 
 ### CVUpload
 - **Purpose:** Raw CV file awaiting admin approval
-- **Key Fields:** `id`
+- **Key Fields:** `id`, `rawText` (private extraction cache)
+- **Ownership & Access Rule:** Admin owned (never exposed via public URL)
+
+### IntegrationSettings
+- **Purpose:** AES-256-GCM encrypted Groq API key (`src/lib/secret-box.ts`) and default model
+- **Key Fields:** `groqApiKeyEncrypted`, `groqKeyHint`, `groqModel`
+- **Ownership & Access Rule:** Admin owned (masked hint only returned to UI)
+
+### SocialAccount & SocialPost
+- **Purpose:** Connected social channels (`manual_handoff` vs encrypted `webhook_bridge`) and scheduled/dispatched copy queue
+- **Key Fields:** `platform`, `handle`, `automationMode`, `status`
 - **Ownership & Access Rule:** Admin owned
 
+### AnalyticsEvent & VideoMetric
+- **Purpose:** Cookie-free first-party traffic events (`page_view`, `project_view`, `insight_view`, `resource_click`) and manual external video metrics
+- **Key Fields:** `eventType`, `path`, `sessionKey`, `views`, `likes`, `comments`
+- **Ownership & Access Rule:** Public write-only `POST /api/analytics/track`; admin-only read & video ledger CRUD
+
 ## 6. Security & Data Integrity Invariants
-- All mutating endpoints require valid admin session token
-- Uploaded files are scanned for MIME type and stored privately
+- All mutating endpoints require valid admin session token (except rate-limited public forms and write-only `/api/analytics/track`)
+- Uploaded CV files remain strictly private in Convex File Storage; public images use dedicated media upload routes
+- Encrypted API keys and social webhooks use AES-256-GCM (`src/lib/secret-box.ts`) and never leave the server unmasked
 - Rate limiting applied to public form endpoints
 
 ## 7. External Provider Boundaries
 - **Resend** → Transactional email and newsletter delivery _(Isolated behind adapter: `src/lib/email.ts`)_
 - **Vercel Analytics** → Visitor and page performance metrics _(Isolated behind adapter: `src/app/layout.tsx`)_
-- **Social Platforms** → Manual text/image publishing via dashboard _(Isolated behind adapter: `src/app/dashboard/social.tsx`)_
+- **Groq AI** → CV extraction & social post drafting _(Isolated behind adapter: `src/lib/ai-cv.ts`)_
+- **Social Platforms** → Copy-ready manual handoff & encrypted webhook dispatch _(Isolated behind `src/server/content/content-service.ts` and `src/components/admin/social-studio-panel.tsx`)_
 
 ## 8. Shared-Resource & Parallel Contention Hotspots
 When `/graph` schedules parallel tasks, two workers must **never** concurrently modify these shared resources without settling interfaces first or sequencing execution:

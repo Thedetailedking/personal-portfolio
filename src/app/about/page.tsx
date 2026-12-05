@@ -62,6 +62,7 @@ export default async function AboutPage() {
                 src={profile.portraitPath}
                 alt={`Portrait of ${profile.name}`}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 360px"
                 className="object-cover object-top"
               />

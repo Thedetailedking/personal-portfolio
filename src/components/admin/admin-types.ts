@@ -10,15 +10,19 @@ import type {
 
 export type AdminSection =
   | "overview"
+  | "analytics"
+  | "planner"
   | "projects"
   | "insights"
   | "resources"
   | "skills"
   | "testimonials"
+  | "social"
   | "enquiries"
   | "newsletter"
   | "cv"
-  | "profile";
+  | "profile"
+  | "settings";
 
 export interface AdminOverviewPayload {
   projects: Project[];
