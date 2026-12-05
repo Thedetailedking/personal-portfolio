@@ -167,13 +167,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      {/* Mobile Fixed Bottom Navigation Bar (<768px) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      {/* Modern Floating Mobile Bottom Dock (<768px) */}
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 md:hidden"
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       >
-        <div className="grid grid-cols-5">
+        <nav
+          aria-label="Mobile navigation"
+          className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-1.5 shadow-[var(--shadow-card-hover)] backdrop-blur-lg"
+        >
           {MOBILE_PRIMARY_NAV.map(({ href, label, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
             return (
@@ -181,11 +183,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium select-none touch-manipulation transition-colors duration-150 ${
-                  active ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-medium select-none touch-manipulation transition-[background-color,color,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.95] ${
+                  active
+                    ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                    : "text-[var(--text-muted)]"
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                 <span>{label}</span>
               </Link>
             );
@@ -195,19 +199,21 @@ export function SiteShell({ children }: { children: ReactNode }) {
             aria-expanded={moreOpen}
             aria-controls="mobile-more-sheet"
             onClick={() => setMoreOpen((open) => !open)}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium select-none touch-manipulation transition-colors duration-150 ${
-              moreOpen ? "text-[var(--accent-text)]" : "text-[var(--text-muted)]"
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-medium select-none touch-manipulation transition-[background-color,color,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.95] ${
+              moreOpen
+                ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                : "text-[var(--text-muted)]"
             }`}
           >
             {moreOpen ? (
-              <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <X className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <Menu className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span>More</span>
           </button>
-        </div>
-      </nav>
+        </nav>
+      </div>
 
       {/* Mobile Bottom Sheet for Secondary Pages */}
       {moreOpen ? (
