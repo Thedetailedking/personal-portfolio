@@ -4,10 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { BarChart3, ExternalLink, Eye, Pencil, Plus, RefreshCw, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { AnalyticsSummary, VideoMetric } from "@/lib/schemas/studio";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
 interface AnalyticsStudioPanelProps {
   onNotify: (message: string) => void;
@@ -28,6 +31,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
   const [videoMetrics, setVideoMetrics] = useState<VideoMetric[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [trendRange, setTrendRange] = useState("7d");
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -113,6 +117,10 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
 
   async function handleSaveMetric(event: FormEvent) {
     event.preventDefault();
+    if (!recordedAt.trim()) {
+      onError("Please choose the date recorded.");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -167,7 +175,18 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
     }
   }
 
-  const maxTrend = Math.max(1, ...(summary?.dailyTrend.map((d) => d.views) ?? [1]));
+  const trendSeries =
+    trendRange === "30d" && (summary?.dailyTrend30Days?.length ?? 0) > 0
+      ? summary?.dailyTrend30Days ?? []
+      : summary?.dailyTrend ?? [];
+  const maxTrend = Math.max(1, ...trendSeries.map((d) => d.views));
+
+  const viewsDelta = summary ? summary.viewsLast7Days - summary.viewsPrevious7Days : 0;
+  const totalVideoViews = summary?.videoSummary.totalViews ?? 0;
+  const totalVideoInteractions =
+    (summary?.videoSummary.totalLikes ?? 0) + (summary?.videoSummary.totalComments ?? 0);
+  const videoEngagementPct =
+    totalVideoViews > 0 ? ((totalVideoInteractions / totalVideoViews) * 100).toFixed(1) : "0.0";
 
   return (
     <div className="space-y-8">
@@ -177,7 +196,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             Traffic, Funnel & Video Analytics
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Privacy-friendly first-party portfolio visits, top content, enquiry conversion, and cross-platform video reach.
+            First-party portfolio visits, page depth, enquiry conversion rate, top routes, and cross-platform video engagement.
           </p>
         </div>
         <Button type="button" variant="secondary" disabled={loading} onClick={refresh}>
@@ -188,95 +207,122 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
 
       {/* KPI cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Views (Last 7d)
             </span>
             <Eye className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)]">
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
             {summary?.viewsLast7Days ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {summary?.viewsLast30Days ?? 0} in 30 days ({summary?.totalViews ?? 0} total)
+          <p className="mt-1 font-mono text-xs text-[var(--accent-text)] tabular-nums">
+            {viewsDelta >= 0 ? `+${viewsDelta}` : viewsDelta} vs prior 7d · {summary?.viewsLast30Days ?? 0} (30d)
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Unique Visitors
             </span>
             <BarChart3 className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)]">
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
             {summary?.uniqueSessions ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">Cookie-free session tracking</p>
+          <p className="mt-1 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+            {summary?.pagesPerSession ?? 0} views/session · cookie-free
+          </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Enquiries Pipeline
+              Enquiries & Funnel
+            </span>
+            <span className="rounded-[var(--radius-chip)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-text)] tabular-nums">
+              {summary?.enquiryConversionRatePct ?? 0}% conv
             </span>
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)]">
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
             {summary?.enquiryBreakdown.total ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            {summary?.enquiryBreakdown.byStatus.new ?? 0} new · {summary?.enquiryBreakdown.byStatus.contacted ?? 0} contacted
+          <p className="mt-1 text-xs text-[var(--text-muted)] tabular-nums">
+            {summary?.enquiryBreakdown.byType.mentorship ?? 0} mentorship ·{" "}
+            {summary?.enquiryBreakdown.byType.organization ?? 0} org ·{" "}
+            {summary?.enquiryBreakdown.byType.general ?? 0} general
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Tracked Video Reach
+              Video Reach & Engagement
             </span>
             <Video className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)]">
-            {(summary?.videoSummary.totalViews ?? 0).toLocaleString()}
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            {totalVideoViews.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Across {summary?.videoSummary.totalEntries ?? 0} logged videos
+          <p className="mt-1 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+            {(summary?.videoSummary.totalLikes ?? 0).toLocaleString()} likes ·{" "}
+            {(summary?.videoSummary.totalComments ?? 0).toLocaleString()} comments ({videoEngagementPct}%)
           </p>
         </div>
       </div>
 
-      {/* 7-day trend bar chart + Top pages */}
+      {/* Traffic chart + Top pages */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            7-Day Portfolio Traffic
-          </h3>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Daily page views, project reads, insight reads, and resource clicks.
-          </p>
-          <div className="mt-5 flex h-44 items-end gap-2">
-            {(summary?.dailyTrend ?? []).map((day) => {
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Portfolio Traffic Trend
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Daily views, project reads, insight reads, and resource clicks.
+              </p>
+            </div>
+            <SegmentedTabs
+              ariaLabel="Traffic trend range"
+              selected={trendRange}
+              onSelect={setTrendRange}
+              options={[
+                { value: "7d", label: "7 Days" },
+                { value: "30d", label: "30 Days" },
+              ]}
+            />
+          </div>
+          <div className="mt-5 flex h-44 items-end gap-1.5 overflow-x-auto pb-1">
+            {trendSeries.map((day) => {
               const heightPct = Math.max(8, Math.round((day.views / maxTrend) * 100));
               return (
-                <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                    {day.views}
+                <div
+                  key={day.date}
+                  className="flex min-w-[20px] flex-1 flex-col items-center gap-1.5"
+                  title={`${day.date}: ${day.views} events`}
+                >
+                  <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
+                    {day.views > 0 ? day.views : ""}
                   </span>
-                  <div className="flex h-28 w-full items-end rounded bg-[var(--bg-subtle)] p-1">
+                  <div className="flex h-28 w-full items-end rounded bg-[var(--bg-subtle)] p-0.5">
                     <div
                       className="w-full rounded-sm bg-[var(--accent)] transition-colors duration-150"
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-[var(--text-muted)]">{day.label}</span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                    {trendRange === "30d" ? day.date.slice(8) : day.label}
+                  </span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
             Top Viewed Pages & Content
           </h3>
@@ -292,14 +338,25 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
               ) : (
                 <ul className="mt-2 space-y-1.5">
                   {summary?.topPages.map((row) => (
-                    <li
-                      key={row.path}
-                      className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-1.5 text-xs"
-                    >
-                      <span className="font-mono text-[var(--text-primary)]">{row.path}</span>
-                      <span className="font-mono font-semibold text-[var(--accent-text)]">
-                        {row.views}
-                      </span>
+                    <li key={row.path}>
+                      <a
+                        href={row.path}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs transition-colors duration-150 hover:border-[var(--accent)]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-medium text-[var(--text-primary)]">
+                            {row.label || (row.path === "/" ? "Home Page" : row.path)}
+                          </span>
+                          <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                            {row.path}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono font-semibold text-[var(--accent-text)] tabular-nums">
+                          {row.views}
+                        </span>
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -316,9 +373,11 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                     <li className="text-xs text-[var(--text-muted)]">No project clicks yet.</li>
                   ) : (
                     summary?.topProjects.map((item) => (
-                      <li key={item.slug} className="flex justify-between text-xs">
+                      <li key={item.slug} className="flex justify-between gap-2 text-xs">
                         <span className="truncate text-[var(--text-secondary)]">{item.title}</span>
-                        <span className="font-mono text-[var(--text-primary)]">{item.views}</span>
+                        <span className="font-mono text-[var(--text-primary)] tabular-nums">
+                          {item.views}
+                        </span>
                       </li>
                     ))
                   )}
@@ -330,15 +389,19 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                 </p>
                 <ul className="mt-2 space-y-1">
                   {(summary?.topInsights ?? []).map((item) => (
-                    <li key={item.slug} className="flex justify-between text-xs">
+                    <li key={item.slug} className="flex justify-between gap-2 text-xs">
                       <span className="truncate text-[var(--text-secondary)]">{item.title}</span>
-                      <span className="font-mono text-[var(--text-primary)]">{item.views}</span>
+                      <span className="font-mono text-[var(--text-primary)] tabular-nums">
+                        {item.views}
+                      </span>
                     </li>
                   ))}
                   {(summary?.topResources ?? []).map((item) => (
-                    <li key={item.title} className="flex justify-between text-xs">
+                    <li key={item.title} className="flex justify-between gap-2 text-xs">
                       <span className="truncate text-[var(--text-secondary)]">{item.title}</span>
-                      <span className="font-mono text-[var(--accent-text)]">{item.clicks}</span>
+                      <span className="font-mono text-[var(--accent-text)] tabular-nums">
+                        {item.clicks}
+                      </span>
                     </li>
                   ))}
                   {(summary?.topInsights.length ?? 0) + (summary?.topResources.length ?? 0) === 0 ? (
@@ -409,16 +472,12 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                   className={INPUT_CLASSES}
                 />
               </label>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[var(--text-secondary)]">Date Recorded</span>
-                <input
-                  required
-                  type="date"
-                  value={recordedAt}
-                  onChange={(e) => setRecordedAt(e.target.value)}
-                  className={INPUT_CLASSES}
-                />
-              </label>
+              <CustomDateTimePicker
+                label="Date Recorded"
+                mode="date"
+                value={recordedAt}
+                onChange={setRecordedAt}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -455,16 +514,23 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
               </label>
             </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Notes (optional)</span>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Notes (optional)</span>
+                <VoiceDictationButton
+                  label="Dictate Note"
+                  onTranscript={(text) => setNotes((prev) => appendDictatedText(prev, text))}
+                  onError={onError}
+                />
+              </div>
               <textarea
-                rows={2}
+                rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Key retention takeaway or campaign note..."
                 className={TEXTAREA_CLASSES}
               />
-            </label>
+            </div>
 
             <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={saving}>
@@ -487,11 +553,11 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             {videoMetrics.map((metric) => (
               <div
                 key={metric.id}
-                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5"
+                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
                       {metric.platform}
                     </span>
                     <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -499,7 +565,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                     </span>
                   </div>
                   <h4 className="text-base font-semibold text-[var(--text-primary)]">{metric.title}</h4>
-                  <div className="flex flex-wrap gap-4 font-mono text-xs text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap gap-4 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                     <span>{metric.views.toLocaleString()} views</span>
                     <span>{metric.likes.toLocaleString()} likes</span>
                     <span>{metric.comments.toLocaleString()} comments</span>
@@ -509,7 +575,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <a
                     href={metric.url}
                     target="_blank"

@@ -7,6 +7,12 @@ import type {
   Skill,
   Testimonial,
 } from "@/lib/schemas/content";
+import type { PublicNewsletterSubscriber } from "@/lib/schemas/phase4";
+import type {
+  AnalyticsSummary,
+  IntegrationSettingsPublic,
+  SocialPost,
+} from "@/lib/schemas/studio";
 
 export type AdminSection =
   | "overview"
@@ -33,6 +39,10 @@ export interface AdminOverviewPayload {
   enquiries: Enquiry[];
   cvUploads: CvUploadRecord[];
   profile: SiteProfile;
+  analytics?: AnalyticsSummary;
+  socialPosts?: SocialPost[];
+  newsletterSubscribers?: PublicNewsletterSubscriber[];
+  integrationStatus?: IntegrationSettingsPublic;
 }
 
 export const INPUT_CLASSES =

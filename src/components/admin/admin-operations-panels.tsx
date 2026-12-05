@@ -5,11 +5,12 @@ import { CheckCircle2, FileUp, RefreshCw, ShieldCheck, Sparkles, Trash2, Upload 
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
 import type { Enquiry } from "@/lib/schemas/content";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
 import { MediaUploadField } from "./media-upload-field";
+import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
 interface OperationsCallbacks {
   onRefresh: () => Promise<void>;
@@ -70,7 +71,7 @@ export function EnquiriesAdminPanel({
       </div>
 
       <div className="space-y-3">
-        <FilterPills
+        <SegmentedTabs
           ariaLabel="Filter enquiries by type"
           selected={typeFilter}
           onSelect={setTypeFilter}
@@ -94,7 +95,7 @@ export function EnquiriesAdminPanel({
           ]}
         />
 
-        <FilterPills
+        <SegmentedTabs
           ariaLabel="Filter enquiries by status"
           selected={statusFilter}
           onSelect={setStatusFilter}
@@ -493,22 +494,34 @@ export function CvImportAdminPanel({
                         <label className="text-xs font-medium text-[var(--text-secondary)]">
                           Optional About Story Highlight to Append on Approval
                         </label>
-                        {draft.aboutSuggestion ? (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() =>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <VoiceDictationButton
+                            label="Dictate Highlight"
+                            onTranscript={(text) =>
                               setAboutHighlight((prev) => ({
                                 ...prev,
-                                [item.id]: draft.aboutSuggestion ?? "",
+                                [item.id]: appendDictatedText(prev[item.id] ?? "", text),
                               }))
                             }
-                            className="px-2.5 text-xs"
-                          >
-                            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Use AI Summary
-                          </Button>
-                        ) : null}
+                            onError={callbacks.onError}
+                          />
+                          {draft.aboutSuggestion ? (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() =>
+                                setAboutHighlight((prev) => ({
+                                  ...prev,
+                                  [item.id]: draft.aboutSuggestion ?? "",
+                                }))
+                              }
+                              className="px-2.5 text-xs"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              Use AI Summary
+                            </Button>
+                          ) : null}
+                        </div>
                       </div>
                       <textarea
                         rows={2}
@@ -675,9 +688,16 @@ export function ProfileAdminPanel({
 
         <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Hero Tagline
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Hero Tagline
+              </label>
+              <VoiceDictationButton
+                label="Dictate"
+                onTranscript={(text) => setTagline((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
             <input
               required
               value={tagline}
@@ -720,9 +740,16 @@ export function ProfileAdminPanel({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-            About Story (separate paragraphs with a blank line)
-          </label>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
+              About Story (separate paragraphs with a blank line)
+            </label>
+            <VoiceDictationButton
+              label="Dictate Story"
+              onTranscript={(text) => setAboutStoryText((prev) => appendDictatedText(prev, text))}
+              onError={callbacks.onError}
+            />
+          </div>
           <textarea
             required
             rows={5}
@@ -782,9 +809,18 @@ export function ProfileAdminPanel({
         {/* Mentorship Includes & Onboarding Steps */}
         <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Mentorship Deliverables (one per line, shown on /mentorship)
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Mentorship Deliverables (one per line, shown on /mentorship)
+              </label>
+              <VoiceDictationButton
+                label="Dictate"
+                onTranscript={(text) =>
+                  setMentorshipIncludesText((prev) => appendDictatedText(prev, text))
+                }
+                onError={callbacks.onError}
+              />
+            </div>
             <textarea
               rows={4}
               value={mentorshipIncludesText}

@@ -101,12 +101,7 @@ export const createSkill = mutationGeneric({
     serverSecret: v.string(),
     externalId: v.string(),
     name: v.string(),
-    category: v.union(
-      v.literal("ai_engineering"),
-      v.literal("ai_automation"),
-      v.literal("product_development"),
-      v.literal("workflow_automation"),
-    ),
+    category: v.string(),
     sortOrder: v.number(),
     isVisible: v.boolean(),
   },
@@ -124,14 +119,7 @@ export const updateSkill = mutationGeneric({
     serverSecret: v.string(),
     externalId: v.string(),
     name: v.optional(v.string()),
-    category: v.optional(
-      v.union(
-        v.literal("ai_engineering"),
-        v.literal("ai_automation"),
-        v.literal("product_development"),
-        v.literal("workflow_automation"),
-      ),
-    ),
+    category: v.optional(v.string()),
     sortOrder: v.optional(v.number()),
     isVisible: v.optional(v.boolean()),
   },
@@ -912,6 +900,9 @@ export const upsertIntegrationSettings = mutationGeneric({
     groqKeyHint: v.optional(v.string()),
     groqModel: v.string(),
     clearGroqKey: v.optional(v.boolean()),
+    deepgramApiKeyEncrypted: v.optional(v.string()),
+    deepgramKeyHint: v.optional(v.string()),
+    clearDeepgramKey: v.optional(v.boolean()),
     updatedAt: v.string(),
   },
   handler: async (ctx, args) => {
@@ -921,16 +912,27 @@ export const upsertIntegrationSettings = mutationGeneric({
       .withIndex("by_external_id", (q) => q.eq("externalId", "primary"))
       .unique();
 
-    const nextEncrypted = args.clearGroqKey
+    const nextGroqEncrypted = args.clearGroqKey
       ? undefined
       : (args.groqApiKeyEncrypted ?? existing?.groqApiKeyEncrypted);
-    const nextHint = args.clearGroqKey ? undefined : (args.groqKeyHint ?? existing?.groqKeyHint);
+    const nextGroqHint = args.clearGroqKey
+      ? undefined
+      : (args.groqKeyHint ?? existing?.groqKeyHint);
+
+    const nextDeepgramEncrypted = args.clearDeepgramKey
+      ? undefined
+      : (args.deepgramApiKeyEncrypted ?? existing?.deepgramApiKeyEncrypted);
+    const nextDeepgramHint = args.clearDeepgramKey
+      ? undefined
+      : (args.deepgramKeyHint ?? existing?.deepgramKeyHint);
 
     const doc = {
       externalId: "primary",
-      groqApiKeyEncrypted: nextEncrypted,
-      groqKeyHint: nextHint,
+      groqApiKeyEncrypted: nextGroqEncrypted,
+      groqKeyHint: nextGroqHint,
       groqModel: args.groqModel,
+      deepgramApiKeyEncrypted: nextDeepgramEncrypted,
+      deepgramKeyHint: nextDeepgramHint,
       updatedAt: args.updatedAt,
     };
 

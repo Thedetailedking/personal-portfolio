@@ -3,18 +3,25 @@
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CategoryPicker } from "@/components/ui/category-picker";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deriveYouTubeThumbnail, estimateReadingTimeMinutes, slugifyTitle } from "@/lib/ai-cv";
-import type {
-  Insight,
-  Project,
-  Resource,
-  Skill,
-  Testimonial,
+import {
+  DEFAULT_PROJECT_CATEGORIES,
+  DEFAULT_RESOURCE_CATEGORIES,
+  DEFAULT_SKILL_CATEGORIES,
+  type Insight,
+  type Project,
+  type Resource,
+  type Skill,
+  type Testimonial,
 } from "@/lib/schemas/content";
+import { formatCategoryLabel } from "@/lib/skill-groups";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
 import { MediaUploadField, ScreenshotsListField } from "./media-upload-field";
+import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
 interface PanelCallbacks {
   onRefresh: () => Promise<void>;
@@ -269,17 +276,14 @@ export function ProjectsAdminPanel({
                 placeholder="ai-operations-triage-engine"
               />
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Category
-              </label>
-              <input
-                required
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={INPUT_CLASSES}
-              />
-            </div>
+            <CategoryPicker
+              label="Category"
+              value={category}
+              presets={DEFAULT_PROJECT_CATEGORIES}
+              existingValues={items.map((item) => item.category)}
+              onChange={setCategory}
+              placeholder="e.g., Agentic Systems"
+            />
             <CustomSelect
               label="Publication Status"
               value={status}
@@ -289,12 +293,19 @@ export function ProjectsAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Short Summary
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Short Summary
+              </label>
+              <VoiceDictationButton
+                label="Dictate Summary"
+                onTranscript={(text) => setSummary((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
             <textarea
               required
-              rows={2}
+              rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               className={TEXTAREA_CLASSES}
@@ -328,9 +339,16 @@ export function ProjectsAdminPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Problem
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Problem
+                </label>
+                <VoiceDictationButton
+                  label="Dictate"
+                  onTranscript={(text) => setProblem((prev) => appendDictatedText(prev, text))}
+                  onError={callbacks.onError}
+                />
+              </div>
               <textarea
                 required
                 rows={3}
@@ -340,9 +358,16 @@ export function ProjectsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Approach
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Approach
+                </label>
+                <VoiceDictationButton
+                  label="Dictate"
+                  onTranscript={(text) => setApproach((prev) => appendDictatedText(prev, text))}
+                  onError={callbacks.onError}
+                />
+              </div>
               <textarea
                 required
                 rows={3}
@@ -352,9 +377,18 @@ export function ProjectsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Implementation
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Implementation
+                </label>
+                <VoiceDictationButton
+                  label="Dictate"
+                  onTranscript={(text) =>
+                    setImplementation((prev) => appendDictatedText(prev, text))
+                  }
+                  onError={callbacks.onError}
+                />
+              </div>
               <textarea
                 required
                 rows={3}
@@ -364,9 +398,16 @@ export function ProjectsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Results & Outcomes
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Results & Outcomes
+                </label>
+                <VoiceDictationButton
+                  label="Dictate"
+                  onTranscript={(text) => setResults((prev) => appendDictatedText(prev, text))}
+                  onError={callbacks.onError}
+                />
+              </div>
               <textarea
                 required
                 rows={3}
@@ -559,7 +600,7 @@ export function InsightsAdminPanel({
     setPlatform(item.platform ?? "YouTube");
     setTags(item.tags.join(", "));
     setStatus(item.status);
-    setPublishedAt(item.publishedAt ? item.publishedAt.slice(0, 16) : "");
+    setPublishedAt(item.publishedAt ?? "");
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -686,12 +727,17 @@ export function InsightsAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Summary
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Summary</label>
+              <VoiceDictationButton
+                label="Dictate Summary"
+                onTranscript={(text) => setSummary((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
             <textarea
               required
-              rows={2}
+              rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               className={TEXTAREA_CLASSES}
@@ -730,17 +776,24 @@ export function InsightsAdminPanel({
             </div>
           ) : (
             <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Body Content
-                </label>
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  ~{estimateReadingTimeMinutes(body)} min read
-                </span>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Body Content
+                  </label>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    ~{estimateReadingTimeMinutes(body)} min read
+                  </span>
+                </div>
+                <VoiceDictationButton
+                  label="Dictate Article"
+                  onTranscript={(text) => setBody((prev) => appendDictatedText(prev, text))}
+                  onError={callbacks.onError}
+                />
               </div>
               <textarea
                 required
-                rows={5}
+                rows={6}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 className={TEXTAREA_CLASSES}
@@ -763,17 +816,12 @@ export function InsightsAdminPanel({
               </label>
               <input value={tags} onChange={(e) => setTags(e.target.value)} className={INPUT_CLASSES} />
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Publish / Schedule Date (optional)
-              </label>
-              <input
-                type="datetime-local"
-                value={publishedAt}
-                onChange={(e) => setPublishedAt(e.target.value)}
-                className={INPUT_CLASSES}
-              />
-            </div>
+            <CustomDateTimePicker
+              label="Publish / Schedule Date (optional)"
+              mode="datetime"
+              value={publishedAt}
+              onChange={setPublishedAt}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -974,17 +1022,14 @@ export function ResourcesAdminPanel({
                 className={INPUT_CLASSES}
               />
             </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Category
-              </label>
-              <input
-                required
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={INPUT_CLASSES}
-              />
-            </div>
+            <CategoryPicker
+              label="Category"
+              value={category}
+              presets={DEFAULT_RESOURCE_CATEGORIES}
+              existingValues={items.map((item) => item.category)}
+              onChange={setCategory}
+              placeholder="e.g., Prompt Templates"
+            />
             <CustomSelect
               label="Type"
               value={type}
@@ -1013,12 +1058,19 @@ export function ResourcesAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Description
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Description
+              </label>
+              <VoiceDictationButton
+                label="Dictate"
+                onTranscript={(text) => setDescription((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
             <textarea
               required
-              rows={2}
+              rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={TEXTAREA_CLASSES}
@@ -1026,13 +1078,21 @@ export function ResourcesAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Instructions (optional)
-            </label>
-            <input
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Instructions (optional)
+              </label>
+              <VoiceDictationButton
+                label="Dictate"
+                onTranscript={(text) => setInstructions((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
+            <textarea
+              rows={2}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className={INPUT_CLASSES}
+              className={TEXTAREA_CLASSES}
             />
           </div>
 
@@ -1107,13 +1167,6 @@ export function ResourcesAdminPanel({
 
 // --- 4. Skills Panel ---
 
-const SKILL_CATEGORY_OPTIONS = [
-  { value: "ai_engineering", label: "AI Engineering" },
-  { value: "ai_automation", label: "AI Automation" },
-  { value: "product_development", label: "Product Development" },
-  { value: "workflow_automation", label: "Workflow Automation" },
-];
-
 export function SkillsAdminPanel({
   items,
   callbacks,
@@ -1122,13 +1175,13 @@ export function SkillsAdminPanel({
   callbacks: PanelCallbacks;
 }) {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<Skill["category"]>("ai_engineering");
+  const [category, setCategory] = useState<string>("ai_engineering");
   const [sortOrder, setSortOrder] = useState("1");
   const [saving, setSaving] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editCategory, setEditCategory] = useState<Skill["category"]>("ai_engineering");
+  const [editCategory, setEditCategory] = useState<string>("ai_engineering");
   const [editSortOrder, setEditSortOrder] = useState("0");
 
   async function handleAdd(event: FormEvent) {
@@ -1226,11 +1279,13 @@ export function SkillsAdminPanel({
             className={INPUT_CLASSES}
           />
         </div>
-        <CustomSelect
+        <CategoryPicker
           label="Category"
           value={category}
-          options={SKILL_CATEGORY_OPTIONS}
-          onChange={(val) => setCategory(val as Skill["category"])}
+          presets={DEFAULT_SKILL_CATEGORIES}
+          existingValues={items.map((item) => item.category)}
+          onChange={setCategory}
+          placeholder="e.g., LLM Evaluation"
         />
         <div>
           <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
@@ -1270,11 +1325,13 @@ export function SkillsAdminPanel({
                     className={INPUT_CLASSES}
                   />
                 </div>
-                <CustomSelect
+                <CategoryPicker
                   label="Category"
                   value={editCategory}
-                  options={SKILL_CATEGORY_OPTIONS}
-                  onChange={(val) => setEditCategory(val as Skill["category"])}
+                  presets={DEFAULT_SKILL_CATEGORIES}
+                  existingValues={items.map((row) => row.category)}
+                  onChange={setEditCategory}
+                  placeholder="e.g., LLM Evaluation"
                 />
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
@@ -1303,7 +1360,8 @@ export function SkillsAdminPanel({
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--text-primary)]">{item.name}</p>
                   <p className="font-mono text-xs text-[var(--text-muted)]">
-                    {item.category} · order {item.sortOrder} · {item.isVisible ? "visible" : "hidden"}
+                    {formatCategoryLabel(item.category)} · order {item.sortOrder} ·{" "}
+                    {item.isVisible ? "visible" : "hidden"}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1482,9 +1540,14 @@ export function TestimonialsAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Quote
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Quote</label>
+              <VoiceDictationButton
+                label="Dictate Quote"
+                onTranscript={(text) => setQuote((prev) => appendDictatedText(prev, text))}
+                onError={callbacks.onError}
+              />
+            </div>
             <textarea
               required
               rows={3}

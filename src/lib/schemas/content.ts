@@ -38,12 +38,28 @@ export const slugSchema = z
   .max(120, "Slug must be 120 characters or fewer")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug may only contain lowercase letters, numbers, and hyphens");
 
-export const skillCategorySchema = z.enum([
-  "ai_engineering",
-  "ai_automation",
-  "product_development",
-  "workflow_automation",
-]);
+export const DEFAULT_SKILL_CATEGORIES = [
+  { value: "ai_engineering", label: "AI Engineering" },
+  { value: "ai_automation", label: "AI Automation" },
+  { value: "product_development", label: "Product Development" },
+  { value: "workflow_automation", label: "Workflow Automation" },
+] as const;
+
+export const DEFAULT_RESOURCE_CATEGORIES = [
+  { value: "Starter Kit", label: "Starter Kit" },
+  { value: "AI Workflow", label: "AI Workflow" },
+  { value: "Checklist & Guide", label: "Checklist & Guide" },
+  { value: "Developer Tool", label: "Developer Tool" },
+] as const;
+
+export const DEFAULT_PROJECT_CATEGORIES = [
+  { value: "AI Engineering", label: "AI Engineering" },
+  { value: "AI Automation", label: "AI Automation" },
+  { value: "Product Development", label: "Product Development" },
+  { value: "Workflow Automation", label: "Workflow Automation" },
+] as const;
+
+export const skillCategorySchema = singleLineString(2, 60, "Skill category");
 
 export const skillInputSchema = z.object({
   name: singleLineString(1, 80, "Skill name"),

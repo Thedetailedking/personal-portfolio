@@ -73,10 +73,12 @@ export function SiteShell({
 }) {
   const activeProfile = profile ?? OWNER_PROFILE;
   const pathname = usePathname();
+  const isStudioOrAdminRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
+    if (isStudioOrAdminRoute) return;
     const onGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -85,7 +87,7 @@ export function SiteShell({
     };
     window.addEventListener("keydown", onGlobalKeyDown);
     return () => window.removeEventListener("keydown", onGlobalKeyDown);
-  }, []);
+  }, [isStudioOrAdminRoute]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -97,6 +99,14 @@ export function SiteShell({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [moreOpen]);
+
+  if (isStudioOrAdminRoute) {
+    return (
+      <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">

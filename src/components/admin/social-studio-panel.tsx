@@ -1,13 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Check, Copy, ExternalLink, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { SocialAccountPublic, SocialPlatform, SocialPost } from "@/lib/schemas/studio";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { clearSavedDraft, readSavedDraft, saveDraftValue } from "./use-draft-autosave";
+import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
 export interface SocialSourcePrefill {
   sourceType: "project" | "insight";
@@ -33,6 +37,8 @@ const PLATFORMS: Array<{ value: SocialPlatform; label: string }> = [
   { value: "tiktok", label: "TikTok" },
 ];
 
+const SOCIAL_COMPOSER_DRAFT_KEY = "ae_studio_social_composer_v2";
+
 export function SocialStudioPanel({
   prefill,
   onClearPrefill,
@@ -42,6 +48,7 @@ export function SocialStudioPanel({
   const [accounts, setAccounts] = useState<SocialAccountPublic[]>([]);
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [queueFilter, setQueueFilter] = useState("all");
 
   // Account form
   const [showAccountForm, setShowAccountForm] = useState(false);
@@ -53,7 +60,8 @@ export function SocialStudioPanel({
   const [accNotes, setAccNotes] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
 
-  // Post composer + generator
+  // Post composer + generator + inline queue editing
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postPlatform, setPostPlatform] = useState<SocialPlatform>("linkedin");
   const [sourceType, setSourceType] = useState<"project" | "insight" | "custom">(
     prefill?.sourceType ?? "custom",
@@ -74,6 +82,29 @@ export function SocialStudioPanel({
     endpoint: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (prefill || editingPostId) return;
+    const timer = window.setTimeout(() => {
+      const saved = readSavedDraft<{ postContent?: string; scheduledFor?: string }>(
+        SOCIAL_COMPOSER_DRAFT_KEY,
+      );
+      if (saved?.postContent) {
+        setPostContent(saved.postContent);
+        if (saved.scheduledFor) setScheduledFor(saved.scheduledFor);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [prefill, editingPostId]);
+
+  useEffect(() => {
+    if (editingPostId) return;
+    if (!postContent.trim() && !scheduledFor) {
+      clearSavedDraft(SOCIAL_COMPOSER_DRAFT_KEY);
+      return;
+    }
+    saveDraftValue(SOCIAL_COMPOSER_DRAFT_KEY, { postContent, scheduledFor });
+  }, [editingPostId, postContent, scheduledFor]);
 
   const fetchAll = useCallback(async () => {
     const [accRes, postRes] = await Promise.all([
@@ -142,7 +173,9 @@ export function SocialStudioPanel({
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(formatAdminError(body, "Failed to save social account"));
-      onNotify(`Saved ${accPlatform} account (${accMode === "webhook_bridge" ? "Webhook Bridge" : "Manual Handoff"}).`);
+      onNotify(
+        `Saved ${accPlatform} account (${accMode === "webhook_bridge" ? "Webhook Bridge" : "Manual Handoff"}).`,
+      );
       setShowAccountForm(false);
       setAccHandle("");
       setAccProfileUrl("");
@@ -192,29 +225,60 @@ export function SocialStudioPanel({
     }
   }
 
+  function startEditQueuedPost(post: SocialPost) {
+    setEditingPostId(post.id);
+    setPostPlatform(post.platform);
+    setSourceType(post.sourceType);
+    setSourceId(post.sourceId);
+    setPostContent(post.content);
+    setScheduledFor(post.scheduledFor ?? "");
+  }
+
+  function resetComposer() {
+    setEditingPostId(null);
+    setPostContent("");
+    setScheduledFor("");
+    clearSavedDraft(SOCIAL_COMPOSER_DRAFT_KEY);
+    onClearPrefill();
+  }
+
   async function handleSavePost(event: FormEvent) {
     event.preventDefault();
     setSavingPost(true);
     try {
       const scheduledIso = scheduledFor ? new Date(scheduledFor).toISOString() : undefined;
-      const res = await fetch("/api/admin/social-posts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          platform: postPlatform,
-          sourceType,
-          sourceId,
-          content: postContent.trim(),
-          status: scheduledIso ? "scheduled" : "draft",
-          scheduledFor: scheduledIso,
-        }),
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(formatAdminError(body, "Could not save social post"));
-      onNotify("Social post added to distribution queue.");
-      setPostContent("");
-      setScheduledFor("");
-      onClearPrefill();
+      if (editingPostId) {
+        const res = await fetch(`/api/admin/social-posts/${editingPostId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            platform: postPlatform,
+            content: postContent.trim(),
+            status: scheduledIso ? "scheduled" : "draft",
+            scheduledFor: scheduledIso,
+          }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatAdminError(body, "Could not update social post"));
+        onNotify("Queued social post updated.");
+      } else {
+        const res = await fetch("/api/admin/social-posts", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            platform: postPlatform,
+            sourceType,
+            sourceId,
+            content: postContent.trim(),
+            status: scheduledIso ? "scheduled" : "draft",
+            scheduledFor: scheduledIso,
+          }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(formatAdminError(body, "Could not save social post"));
+        onNotify("Social post added to distribution queue.");
+      }
+      resetComposer();
       await refresh();
     } catch (error) {
       onError(error instanceof Error ? error.message : "Failed to save post");
@@ -277,6 +341,9 @@ export function SocialStudioPanel({
     }
   }
 
+  const filteredPosts =
+    queueFilter === "all" ? posts : posts.filter((post) => post.status === queueFilter);
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -318,6 +385,7 @@ export function SocialStudioPanel({
               />
             </label>
           </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">Profile URL</span>
@@ -380,14 +448,14 @@ export function SocialStudioPanel({
         {accounts.map((acc) => (
           <div
             key={acc.id}
-            className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4"
+            className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold uppercase text-[var(--accent-text)]">
                   {acc.platform}
                 </span>
-                <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
                   {acc.automationMode === "webhook_bridge" && acc.hasWebhook
                     ? "Webhook Bridge"
                     : "Manual Handoff"}
@@ -395,12 +463,12 @@ export function SocialStudioPanel({
               </div>
               <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{acc.handle}</p>
             </div>
-            <div className="flex items-center justify-between border-t border-[var(--border)] pt-2">
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2">
               <a
                 href={acc.profileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-[var(--accent-text)] hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 text-xs text-[var(--accent-text)] hover:underline"
               >
                 Open Profile
                 <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
@@ -430,20 +498,20 @@ export function SocialStudioPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
-            Compose or Repurpose Social Post
+            {editingPostId ? "Edit Queued Social Post" : "Compose or Repurpose Social Post"}
           </h3>
-          {prefill ? (
+          {prefill || editingPostId ? (
             <Button
               type="button"
               variant="ghost"
               onClick={() => {
                 setSourceType("custom");
                 setSourceId(undefined);
-                onClearPrefill();
+                resetComposer();
               }}
               className="px-2.5 text-xs"
             >
-              Clear Linked Source
+              {editingPostId ? "Cancel Edit" : "Clear Linked Source"}
             </Button>
           ) : null}
         </div>
@@ -469,17 +537,24 @@ export function SocialStudioPanel({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_240px]">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Context / Takeaway (for AI drafting)
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Context / Takeaway (for AI drafting)
+              </span>
+              <VoiceDictationButton
+                label="Dictate Context"
+                onTranscript={(text) => setDraftSummary((prev) => appendDictatedText(prev, text))}
+                onError={onError}
+              />
+            </div>
             <input
               value={draftSummary}
               onChange={(e) => setDraftSummary(e.target.value)}
               placeholder="What problem it solves, concrete metrics, or lesson learned..."
               className={INPUT_CLASSES}
             />
-          </label>
+          </div>
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-[var(--text-secondary)]">Link URL (optional)</span>
             <input
@@ -506,61 +581,109 @@ export function SocialStudioPanel({
           </span>
         </div>
 
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[var(--text-secondary)]">Post Copy</span>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="social-post-copy" className="text-xs font-medium text-[var(--text-secondary)]">
+              Post Copy
+            </label>
+            <VoiceDictationButton
+              label="Dictate Post"
+              onTranscript={(text) => setPostContent((prev) => appendDictatedText(prev, text))}
+              onError={onError}
+            />
+          </div>
           <textarea
+            id="social-post-copy"
             required
             rows={4}
             value={postContent}
             onChange={(e) => setPostContent(e.target.value)}
-            placeholder="Write or refine your social post copy..."
-            className={TEXTAREA_CLASSES}
+            placeholder="Write, dictate, or refine your social post copy before queuing..."
+            className={`${TEXTAREA_CLASSES} min-h-[112px] max-h-[260px] resize-y overflow-y-auto`}
           />
-        </label>
+        </div>
 
-        <div className="grid gap-4 sm:grid-cols-[260px_1fr] sm:items-end">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Schedule Time (optional)
-            </span>
-            <input
-              type="datetime-local"
-              value={scheduledFor}
-              onChange={(e) => setScheduledFor(e.target.value)}
-              className={INPUT_CLASSES}
-            />
-          </label>
-          <div className="flex justify-end">
+        <div className="grid gap-4 sm:grid-cols-[300px_1fr] sm:items-end">
+          <CustomDateTimePicker
+            label="Schedule Time (optional)"
+            mode="datetime"
+            value={scheduledFor}
+            onChange={setScheduledFor}
+            placeholder="Schedule date & time..."
+          />
+          <div className="flex justify-end gap-2">
+            {editingPostId ? (
+              <Button type="button" variant="secondary" onClick={resetComposer}>
+                Cancel
+              </Button>
+            ) : null}
             <Button type="submit" disabled={savingPost || !postContent.trim()}>
-              {savingPost ? "Saving..." : scheduledFor ? "Schedule Post" : "Save to Queue"}
+              {savingPost
+                ? "Saving..."
+                : editingPostId
+                  ? "Update Queue Item"
+                  : scheduledFor
+                    ? "Schedule Post"
+                    : "Save to Queue"}
             </Button>
           </div>
         </div>
       </form>
 
       {/* Queue */}
-      <div className="space-y-3">
-        <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-          Distribution Queue ({loading ? "..." : posts.length})
-        </h3>
-        {posts.length === 0 ? (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
+            Distribution Queue ({loading ? "..." : posts.length})
+          </h3>
+          <SegmentedTabs
+            ariaLabel="Filter social queue by status"
+            selected={queueFilter}
+            onSelect={setQueueFilter}
+            options={[
+              { value: "all", label: "All", count: posts.length },
+              {
+                value: "draft",
+                label: "Drafts",
+                count: posts.filter((p) => p.status === "draft").length,
+              },
+              {
+                value: "scheduled",
+                label: "Scheduled",
+                count: posts.filter((p) => p.status === "scheduled").length,
+              },
+              {
+                value: "manual_ready",
+                label: "Manual Ready",
+                count: posts.filter((p) => p.status === "manual_ready").length,
+              },
+              {
+                value: "published",
+                label: "Published",
+                count: posts.filter((p) => p.status === "published").length,
+              },
+            ]}
+          />
+        </div>
+
+        {filteredPosts.length === 0 ? (
           <EmptyState
-            title="No social posts queued yet"
+            title="No social posts in this view"
             description="Generate copy from any Project or Insight in Content Planner, or compose directly above."
           />
         ) : (
           <div className="space-y-3">
-            {posts.map((post) => (
+            {filteredPosts.map((post) => (
               <div
                 key={post.id}
-                className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5"
+                className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
                       {post.platform}
                     </span>
-                    <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--accent-text)]">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--accent-text)]">
                       {post.status.replace("_", " ")}
                     </span>
                     {post.scheduledFor ? (
@@ -570,6 +693,15 @@ export function SocialStudioPanel({
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => startEditQueuedPost(post)}
+                      className="px-3 text-xs"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Edit
+                    </Button>
                     <Button
                       type="button"
                       variant="secondary"

@@ -1,0 +1,15 @@
+# Run State — Dashboard Studio v2
+
+**Blueprint:** `context/blueprints/dashboard-studio-v2.md`
+**Branch:** `main`
+**Started:** 2026-12-05T14:00:00+01:00
+
+## Task Status
+
+| Task | Description | Status | Notes |
+|---|---|---|---|
+| T1 | Convex schema/functions (`skills.category` -> `v.string()`, `integrationSettings` Deepgram fields), schemas, `env.ts`, `deepgram.ts`, `skill-groups.ts`, unit tests | `verified` | 12/12 unit tests passing (`convex.test.ts`, `deepgram-and-categories.test.ts`) |
+| T2 | Repository, Service & API Handlers: Deepgram settings/transcribe endpoint, normalized + enriched analytics, enriched overview bundle, service & route tests | `verified` | 4/4 test blocks passing (`studio-v2-service.test.ts`, `studio-routes.test.ts`) |
+| T3 | Shared Studio UI primitives: `SegmentedTabs`, `CustomDateTimePicker`, `CategoryPicker`, `VoiceDictationButton`, `useDraftAutosave` | `verified` | Compiled clean (`tsc --noEmit` exit 0) |
+| T4 | Isolate `/dashboard` & `/admin/*` in `SiteShell`; rework `AdminDashboard` AppShell, Executive Overview, multiline Planner, Analytics, editable Social Studio, dynamic Categories, Deepgram UI, dynamic `/` & `/about` skill grouping | `verified` | `tsc`, `lint`, `93/93` Vitest (`87.54%` lines), and `next build` green |
+| T5 | Push Convex schema/functions, `graphify update .`, live `next start` smoke checks, doc sync, `/verify`, and independent `/review` (**PASS**) | `verified` | Convex deployed (`third-capybara-505`), live smoke passed, `93/93` tests (`87.54%` lines), Graphify `1,774` nodes, final `/review` **PASS** |

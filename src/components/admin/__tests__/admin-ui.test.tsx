@@ -166,15 +166,15 @@ describe("Custom non-native controls & Admin UI", () => {
     render(<AdminDashboard adminEmail="augustine@example.com" />);
 
     await waitFor(() => {
-      expect(screen.getByText("Signed in as augustine@example.com")).toBeTruthy();
+      expect(screen.getByText("augustine@example.com")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Skills" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Skills$/i }));
     expect(screen.getByText("Prompt Engineering")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Enquiries" }));
+    fireEvent.click(screen.getByRole("button", { name: /Enquiries 1/i }));
     expect(screen.getByText("Enquiries Inbox")).toBeTruthy();
     expect(screen.getByText(/Adaeze Okafor/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Completed/i }));

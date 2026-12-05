@@ -51,6 +51,7 @@ import {
   submitPublicEnquiry,
   subscribeNewsletter,
   trackPublicAnalyticsEvent,
+  transcribeAudioAsAdmin,
   unsubscribeNewsletter,
   updateEnquiryStatusAsAdmin,
   updateInsightAsAdmin,
@@ -277,17 +278,33 @@ export async function handleAdminListOverview(
 ): Promise<Response> {
   try {
     const token = getAdminCookie(request);
-    const [projects, insights, resources, skills, testimonials, enquiries, cvUploads, profile] =
-      await Promise.all([
-        listProjectsAsAdmin(token, deps),
-        listInsightsAsAdmin(token, deps),
-        listResourcesAsAdmin(token, deps),
-        listSkillsAsAdmin(token, deps),
-        listTestimonialsAsAdmin(token, deps),
-        listEnquiriesAsAdmin(token, deps),
-        listCvUploadsAsAdmin(token, deps),
-        getSiteProfileAsAdmin(token, deps),
-      ]);
+    const [
+      projects,
+      insights,
+      resources,
+      skills,
+      testimonials,
+      enquiries,
+      cvUploads,
+      profile,
+      analytics,
+      socialPosts,
+      newsletterSubscribers,
+      integrationStatus,
+    ] = await Promise.all([
+      listProjectsAsAdmin(token, deps),
+      listInsightsAsAdmin(token, deps),
+      listResourcesAsAdmin(token, deps),
+      listSkillsAsAdmin(token, deps),
+      listTestimonialsAsAdmin(token, deps),
+      listEnquiriesAsAdmin(token, deps),
+      listCvUploadsAsAdmin(token, deps),
+      getSiteProfileAsAdmin(token, deps),
+      getAnalyticsSummaryAsAdmin(token, deps),
+      listSocialPostsAsAdmin(token, deps),
+      listNewsletterSubscribersAsAdmin(token, deps),
+      getIntegrationSettingsAsAdmin(token, deps),
+    ]);
     return NextResponse.json(
       {
         projects,
@@ -298,6 +315,10 @@ export async function handleAdminListOverview(
         enquiries,
         cvUploads,
         profile,
+        analytics,
+        socialPosts,
+        newsletterSubscribers,
+        integrationStatus,
       },
       { status: 200 },
     );
@@ -949,6 +970,44 @@ export async function handleAdminDeleteVideoMetric(
     const token = await requireAdminToken(request, deps);
     await deleteVideoMetricAsAdmin(token, id, deps);
     return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminTranscribeAudio(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      throw new HttpError(400, "INVALID_FORM_DATA", "Expected multipart/form-data audio upload");
+    }
+
+    const audio = formData.get("audio");
+    if (!(audio instanceof File)) {
+      throw new HttpError(400, "MISSING_AUDIO_FILE", "Attach an audio recording under 'audio'");
+    }
+
+    const rawLang = formData.get("language");
+    const language = typeof rawLang === "string" && rawLang.trim() ? rawLang.trim() : "en";
+    const bytes = new Uint8Array(await audio.arrayBuffer());
+
+    const result = await transcribeAudioAsAdmin(
+      token,
+      {
+        bytes,
+        mimeType: audio.type || "audio/webm",
+        language,
+      },
+      deps,
+    );
+    return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
   }

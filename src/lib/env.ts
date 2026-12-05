@@ -26,6 +26,7 @@ const envSchema = z.object({
   RESEND_API_KEY: optionalNonEmptyString,
   RESEND_FROM_EMAIL: optionalNonEmptyString,
   GROQ_API_KEY: optionalNonEmptyString,
+  DEEPGRAM_API_KEY: optionalNonEmptyString,
   ADMIN_NOTIFICATION_EMAIL: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.string().trim().email("ADMIN_NOTIFICATION_EMAIL must be a valid email").optional(),

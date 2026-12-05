@@ -65,9 +65,9 @@ Single admin role with email/password; all other users are unauthenticated visit
 - **Ownership & Access Rule:** Self‑owned
 
 ### Skill
-- **Purpose:** Editable skill with category and order
-- **Key Fields:** `id`
-- **Ownership & Access Rule:** Admin owned
+- **Purpose:** Editable skill with preset or custom category label and sort order (dynamically grouped via `src/lib/skill-groups.ts`)
+- **Key Fields:** `id`, `name`, `category` (`string`)
+- **Ownership & Access Rule:** Admin owned; visible items rendered dynamically on `/` and `/about`
 
 ### Project
 - **Purpose:** Portfolio item with case‑study details
@@ -105,9 +105,9 @@ Single admin role with email/password; all other users are unauthenticated visit
 - **Ownership & Access Rule:** Admin owned (never exposed via public URL)
 
 ### IntegrationSettings
-- **Purpose:** AES-256-GCM encrypted Groq API key (`src/lib/secret-box.ts`) and default model
-- **Key Fields:** `groqApiKeyEncrypted`, `groqKeyHint`, `groqModel`
-- **Ownership & Access Rule:** Admin owned (masked hint only returned to UI)
+- **Purpose:** AES-256-GCM encrypted Groq AI & Deepgram Voice API keys (`src/lib/secret-box.ts`) and default model
+- **Key Fields:** `groqApiKeyEncrypted`, `groqKeyHint`, `groqModel`, `deepgramApiKeyEncrypted`, `deepgramKeyHint`
+- **Ownership & Access Rule:** Admin owned (masked hints only returned to UI; transcription proxied via `POST /api/admin/transcribe`)
 
 ### SocialAccount & SocialPost
 - **Purpose:** Connected social channels (`manual_handoff` vs encrypted `webhook_bridge`) and scheduled/dispatched copy queue
@@ -129,6 +129,7 @@ Single admin role with email/password; all other users are unauthenticated visit
 - **Resend** → Transactional email and newsletter delivery _(Isolated behind adapter: `src/lib/email.ts`)_
 - **Vercel Analytics** → Visitor and page performance metrics _(Isolated behind adapter: `src/app/layout.tsx`)_
 - **Groq AI** → CV extraction & social post drafting _(Isolated behind adapter: `src/lib/ai-cv.ts`)_
+- **Deepgram Voice** → Server-side speech-to-text transcription (`nova-3`, `smart_format=true`) behind `POST /api/admin/transcribe` _(Isolated behind adapter: `src/lib/deepgram.ts`)_
 - **Social Platforms** → Copy-ready manual handoff & encrypted webhook dispatch _(Isolated behind `src/server/content/content-service.ts` and `src/components/admin/social-studio-panel.tsx`)_
 
 ## 8. Shared-Resource & Parallel Contention Hotspots

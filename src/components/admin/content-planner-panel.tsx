@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Calendar, Eye, ExternalLink, Lightbulb, Send, Sparkles } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Calendar, Eye, ExternalLink, Lightbulb, RotateCcw, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterPills } from "@/components/ui/filter-pills";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { estimateReadingTimeMinutes, slugifyTitle } from "@/lib/ai-cv";
 import type { Insight, Project } from "@/lib/schemas/content";
-import { formatAdminError, INPUT_CLASSES } from "./admin-types";
+import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { clearSavedDraft, readSavedDraft, saveDraftValue } from "./use-draft-autosave";
+import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
 interface ContentPlannerPanelProps {
   projects: Project[];
@@ -29,6 +31,8 @@ interface ContentPlannerPanelProps {
 type PlannerItem =
   | { kind: "project"; item: Project }
   | { kind: "insight"; item: Insight };
+
+const QUICK_IDEA_STORAGE_KEY = "ae_studio_quick_idea_v2";
 
 function tomorrowIsoTimestamp(): string {
   return new Date(Date.now() + 86400 * 1000).toISOString();
@@ -52,9 +56,37 @@ export function ContentPlannerPanel({
   const [ideaKind, setIdeaKind] = useState<"insight" | "project">("insight");
   const [ideaTitle, setIdeaTitle] = useState("");
   const [ideaNote, setIdeaNote] = useState("");
+  const [restoredDraft, setRestoredDraft] = useState(false);
   const [savingIdea, setSavingIdea] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<PlannerItem | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const saved = readSavedDraft<{
+        ideaKind?: "insight" | "project";
+        ideaTitle?: string;
+        ideaNote?: string;
+      }>(QUICK_IDEA_STORAGE_KEY);
+      if (saved && (saved.ideaTitle?.trim() || saved.ideaNote?.trim())) {
+        if (saved.ideaKind === "insight" || saved.ideaKind === "project") {
+          setIdeaKind(saved.ideaKind);
+        }
+        if (saved.ideaTitle) setIdeaTitle(saved.ideaTitle);
+        if (saved.ideaNote) setIdeaNote(saved.ideaNote);
+        setRestoredDraft(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!ideaTitle.trim() && !ideaNote.trim()) {
+      clearSavedDraft(QUICK_IDEA_STORAGE_KEY);
+      return;
+    }
+    saveDraftValue(QUICK_IDEA_STORAGE_KEY, { ideaKind, ideaTitle, ideaNote });
+  }, [ideaKind, ideaTitle, ideaNote]);
 
   const combined: PlannerItem[] = [
     ...projects.map((item) => ({ kind: "project" as const, item })),
@@ -75,7 +107,7 @@ export function ContentPlannerPanel({
       const rawNote = ideaNote.trim();
       const validSummary =
         rawNote.length >= 10
-          ? rawNote
+          ? rawNote.slice(0, 380)
           : rawNote.length > 0
             ? `${rawNote} — draft captured in Content Studio.`
             : "Working draft outline captured in Content Studio.";
@@ -122,6 +154,8 @@ export function ContentPlannerPanel({
       }
       setIdeaTitle("");
       setIdeaNote("");
+      setRestoredDraft(false);
+      clearSavedDraft(QUICK_IDEA_STORAGE_KEY);
       onNotify("Idea saved straight into your Drafts pipeline.");
       await onRefresh();
     } catch (error) {
@@ -173,7 +207,7 @@ export function ContentPlannerPanel({
             Content Studio & Editorial Planner
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Capture rough ideas as private drafts, preview how they look, publish to the live site, and push straight to Social Studio.
+            Capture full ideas or voice notes privately as Drafts, preview them cleanly, publish to the live site, and push to Social Studio.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -186,16 +220,34 @@ export function ContentPlannerPanel({
         </div>
       </div>
 
-      {/* Quick Idea Capture Bar */}
+      {/* Multiline Quick Idea Capture Bar */}
       <form
         onSubmit={handleQuickCapture}
-        className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
+        className="space-y-4 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-          <Lightbulb className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
-          Quick Idea Capture (saves privately as Draft)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <Lightbulb className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+            <span>Quick Idea Capture (saves privately as Draft)</span>
+          </div>
+          {restoredDraft ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIdeaTitle("");
+                setIdeaNote("");
+                setRestoredDraft(false);
+                clearSavedDraft(QUICK_IDEA_STORAGE_KEY);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs text-[var(--text-secondary)]"
+            >
+              <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+              <span>Restored unsaved draft · Clear</span>
+            </button>
+          ) : null}
         </div>
-        <div className="grid gap-3 md:grid-cols-[180px_1fr]">
+
+        <div className="grid gap-3 md:grid-cols-[200px_1fr]">
           <CustomSelect
             aria-label="Draft content type"
             value={ideaKind}
@@ -213,23 +265,44 @@ export function ContentPlannerPanel({
             className={INPUT_CLASSES}
           />
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="quick-idea-body"
+              className="text-xs font-medium text-[var(--text-secondary)]"
+            >
+              Outline / Rough Body Notes
+            </label>
+            <VoiceDictationButton
+              label="Dictate Note"
+              onTranscript={(text) => setIdeaNote((prev) => appendDictatedText(prev, text))}
+              onError={onError}
+            />
+          </div>
+          <textarea
+            id="quick-idea-body"
+            rows={4}
             value={ideaNote}
             onChange={(e) => setIdeaNote(e.target.value)}
-            placeholder="Quick summary or key angle to flesh out later..."
-            className={`${INPUT_CLASSES} flex-1`}
+            placeholder="Write or dictate your full rough outline, takeaways, or problem statement here..."
+            className={`${TEXTAREA_CLASSES} min-h-[108px] max-h-[260px] resize-y overflow-y-auto`}
           />
-          <Button type="submit" disabled={savingIdea || !ideaTitle.trim()}>
-            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
-            {savingIdea ? "Saving..." : "Save as Draft"}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              ~{estimateReadingTimeMinutes(ideaNote)} min read · auto-saved locally while typing
+            </span>
+            <Button type="submit" disabled={savingIdea || !ideaTitle.trim()}>
+              <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+              {savingIdea ? "Saving..." : "Save as Draft"}
+            </Button>
+          </div>
         </div>
       </form>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterPills
+      {/* Architectural Segmented Tabs (Replaces Pill Buttons) */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <SegmentedTabs
           ariaLabel="Filter content by stage"
           selected={stageFilter}
           onSelect={setStageFilter}
@@ -258,7 +331,7 @@ export function ContentPlannerPanel({
           ]}
         />
 
-        <FilterPills
+        <SegmentedTabs
           ariaLabel="Filter content by kind"
           selected={kindFilter}
           onSelect={setKindFilter}
@@ -319,7 +392,7 @@ export function ContentPlannerPanel({
       {filtered.length === 0 ? (
         <EmptyState
           title="No content in this stage"
-          description="Use Quick Idea Capture above or switch filters to plan, preview, and publish your work."
+          description="Use Quick Idea Capture above or switch tabs to plan, preview, and publish your work."
         />
       ) : (
         <div className="space-y-3">
@@ -330,19 +403,21 @@ export function ContentPlannerPanel({
                 : `/insights/${entry.item.slug}`;
             const summaryText = entry.item.summary;
             const origin =
-              typeof window !== "undefined" ? window.location.origin : "https://augustine-portfolio.vercel.app";
+              typeof window !== "undefined"
+                ? window.location.origin
+                : "https://augustine-portfolio.vercel.app";
 
             return (
               <div
                 key={`${entry.kind}-${entry.item.id}`}
-                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center"
+                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
                       {entry.kind}
                     </span>
-                    <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--accent-text)]">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--accent-text)]">
                       {entry.item.status}
                     </span>
                     {entry.kind === "insight" ? (

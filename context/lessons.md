@@ -56,7 +56,7 @@
 - **Applies To:** `src/server/content/api-handlers.ts`, `src/app/api/**`, `src/app/api/content/__tests__/admin-routes.test.ts`
 
 ### Enforce UI Token, Motion & Touch-Target Hygiene With a Structural Component Scan
-- **Rule:** Never ship `transition-all`, native `<select>`, `window.confirm()`, `type="search"`, undefined `var(--danger)` tokens, or sub-`44px` (`min-h-8`/`min-h-9`) buttons in `src/components/**`, and always strip `undefined` keys from partial update payloads before merging into in-memory stores.
-- **Evidence:** Studio Rework independent `/review` caught `transition-all` in `AnalyticsStudioPanel`, `var(--danger)` tokens, sub-44px buttons, missing required project draft fields in Quick Idea Capture, and `undefined` keys overwriting fields on partial updates.
-- **Structural Guard:** `src/components/admin/__tests__/studio-ui.test.tsx` automatically scans `src/components/**/*.{ts,tsx}` during `pnpm test` for forbidden UI patterns and undefined `--danger` CSS tokens.
+- **Rule:** Never ship `transition-all`, native `<select>`, `type="date"`, `type="datetime-local"`, `window.confirm()`, `type="search"`, undefined `var(--danger)` / `var(--border)` tokens, or sub-`44px` (`min-h-8`/`min-h-9`/`min-h-10`) interactive targets in `src/components/**`, and always strip `undefined` keys from partial update payloads before merging into in-memory stores.
+- **Evidence:** Studio Rework and Studio v2 independent `/review` audits caught `transition-all`, undefined `var(--border)`/`var(--danger)`, and sub-44px buttons/cells inside custom pickers (`min-h-9`/`min-h-10`).
+- **Structural Guard:** `src/components/admin/__tests__/studio-ui.test.tsx` automatically scans `src/components/**/*.{ts,tsx}` during `pnpm test` for forbidden native controls, undefined tokens, and sub-`44px` classes inside `src/components/{admin,ui}`.
 - **Applies To:** `src/components/**`, `src/server/content/content-service.ts`, `src/app/layout.tsx`

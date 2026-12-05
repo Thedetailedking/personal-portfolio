@@ -19,12 +19,7 @@ export default defineSchema({
   skills: defineTable({
     externalId: v.string(),
     name: v.string(),
-    category: v.union(
-      v.literal("ai_engineering"),
-      v.literal("ai_automation"),
-      v.literal("product_development"),
-      v.literal("workflow_automation"),
-    ),
+    category: v.string(),
     sortOrder: v.number(),
     isVisible: v.boolean(),
   })
@@ -202,6 +197,8 @@ export default defineSchema({
     groqApiKeyEncrypted: v.optional(v.string()),
     groqKeyHint: v.optional(v.string()),
     groqModel: v.string(),
+    deepgramApiKeyEncrypted: v.optional(v.string()),
+    deepgramKeyHint: v.optional(v.string()),
     updatedAt: v.string(),
   }).index("by_external_id", ["externalId"]),
 

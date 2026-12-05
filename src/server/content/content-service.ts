@@ -7,6 +7,11 @@ import {
   type GroqClientOptions,
 } from "@/lib/ai-cv";
 import {
+  transcribeAudioWithDeepgram,
+  type DeepgramTranscriptionResult,
+} from "@/lib/deepgram";
+import { formatRouteDisplay, normalizeAnalyticsPath } from "@/lib/skill-groups";
+import {
   sendEnquiryNotification,
   sendNewsletterBroadcast,
   sendNewsletterWelcomeEmail,
@@ -1154,11 +1159,15 @@ export async function getIntegrationSettingsAsAdmin(
   const stored = await resolveRepo(deps).getIntegrationSettings();
   const env = parseEnv();
   const groqEnvFallback = Boolean(env.GROQ_API_KEY);
+  const deepgramEnvFallback = Boolean(env.DEEPGRAM_API_KEY);
   return {
     groqConfigured: Boolean(stored?.groqApiKeyEncrypted) || groqEnvFallback,
     groqEnvFallback: !stored?.groqApiKeyEncrypted && groqEnvFallback,
     groqKeyHint: stored?.groqKeyHint,
     groqModel: stored?.groqModel ?? DEFAULT_GROQ_MODEL,
+    deepgramConfigured: Boolean(stored?.deepgramApiKeyEncrypted) || deepgramEnvFallback,
+    deepgramEnvFallback: !stored?.deepgramApiKeyEncrypted && deepgramEnvFallback,
+    deepgramKeyHint: stored?.deepgramKeyHint,
     resendConfigured: Boolean(getResendEnv()),
     convexConfigured: Boolean(env.NEXT_PUBLIC_CONVEX_URL && env.CONVEX_SERVER_SECRET),
     updatedAt: stored?.updatedAt,
@@ -1184,15 +1193,52 @@ export async function updateIntegrationSettingsAsAdmin(
     : undefined;
   const groqKeyHint = parsed.groqApiKey ? maskSecret(parsed.groqApiKey) : undefined;
 
+  const deepgramApiKeyEncrypted = parsed.deepgramApiKey
+    ? encryptSecret(parsed.deepgramApiKey, secret)
+    : undefined;
+  const deepgramKeyHint = parsed.deepgramApiKey ? maskSecret(parsed.deepgramApiKey) : undefined;
+
   await repo.upsertIntegrationSettings({
     groqApiKeyEncrypted,
     groqKeyHint,
     groqModel: parsed.groqModel,
     clearGroqKey: parsed.clearGroqKey,
+    deepgramApiKeyEncrypted,
+    deepgramKeyHint,
+    clearDeepgramKey: parsed.clearDeepgramKey,
     updatedAt: resolveNow(deps).toISOString(),
   });
 
   return getIntegrationSettingsAsAdmin(accessToken, deps);
+}
+
+async function resolveDeepgramApiKey(
+  repo: ContentRepository,
+  deps?: ContentServiceDeps,
+): Promise<string | undefined> {
+  const stored = await repo.getIntegrationSettings();
+  const secret = resolveEncryptionSecret(deps);
+  const decrypted = stored?.deepgramApiKeyEncrypted
+    ? decryptSecret(stored.deepgramApiKeyEncrypted, secret)
+    : null;
+  return decrypted ?? parseEnv().DEEPGRAM_API_KEY;
+}
+
+export async function transcribeAudioAsAdmin(
+  accessToken: string | null | undefined,
+  audioInput: { bytes: Uint8Array; mimeType: string; language?: string },
+  deps?: ContentServiceDeps,
+): Promise<DeepgramTranscriptionResult> {
+  await requireAdminSession(accessToken, deps);
+  const repo = resolveRepo(deps);
+  const apiKey = await resolveDeepgramApiKey(repo, deps);
+  return transcribeAudioWithDeepgram({
+    bytes: audioInput.bytes,
+    mimeType: audioInput.mimeType,
+    language: audioInput.language,
+    apiKey,
+    fetchImpl: deps?.fetchImpl,
+  });
 }
 
 function toPublicSocialAccount(account: SocialAccountRecord): SocialAccountPublic {
@@ -1398,6 +1444,7 @@ export async function trackPublicAnalyticsEvent(
   const parsed = parseOrThrow(analyticsEventInputSchema, rawInput, "Invalid analytics event");
   await resolveRepo(deps).recordAnalyticsEvent({
     ...parsed,
+    path: normalizeAnalyticsPath(parsed.path),
     id: `evt-${randomUUID()}`,
     createdAt: resolveNow(deps).toISOString(),
   });
@@ -1412,6 +1459,7 @@ export async function getAnalyticsSummaryAsAdmin(
   const repo = resolveRepo(deps);
   const now = resolveNow(deps);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
   const [events, enquiries, videoMetrics] = await Promise.all([
@@ -1422,30 +1470,34 @@ export async function getAnalyticsSummaryAsAdmin(
 
   const sessions = new Set<string>();
   let viewsLast7Days = 0;
+  let viewsPrevious7Days = 0;
   const pageCounts = new Map<string, number>();
   const projectCounts = new Map<string, { slug: string; title: string; views: number }>();
   const insightCounts = new Map<string, { slug: string; title: string; views: number }>();
   const resourceCounts = new Map<string, number>();
-  const dayBuckets = new Map<string, number>();
+  const dayBuckets30 = new Map<string, number>();
 
-  for (let offset = 6; offset >= 0; offset--) {
+  for (let offset = 29; offset >= 0; offset--) {
     const d = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
     const key = d.toISOString().slice(0, 10);
-    dayBuckets.set(key, 0);
+    dayBuckets30.set(key, 0);
   }
 
   for (const evt of events) {
     sessions.add(evt.sessionKey);
     if (evt.createdAt >= sevenDaysAgo) {
       viewsLast7Days++;
+    } else if (evt.createdAt >= fourteenDaysAgo) {
+      viewsPrevious7Days++;
     }
     const dayKey = evt.createdAt.slice(0, 10);
-    if (dayBuckets.has(dayKey)) {
-      dayBuckets.set(dayKey, (dayBuckets.get(dayKey) ?? 0) + 1);
+    if (dayBuckets30.has(dayKey)) {
+      dayBuckets30.set(dayKey, (dayBuckets30.get(dayKey) ?? 0) + 1);
     }
 
     if (evt.eventType === "page_view") {
-      pageCounts.set(evt.path, (pageCounts.get(evt.path) ?? 0) + 1);
+      const normalizedPath = normalizeAnalyticsPath(evt.path);
+      pageCounts.set(normalizedPath, (pageCounts.get(normalizedPath) ?? 0) + 1);
     } else if (evt.eventType === "project_view" && evt.entitySlug) {
       const prev = projectCounts.get(evt.entitySlug);
       projectCounts.set(evt.entitySlug, {
@@ -1466,11 +1518,21 @@ export async function getAnalyticsSummaryAsAdmin(
     }
   }
 
-  const dailyTrend = Array.from(dayBuckets.entries()).map(([date, views]) => ({
+  const dailyTrend30Days = Array.from(dayBuckets30.entries()).map(([date, views]) => ({
     date,
     label: date.slice(5),
     views,
   }));
+  const dailyTrend = dailyTrend30Days.slice(-7);
+
+  const uniqueSessions = sessions.size;
+  const pagesPerSession =
+    uniqueSessions > 0 ? Number((events.length / uniqueSessions).toFixed(1)) : 0;
+  const enquiriesLast30Days = enquiries.filter((e) => e.createdAt >= thirtyDaysAgo).length;
+  const enquiryConversionRatePct =
+    uniqueSessions > 0
+      ? Number(((enquiriesLast30Days / uniqueSessions) * 100).toFixed(1))
+      : 0;
 
   const byPlatformMap = new Map<string, { views: number; count: number }>();
   let totalVideoViews = 0;
@@ -1489,12 +1551,19 @@ export async function getAnalyticsSummaryAsAdmin(
 
   return {
     totalViews: events.length,
-    uniqueSessions: sessions.size,
+    uniqueSessions,
     viewsLast7Days,
+    viewsPrevious7Days,
     viewsLast30Days: events.length,
+    pagesPerSession,
+    enquiryConversionRatePct,
     dailyTrend,
+    dailyTrend30Days,
     topPages: Array.from(pageCounts.entries())
-      .map(([path, views]) => ({ path, views }))
+      .map(([rawPath, views]) => {
+        const display = formatRouteDisplay(rawPath);
+        return { path: display.path, label: display.label, views };
+      })
       .sort((a, b) => b.views - a.views)
       .slice(0, 6),
     topProjects: Array.from(projectCounts.values())

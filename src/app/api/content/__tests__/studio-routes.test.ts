@@ -12,10 +12,12 @@ import {
   handleAdminDraftSocialPosts,
   handleAdminGetAnalytics,
   handleAdminGetSettings,
+  handleAdminListOverview,
   handleAdminListSocialAccounts,
   handleAdminListSocialPosts,
   handleAdminReextractCv,
   handleAdminSeedStarter,
+  handleAdminTranscribeAudio,
   handleAdminUpdateSettings,
   handleAdminUpdateSocialPost,
   handleAdminUpdateVideoMetric,
@@ -38,6 +40,7 @@ import { POST as socialPostDispatch } from "@/app/api/admin/social-posts/[id]/di
 import { GET as analyticsGet } from "@/app/api/admin/analytics/route";
 import { POST as videoPost } from "@/app/api/admin/video-metrics/route";
 import { DELETE as videoDelete, PATCH as videoPatch } from "@/app/api/admin/video-metrics/[id]/route";
+import { POST as transcribePost } from "@/app/api/admin/transcribe/route";
 
 function createAdminAuthStub(): AuthProvider {
   return {
@@ -89,6 +92,7 @@ describe("Studio rework API routes (auth boundaries & handlers)", () => {
       videoPost(req("/api/admin/video-metrics", "POST")),
       videoPatch(req("/api/admin/video-metrics/1", "PATCH"), context),
       videoDelete(req("/api/admin/video-metrics/1", "DELETE"), context),
+      transcribePost(req("/api/admin/transcribe", "POST")),
     ]);
 
     for (const res of responses) {
@@ -108,7 +112,9 @@ describe("Studio rework API routes (auth boundaries & handlers)", () => {
   it("handles media upload, starter seed, settings, CV reextract, socials, analytics & video metrics", async () => {
     const repository = new InMemoryContentRepository();
     const authProvider = createAdminAuthStub();
-    const deps = { repository, authProvider, secretKey: "test-secret" };
+    const fetchImpl: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: "offline test stub" }), { status: 401 });
+    const deps = { repository, authProvider, secretKey: "test-secret", fetchImpl };
 
     const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const mediaForm = new FormData();
@@ -278,5 +284,63 @@ describe("Studio rework API routes (auth boundaries & handlers)", () => {
         )
       ).status,
     ).toBe(200);
+  });
+
+  it("handles enriched overview bundle and authenticated Deepgram audio transcription route", async () => {
+    const repository = new InMemoryContentRepository();
+    const authProvider = createAdminAuthStub();
+    const deps = {
+      repository,
+      authProvider,
+      secretKey: "route-test-secret",
+    };
+
+    const overviewRes = await handleAdminListOverview(
+      makeAdminRequest("/api/admin/overview"),
+      deps,
+    );
+    expect(overviewRes.status).toBe(200);
+    const overviewJson = (await overviewRes.json()) as {
+      analytics?: unknown;
+      socialPosts?: unknown[];
+      integrationStatus?: unknown;
+    };
+    expect(overviewJson.analytics).toBeDefined();
+    expect(Array.isArray(overviewJson.socialPosts)).toBe(true);
+    expect(overviewJson.integrationStatus).toBeDefined();
+
+    await handleAdminUpdateSettings(
+      makeAdminRequest("/api/admin/settings", "PUT", {
+        deepgramApiKey: "dg_route_test_1234",
+        groqModel: "llama-3.3-70b-versatile",
+      }),
+      deps,
+    );
+
+    const fd = new FormData();
+    fd.append("audio", new File([new Uint8Array([1, 2, 3, 4])], "clip.webm", { type: "audio/webm" }));
+    const transcribeRes = await handleAdminTranscribeAudio(
+      new NextRequest("http://localhost:3000/api/admin/transcribe", {
+        method: "POST",
+        headers: { cookie: `${ADMIN_SESSION_COOKIE}=valid-admin-token` },
+        body: fd,
+      }),
+      {
+        ...deps,
+        fetchImpl: async () =>
+          new Response(
+            JSON.stringify({
+              results: {
+                channels: [{ alternatives: [{ transcript: "Route audio ok.", confidence: 0.99 }] }],
+              },
+            }),
+            { status: 200 },
+          ),
+      },
+    );
+    expect(transcribeRes.status).toBe(200);
+    expect((await transcribeRes.json()) as { transcript: string }).toMatchObject({
+      transcript: "Route audio ok.",
+    });
   });
 });

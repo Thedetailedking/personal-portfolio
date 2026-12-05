@@ -25,6 +25,7 @@ Answers what external libraries and providers **Personal Portfolio Platform** us
 - **Resend** → keep provider-specific SDK payloads inside `src/lib/email.ts` so domain code depends on project-owned interfaces.
 - **Vercel Analytics** → keep provider-specific SDK payloads inside `src/app/layout.tsx` so domain code depends on project-owned interfaces.
 - **Groq AI** → keep OpenAI-compatible HTTP calls and JSON extraction prompts inside `src/lib/ai-cv.ts` and encrypted key management inside `src/lib/secret-box.ts`.
+- **Deepgram Speech-to-Text** → keep REST `/v1/listen` calls (`nova-3`, `smart_format=true`), MIME/size checks, and error translation inside `src/lib/deepgram.ts`, invoked exclusively from admin-authenticated server workflows (`transcribeAudioAsAdmin` + `POST /api/admin/transcribe`).
 - **Social Platforms** → keep webhook dispatch, copy-ready handoff, and social studio queue state inside `src/server/content/content-service.ts` and `src/components/admin/social-studio-panel.tsx`.
 
 ## 3. Companion Agent Skills

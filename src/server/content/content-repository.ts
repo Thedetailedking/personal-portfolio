@@ -97,6 +97,9 @@ export interface ContentRepository {
     groqKeyHint?: string;
     groqModel: string;
     clearGroqKey?: boolean;
+    deepgramApiKeyEncrypted?: string;
+    deepgramKeyHint?: string;
+    clearDeepgramKey?: boolean;
     updatedAt: string;
   }): Promise<IntegrationSettingsRecord>;
 
@@ -479,6 +482,9 @@ export class InMemoryContentRepository implements ContentRepository {
     groqKeyHint?: string;
     groqModel: string;
     clearGroqKey?: boolean;
+    deepgramApiKeyEncrypted?: string;
+    deepgramKeyHint?: string;
+    clearDeepgramKey?: boolean;
     updatedAt: string;
   }): Promise<IntegrationSettingsRecord> {
     const current = this.integrationSettings;
@@ -489,6 +495,12 @@ export class InMemoryContentRepository implements ContentRepository {
         : (settings.groqApiKeyEncrypted ?? current?.groqApiKeyEncrypted),
       groqKeyHint: settings.clearGroqKey ? undefined : (settings.groqKeyHint ?? current?.groqKeyHint),
       groqModel: settings.groqModel,
+      deepgramApiKeyEncrypted: settings.clearDeepgramKey
+        ? undefined
+        : (settings.deepgramApiKeyEncrypted ?? current?.deepgramApiKeyEncrypted),
+      deepgramKeyHint: settings.clearDeepgramKey
+        ? undefined
+        : (settings.deepgramKeyHint ?? current?.deepgramKeyHint),
       updatedAt: settings.updatedAt,
     };
     return { ...this.integrationSettings };
@@ -1150,6 +1162,9 @@ export class ConvexContentRepository implements ContentRepository {
     groqKeyHint?: string;
     groqModel: string;
     clearGroqKey?: boolean;
+    deepgramApiKeyEncrypted?: string;
+    deepgramKeyHint?: string;
+    clearDeepgramKey?: boolean;
     updatedAt: string;
   }): Promise<IntegrationSettingsRecord> {
     const doc = (await this.getClient().mutation(refs.upsertIntegrationSettings, {

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import type { Skill } from "@/lib/schemas/content";
+import { groupSkillsByCategory } from "@/lib/skill-groups";
 import { getPublicSiteProfile, listPublicSkills } from "@/server/content/content-service";
 
 export const dynamic = "force-dynamic";
@@ -14,20 +14,9 @@ export const metadata: Metadata = {
     "Background, problem-solving approach, and capabilities of Augustine Ezekiel — AI Engineer & Product Developer.",
 };
 
-const CATEGORY_LABELS: Record<Skill["category"], string> = {
-  ai_engineering: "AI Engineering",
-  ai_automation: "AI Automation",
-  product_development: "Product Development",
-  workflow_automation: "Workflow Automation",
-};
-
 export default async function AboutPage() {
   const [profile, skills] = await Promise.all([getPublicSiteProfile(), listPublicSkills()]);
-  const grouped = Object.entries(CATEGORY_LABELS).map(([key, label]) => ({
-    key,
-    label,
-    items: skills.filter((item) => item.category === key),
-  }));
+  const grouped = groupSkillsByCategory(skills);
 
   return (
     <div className="space-y-14">

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import type { Skill } from "@/lib/schemas/content";
+import { groupSkillsByCategory } from "@/lib/skill-groups";
 import {
   getPublicSiteProfile,
   listPublicInsights,
@@ -23,13 +23,6 @@ import {
 } from "@/server/content/content-service";
 
 export const dynamic = "force-dynamic";
-
-const SKILL_CATEGORY_LABELS: Record<Skill["category"], string> = {
-  ai_engineering: "AI Engineering",
-  ai_automation: "AI Automation",
-  product_development: "Product Development",
-  workflow_automation: "Workflow Automation",
-};
 
 const INSIGHT_TYPE_LABELS = {
   article: "Article",
@@ -47,11 +40,7 @@ export default async function HomePage() {
     listPublicTestimonials(),
   ]);
 
-  const groupedSkills = Object.entries(SKILL_CATEGORY_LABELS).map(([key, label]) => ({
-    key,
-    label,
-    items: skills.filter((skill) => skill.category === key),
-  }));
+  const groupedSkills = groupSkillsByCategory(skills);
 
   return (
     <div className="space-y-16 md:space-y-20">

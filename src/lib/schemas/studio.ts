@@ -16,6 +16,11 @@ export const integrationSettingsInputSchema = z.object({
   ),
   groqModel: singleLineText(3, 80, "Groq model").default("llama-3.3-70b-versatile"),
   clearGroqKey: z.boolean().optional(),
+  deepgramApiKey: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(10, "Deepgram API key looks too short").max(300).optional(),
+  ),
+  clearDeepgramKey: z.boolean().optional(),
 });
 
 export interface IntegrationSettingsRecord {
@@ -23,6 +28,8 @@ export interface IntegrationSettingsRecord {
   groqApiKeyEncrypted?: string;
   groqKeyHint?: string;
   groqModel: string;
+  deepgramApiKeyEncrypted?: string;
+  deepgramKeyHint?: string;
   updatedAt: string;
 }
 
@@ -31,6 +38,9 @@ export interface IntegrationSettingsPublic {
   groqEnvFallback: boolean;
   groqKeyHint?: string;
   groqModel: string;
+  deepgramConfigured: boolean;
+  deepgramEnvFallback: boolean;
+  deepgramKeyHint?: string;
   resendConfigured: boolean;
   convexConfigured: boolean;
   updatedAt?: string;
@@ -209,9 +219,13 @@ export interface AnalyticsSummary {
   totalViews: number;
   uniqueSessions: number;
   viewsLast7Days: number;
+  viewsPrevious7Days: number;
   viewsLast30Days: number;
+  pagesPerSession: number;
+  enquiryConversionRatePct: number;
   dailyTrend: Array<{ date: string; label: string; views: number }>;
-  topPages: Array<{ path: string; views: number }>;
+  dailyTrend30Days: Array<{ date: string; label: string; views: number }>;
+  topPages: Array<{ path: string; label: string; views: number }>;
   topProjects: Array<{ slug: string; title: string; views: number }>;
   topInsights: Array<{ slug: string; title: string; views: number }>;
   topResources: Array<{ title: string; clicks: number }>;

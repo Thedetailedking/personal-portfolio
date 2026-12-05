@@ -106,7 +106,7 @@ export function MediaUploadField({
       <p className="text-xs text-[var(--text-muted)]">{helperText}</p>
 
       {hasPreview ? (
-        <div className="relative h-32 w-full max-w-xs overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-subtle)]">
+        <div className="relative h-32 w-full max-w-xs overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
           <Image
             src={trimmed}
             alt={`${label} preview`}
@@ -175,7 +175,7 @@ export function ScreenshotsListField({
   }
 
   return (
-    <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-subtle)]/50 p-4">
+    <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-medium text-[var(--text-primary)]">
@@ -230,9 +230,9 @@ export function ScreenshotsListField({
           {urls.map((url, index) => (
             <div
               key={`${url}-${index}`}
-              className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-2"
+              className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"
             >
-              <div className="relative h-24 w-full overflow-hidden rounded border border-[var(--border)] bg-[var(--bg-subtle)]">
+              <div className="relative h-24 w-full overflow-hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
                 <Image
                   src={url}
                   alt={`Project screenshot ${index + 1}`}

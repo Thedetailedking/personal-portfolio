@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Database, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Database, KeyRound, Mic, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import type { IntegrationSettingsPublic } from "@/lib/schemas/studio";
@@ -28,6 +28,7 @@ export function SiteSettingsPanel({
   const [settings, setSettings] = useState<IntegrationSettingsPublic | null>(null);
   const [groqApiKey, setGroqApiKey] = useState("");
   const [groqModel, setGroqModel] = useState("llama-3.3-70b-versatile");
+  const [deepgramApiKey, setDeepgramApiKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
@@ -67,6 +68,7 @@ export function SiteSettingsPanel({
         body: JSON.stringify({
           groqApiKey: groqApiKey.trim() || undefined,
           groqModel,
+          deepgramApiKey: deepgramApiKey.trim() || undefined,
         }),
       });
       const body = await res.json().catch(() => null);
@@ -75,7 +77,8 @@ export function SiteSettingsPanel({
       }
       setSettings(body.settings as IntegrationSettingsPublic);
       setGroqApiKey("");
-      onNotify("Groq AI settings saved and encrypted.");
+      setDeepgramApiKey("");
+      onNotify("AI & Voice settings saved and encrypted.");
     } catch (error) {
       onError(error instanceof Error ? error.message : "Save failed");
     } finally {
@@ -83,7 +86,7 @@ export function SiteSettingsPanel({
     }
   }
 
-  async function handleClearKey() {
+  async function handleClearKey(target: "groq" | "deepgram") {
     setSaving(true);
     try {
       const res = await fetch("/api/admin/settings", {
@@ -91,15 +94,19 @@ export function SiteSettingsPanel({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           groqModel,
-          clearGroqKey: true,
+          ...(target === "groq" ? { clearGroqKey: true } : { clearDeepgramKey: true }),
         }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.settings) {
-        throw new Error(formatAdminError(body, "Could not clear stored Groq key"));
+        throw new Error(formatAdminError(body, `Could not clear stored ${target} key`));
       }
       setSettings(body.settings as IntegrationSettingsPublic);
-      onNotify("Removed saved Groq API key from dashboard storage.");
+      onNotify(
+        target === "groq"
+          ? "Removed saved Groq API key from dashboard storage."
+          : "Removed saved Deepgram API key from dashboard storage.",
+      );
     } catch (error) {
       onError(error instanceof Error ? error.message : "Clear key failed");
     } finally {
@@ -113,7 +120,13 @@ export function SiteSettingsPanel({
       const res = await fetch("/api/admin/seed", { method: "POST" });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(formatAdminError(body, "Could not load starter content"));
-      const summary = body?.summary ?? { projectsAdded: 0, insightsAdded: 0, resourcesAdded: 0, skillsAdded: 0, testimonialsAdded: 0 };
+      const summary = body?.summary ?? {
+        projectsAdded: 0,
+        insightsAdded: 0,
+        resourcesAdded: 0,
+        skillsAdded: 0,
+        testimonialsAdded: 0,
+      };
       onNotify(
         `Starter content synced: +${summary.projectsAdded} projects, +${summary.insightsAdded} insights, +${summary.resourcesAdded} resources, +${summary.skillsAdded} skills, +${summary.testimonialsAdded} testimonials.`,
       );
@@ -129,16 +142,16 @@ export function SiteSettingsPanel({
     <div className="space-y-8">
       <div>
         <h2 className="text-xl font-bold text-[var(--text-primary)]">
-          AI Keys, Starter Content & Integrations
+          AI Keys, Voice Dictation & Integrations
         </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Configure your free Groq API key for intelligent CV parsing and social copy drafting, verify live integrations, and populate starter content.
+          Configure your free Groq API key (CV & social drafting) and Deepgram API key (Studio voice dictation), verify live services, and load starter content.
         </p>
       </div>
 
       {/* Integration Status */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Groq AI</span>
             <KeyRound className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
@@ -155,7 +168,26 @@ export function SiteSettingsPanel({
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase text-[var(--text-muted)]">
+              Deepgram Voice
+            </span>
+            <Mic className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+            {settings?.deepgramConfigured
+              ? settings.deepgramKeyHint
+                ? `Active (${settings.deepgramKeyHint})`
+                : "Active (Environment Key)"
+              : "Not Configured"}
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            Nova-3 speech-to-text across writing fields
+          </p>
+        </div>
+
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Convex DB</span>
             <Database className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
@@ -168,7 +200,7 @@ export function SiteSettingsPanel({
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Resend Email</span>
             <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
@@ -182,17 +214,17 @@ export function SiteSettingsPanel({
         </div>
       </div>
 
-      {/* Groq API Key Form */}
+      {/* Groq & Deepgram API Keys Form */}
       <form
         onSubmit={handleSaveSettings}
-        className="space-y-4 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
+        className="space-y-5 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
       >
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
-            Groq AI Configuration (Free Tier Compatible)
+            AI & Speech API Keys (Encrypted at Rest)
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Your API key is encrypted with AES-256-GCM before storage and is never sent back to the browser after saving.
+            Both keys are encrypted with AES-256-GCM on the server and never sent back to your browser in plaintext after saving.
           </p>
         </div>
 
@@ -205,7 +237,7 @@ export function SiteSettingsPanel({
               type="password"
               value={groqApiKey}
               onChange={(e) => setGroqApiKey(e.target.value)}
-              placeholder={settings?.groqKeyHint ? "Paste new key to replace..." : "gsk_..."}
+              placeholder={settings?.groqKeyHint ? "Paste new Groq key to replace..." : "gsk_..."}
               className={INPUT_CLASSES}
             />
           </label>
@@ -217,21 +249,54 @@ export function SiteSettingsPanel({
           />
         </div>
 
+        <div className="border-t border-[var(--border-subtle)] pt-4">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              Deepgram API Key{" "}
+              {settings?.deepgramKeyHint ? `(current: ${settings.deepgramKeyHint})` : "(for Studio microphone dictation)"}
+            </span>
+            <input
+              type="password"
+              value={deepgramApiKey}
+              onChange={(e) => setDeepgramApiKey(e.target.value)}
+              placeholder={
+                settings?.deepgramKeyHint ? "Paste new Deepgram key to replace..." : "Deepgram secret key..."
+              }
+              className={INPUT_CLASSES}
+            />
+          </label>
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={saving}>
             <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
-            {saving ? "Saving..." : "Save Groq Settings"}
+            {saving ? "Saving..." : "Save API Settings"}
           </Button>
           {settings?.groqKeyHint ? (
-            <Button type="button" variant="secondary" disabled={saving} onClick={handleClearKey}>
-              Remove Saved Key
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={saving}
+              onClick={() => void handleClearKey("groq")}
+            >
+              Remove Groq Key
+            </Button>
+          ) : null}
+          {settings?.deepgramKeyHint ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={saving}
+              onClick={() => void handleClearKey("deepgram")}
+            >
+              Remove Deepgram Key
             </Button>
           ) : null}
         </div>
       </form>
 
       {/* Starter Portfolio Seeder */}
-      <div className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
             Load Starter Portfolio Content

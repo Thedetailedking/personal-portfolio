@@ -2,12 +2,17 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CategoryPicker } from "@/components/ui/category-picker";
+import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { DEFAULT_SKILL_CATEGORIES } from "@/lib/schemas/content";
 import { AdminDashboard } from "../admin-dashboard";
 import { AnalyticsStudioPanel } from "../analytics-studio-panel";
 import { ContentPlannerPanel } from "../content-planner-panel";
 import { SiteSettingsPanel } from "../site-settings-panel";
 import { SocialStudioPanel } from "../social-studio-panel";
+import { appendDictatedText } from "../voice-dictation-button";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
@@ -19,23 +24,52 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+beforeAll(() => {
+  if (typeof window.matchMedia !== "function") {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+  }
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.clear();
   pushMock.mockReset();
   refreshMock.mockReset();
 });
 
-describe("Studio dashboard reworked panels", () => {
-  it("renders AnalyticsStudioPanel metrics and logs a manual video metric", async () => {
+describe("Studio v2 reworked panels and UI controls", () => {
+  it("renders AnalyticsStudioPanel with labeled routes, 7d/30d tabs, and logs a video metric", async () => {
     const analyticsPayload = {
       summary: {
         totalViews: 42,
         uniqueSessions: 17,
         viewsLast7Days: 29,
+        viewsPrevious7Days: 13,
         viewsLast30Days: 42,
+        pagesPerSession: 2.5,
+        enquiryConversionRatePct: 17.6,
         dailyTrend: [{ date: "2026-12-05", label: "Sat", views: 12 }],
-        topPages: [{ path: "/work", views: 15 }],
+        dailyTrend30Days: [
+          { date: "2026-11-28", label: "11-28", views: 5 },
+          { date: "2026-12-05", label: "12-05", views: 12 },
+        ],
+        topPages: [
+          { path: "/", label: "Home Page", views: 3 },
+          { path: "/work", label: "Work Case Studies", views: 15 },
+        ],
         topProjects: [{ slug: "triage-ai", title: "Triage AI", views: 8 }],
         topInsights: [],
         topResources: [{ title: "Starter Kit", clicks: 5 }],
@@ -83,7 +117,11 @@ describe("Studio dashboard reworked panels", () => {
     await waitFor(() => {
       expect(screen.getByText("RAG Guardrails Deep Dive")).toBeTruthy();
     });
+    expect(screen.getByText("Home Page")).toBeTruthy();
     expect(screen.getByText("/work")).toBeTruthy();
+    expect(screen.getByText("17.6% conv")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "30 Days" }));
 
     fireEvent.click(screen.getByRole("button", { name: /Log Video Metric/i }));
     fireEvent.change(screen.getByPlaceholderText(/How I Built Clinical RAG/i), {
@@ -99,8 +137,10 @@ describe("Studio dashboard reworked panels", () => {
     });
   });
 
-  it("supports Quick Idea Capture, Live Preview, and Social Draft handoff in ContentPlannerPanel", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ item: { id: "i-2" } }), { status: 201 }));
+  it("supports multiline Quick Idea Capture, Live Preview, and SegmentedTabs in ContentPlannerPanel", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ item: { id: "i-2" } }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const onRefresh = vi.fn().mockResolvedValue(undefined);
@@ -132,6 +172,10 @@ describe("Studio dashboard reworked panels", () => {
       />,
     );
 
+    const noteTextarea = screen.getByLabelText(/Outline \/ Rough Body Notes/i) as HTMLTextAreaElement;
+    expect(noteTextarea.tagName).toBe("TEXTAREA");
+    expect(noteTextarea.rows).toBe(4);
+
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByText(/In-Studio Preview/i)).toBeTruthy();
 
@@ -147,6 +191,9 @@ describe("Studio dashboard reworked panels", () => {
     fireEvent.change(screen.getByPlaceholderText(/Working title or topic idea/i), {
       target: { value: "Groq Latency Benchmark" },
     });
+    fireEvent.change(noteTextarea, {
+      target: { value: "Benchmark notes across multi-paragraph test runs." },
+    });
     fireEvent.click(screen.getByRole("button", { name: /Save as Draft/i }));
 
     await waitFor(() => {
@@ -155,12 +202,14 @@ describe("Studio dashboard reworked panels", () => {
     expect(onRefresh).toHaveBeenCalled();
   });
 
-  it("saves Groq settings and seeds starter portfolio content in SiteSettingsPanel", async () => {
+  it("saves Groq and Deepgram settings and seeds starter portfolio content in SiteSettingsPanel", async () => {
     const settingsResponse = {
       settings: {
         groqConfigured: false,
         groqEnvFallback: false,
         groqModel: "llama-3.3-70b-versatile",
+        deepgramConfigured: false,
+        deepgramEnvFallback: false,
         resendConfigured: true,
         convexConfigured: true,
       },
@@ -171,6 +220,9 @@ describe("Studio dashboard reworked panels", () => {
         groqEnvFallback: false,
         groqKeyHint: "gsk_...9999",
         groqModel: "llama-3.3-70b-versatile",
+        deepgramConfigured: true,
+        deepgramEnvFallback: false,
+        deepgramKeyHint: "dg_1...5678",
         resendConfigured: true,
         convexConfigured: true,
       },
@@ -203,18 +255,22 @@ describe("Studio dashboard reworked panels", () => {
     render(<SiteSettingsPanel onRefreshAll={onRefreshAll} onNotify={onNotify} onError={onError} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Groq AI Configuration/i)).toBeTruthy();
+      expect(screen.getByText(/AI & Speech API Keys/i)).toBeTruthy();
     });
 
     fireEvent.change(screen.getByPlaceholderText("gsk_..."), {
       target: { value: "gsk_test_12345678909999" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Save Groq Settings/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Deepgram secret key/i), {
+      target: { value: "dg_12345678905678" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save API Settings/i }));
 
     await waitFor(() => {
-      expect(onNotify).toHaveBeenCalledWith("Groq AI settings saved and encrypted.");
+      expect(onNotify).toHaveBeenCalledWith("AI & Voice settings saved and encrypted.");
     });
     expect(screen.getByText("Active (gsk_...9999)")).toBeTruthy();
+    expect(screen.getByText("Active (dg_1...5678)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Load Starter Content/i }));
     await waitFor(() => {
@@ -222,7 +278,7 @@ describe("Studio dashboard reworked panels", () => {
     });
   });
 
-  it("generates social draft and queues post in SocialStudioPanel", async () => {
+  it("generates social draft, queues post, and filters queue in SocialStudioPanel", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ items: [] }), { status: 200 }))
@@ -290,14 +346,40 @@ describe("Studio dashboard reworked panels", () => {
     });
   });
 
-  it("navigates Studio sidebar sections cleanly in AdminDashboard", async () => {
+  it("renders dedicated Studio AppShell & executive Overview cockpit without old header card", async () => {
     const overviewPayload = {
-      projects: [],
+      projects: [
+        {
+          id: "p-1",
+          slug: "eval-harness",
+          title: "Eval Harness",
+          summary: "Automated LLM regression evaluator.",
+          category: "AI Engineering",
+          problem: "Silent regressions.",
+          approach: "Deterministic scoring.",
+          technologies: ["TypeScript"],
+          implementation: "Built harness.",
+          results: "Zero silent regressions.",
+          screenshots: [],
+          featured: true,
+          status: "draft",
+        },
+      ],
       insights: [],
       resources: [],
       skills: [],
       testimonials: [],
-      enquiries: [],
+      enquiries: [
+        {
+          id: "enq-1",
+          type: "mentorship",
+          fullName: "Ada Lovelace",
+          email: "ada@example.com",
+          message: "Looking for mentorship.",
+          status: "new",
+          createdAt: "2026-12-05T10:00:00.000Z",
+        },
+      ],
       cvUploads: [],
       profile: {
         name: "Augustine Ezekiel",
@@ -311,6 +393,38 @@ describe("Studio dashboard reworked panels", () => {
         highlights: [{ label: "Focus", value: "AI Engineering" }],
         socialLinks: [],
       },
+      analytics: {
+        totalViews: 10,
+        uniqueSessions: 4,
+        viewsLast7Days: 7,
+        viewsPrevious7Days: 3,
+        viewsLast30Days: 10,
+        pagesPerSession: 2.5,
+        enquiryConversionRatePct: 25,
+        dailyTrend: [{ date: "2026-12-05", label: "Sat", views: 7 }],
+        dailyTrend30Days: [{ date: "2026-12-05", label: "12-05", views: 7 }],
+        topPages: [{ path: "/", label: "Home Page", views: 4 }],
+        topProjects: [],
+        topInsights: [],
+        topResources: [],
+        enquiryBreakdown: {
+          total: 1,
+          byStatus: { new: 1, contacted: 0, completed: 0 },
+          byType: { mentorship: 1, organization: 0, general: 0 },
+        },
+        videoSummary: { totalEntries: 0, totalViews: 0, totalLikes: 0, totalComments: 0, byPlatform: [] },
+      },
+      socialPosts: [],
+      newsletterSubscribers: [],
+      integrationStatus: {
+        groqConfigured: true,
+        groqEnvFallback: false,
+        groqModel: "llama-3.3-70b-versatile",
+        deepgramConfigured: false,
+        deepgramEnvFallback: false,
+        resendConfigured: true,
+        convexConfigured: true,
+      },
     };
     const fetchMock = vi
       .fn()
@@ -319,11 +433,68 @@ describe("Studio dashboard reworked panels", () => {
 
     render(<AdminDashboard adminEmail="augustine@example.com" />);
     await waitFor(() => {
-      expect(screen.getByText(/Portfolio Studio Dashboard/i)).toBeTruthy();
+      expect(screen.getByText(/Needs Your Attention/i)).toBeTruthy();
     });
+    expect(screen.queryByText(/00 \/ CREATOR & PORTFOLIO STUDIO/i)).toBeNull();
+    expect(screen.getByText(/New mentorship enquiry from Ada Lovelace/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Content Planner" }));
+    fireEvent.click(screen.getByRole("button", { name: /Content Planner/i }));
     expect(screen.getByText(/saves privately as Draft/i)).toBeTruthy();
+  });
+
+  it("supports CustomDateTimePicker, CategoryPicker custom entry, SegmentedTabs & dictation append helper", () => {
+    const onDateChange = vi.fn();
+    render(<CustomDateTimePicker label="Schedule" mode="datetime" value="" onChange={onDateChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /Schedule/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Tomorrow 09:00" })[0]!);
+    expect(onDateChange).toHaveBeenCalled();
+
+    const onCategoryChange = vi.fn();
+    const { rerender } = render(
+      <CategoryPicker
+        label="Skill Category"
+        value="ai_engineering"
+        presets={DEFAULT_SKILL_CATEGORIES}
+        existingValues={["Custom Domain"]}
+        onChange={onCategoryChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Skill Category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Custom category..." }));
+    const customInput = screen.getByLabelText("Skill Category custom name");
+    fireEvent.change(customInput, { target: { value: "Voice AI" } });
+    expect(onCategoryChange).toHaveBeenCalledWith("Voice AI");
+
+    rerender(
+      <CategoryPicker
+        label="Skill Category"
+        value="ai_automation"
+        presets={DEFAULT_SKILL_CATEGORIES}
+        existingValues={["Custom Domain"]}
+        onChange={onCategoryChange}
+      />,
+    );
+    expect(screen.queryByLabelText("Skill Category custom name")).toBeNull();
+
+    const onTab = vi.fn();
+    render(
+      <SegmentedTabs
+        ariaLabel="Range"
+        selected="7d"
+        onSelect={onTab}
+        options={[
+          { value: "7d", label: "7 Days", count: 7 },
+          { value: "30d", label: "30 Days", count: 30 },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /30 Days/i }));
+    expect(onTab).toHaveBeenCalledWith("30d");
+
+    expect(appendDictatedText("First sentence.", "Second sentence.")).toBe(
+      "First sentence. Second sentence.",
+    );
+    expect(appendDictatedText("", "Dictated draft.")).toBe("Dictated draft.");
   });
 
   it("captures a Project draft cleanly with required case-study placeholders", async () => {
@@ -364,7 +535,7 @@ describe("Studio dashboard reworked panels", () => {
     expect(payload.results.length).toBeGreaterThanOrEqual(10);
   });
 
-  it("enforces UI hygiene across src/components (no transition-all, native select, window.confirm, or undefined --danger tokens)", () => {
+  it("enforces UI hygiene across src/components (no native selects, date/datetime pickers, transition-all, or undefined tokens)", () => {
     function collectFiles(dir: string): string[] {
       const entries = readdirSync(dir);
       const files: string[] = [];
@@ -386,10 +557,16 @@ describe("Studio dashboard reworked panels", () => {
       const content = readFileSync(filePath, "utf8");
       expect(content).not.toMatch(/\btransition-all\b/);
       expect(content).not.toMatch(/<select\b/);
+      expect(content).not.toMatch(/type="date"/);
+      expect(content).not.toMatch(/type="datetime-local"/);
       expect(content).not.toMatch(/window\.confirm\(/);
       expect(content).not.toMatch(/type="search"/);
       expect(content).not.toContain("var(--danger)");
       expect(content).not.toContain("var(--danger-surface)");
+      expect(content).not.toContain("var(--border)");
+      if (filePath.includes(`${path.sep}admin${path.sep}`) || filePath.includes(`${path.sep}ui${path.sep}`)) {
+        expect(content).not.toMatch(/\b(min-h-8|min-h-9|min-h-10|h-8|h-10)\b/);
+      }
     }
   });
 });
