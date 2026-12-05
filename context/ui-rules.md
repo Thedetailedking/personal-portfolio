@@ -25,7 +25,7 @@ Keep navigation, surfaces, borders, and copy quiet so real projects, writing, re
 Every interactive control must match `context/ui-tokens.md`:
 - Replace native `<select>` / `<option>` dropdowns with custom accessible popover selects on desktop and bottom sheets on mobile (supporting `Escape`, arrow keys, outside-click close, and active checkmarks).
 - Replace raw browser checkboxes, radios, `type="search"` clear icons, and `window.alert()`/`confirm()` dialogs with themed design-system components.
-- Include a clean 3-state **Theme Toggle** (`System`, `Light`, `Dark`) that persists user preference, sets `color-scheme` per theme without flash-of-wrong-theme, and styles slim scrollbars matching `--border-strong`.
+- Include a clean **2-state Theme Toggle** (`Light` / `Dark` with a sliding active thumb inside a pill track, defaulting to OS preference on first visit) that persists user preference, sets `color-scheme` per theme without flash-of-wrong-theme, and styles slim scrollbars matching `--border-strong`.
 
 ---
 
@@ -33,7 +33,7 @@ Every interactive control must match `context/ui-tokens.md`:
 
 ### A. First-Visit Name Intro Reveal (Jeff Brokaw–Inspired, Mobile-Safe)
 - **When it runs:** Only on the user's **first landing visit per browser session** (`sessionStorage`), never on internal page-to-page navigation or refreshes within the same session.
-- **Timing & Feel:** Total duration `~900ms` (name + short role fade/slide in with `cubic-bezier(0.23, 1, 0.32, 1)`, brief `300ms` hold, smooth curtain/fade exit revealing the hero underneath).
+- **Timing & Feel:** Pre-hydration `data-intro-pending` guard eliminates any 1-frame underlying flash; total duration `~1.35s` (staggered title reveal + animated green hairline progress bar `scaleX(0→1)` + graceful `420ms` upward dissolve with `cubic-bezier(0.23, 1, 0.32, 1)` revealing the hero underneath).
 - **Non-Blocking & Accessible:** Immediately skippable on tap/click/Escape; completely skipped when `prefers-reduced-motion: reduce` is active; underlying hero HTML remains in the DOM for instant SEO indexing.
 
 ### B. Zero Scroll-Jacking Policy

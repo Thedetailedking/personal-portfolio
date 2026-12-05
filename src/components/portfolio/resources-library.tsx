@@ -77,7 +77,7 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
             return (
               <article
                 key={resource.id}
-                className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6"
+                className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

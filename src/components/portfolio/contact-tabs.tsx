@@ -30,7 +30,7 @@ export function ContactTabs({ initialTab = "general" }: { initialTab?: EnquiryFo
         ariaLabel="Choose enquiry type"
       />
 
-      <div className="max-w-2xl rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+      <div className="card-surface max-w-2xl rounded-[var(--radius-card)] p-6">
         <p className="mb-5 text-sm leading-6 text-[var(--text-secondary)]">
           {TAB_DESCRIPTIONS[activeTab]}
         </p>

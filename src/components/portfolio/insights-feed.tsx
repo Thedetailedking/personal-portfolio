@@ -64,7 +64,7 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
           }
         />
       ) : (
-        <div className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="card-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[var(--radius-card)]">
           {filtered.map((item) => {
             const meta = TYPE_META[item.type];
             const Icon = meta.icon;
@@ -110,9 +110,17 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
                 <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--accent-text)]">
                   <span>{isVideo ? "Open video" : "Read"}</span>
                   {isVideo ? (
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowUpRight
+                      className="h-4 w-4 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   )}
                 </span>
               </div>
@@ -124,7 +132,7 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
                 href={item.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                className="group block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
               >
                 {content}
               </a>
@@ -132,7 +140,7 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
               <Link
                 key={item.id}
                 href={`/insights/${item.slug}`}
-                className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                className="group block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
               >
                 {content}
               </Link>

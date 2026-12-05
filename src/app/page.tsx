@@ -85,7 +85,7 @@ export default async function HomePage() {
         </div>
 
         <div className="mx-auto w-full max-w-[300px] md:mx-0 md:ml-auto md:max-w-[320px]">
-          <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2">
+          <div className="card-surface overflow-hidden rounded-[var(--radius-card)] p-2">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)]">
               <Image
                 src={OWNER_PROFILE.portraitPath}
@@ -131,11 +131,11 @@ export default async function HomePage() {
             <Link
               key={project.id}
               href={`/work/${project.slug}`}
-              className="group flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-[border-color,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div>
                 <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
-                <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)]">
+                <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
                   {project.title}
                 </h3>
                 <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
@@ -155,7 +155,11 @@ export default async function HomePage() {
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
                   <span>Case study</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </span>
               </div>
             </Link>
@@ -176,7 +180,7 @@ export default async function HomePage() {
           {groupedSkills.map((group) => (
             <div
               key={group.key}
-              className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+              className="card-surface rounded-[var(--radius-card)] p-5"
             >
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -209,7 +213,7 @@ export default async function HomePage() {
           }
         />
 
-        <div className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="card-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[var(--radius-card)]">
           {insights.slice(0, 3).map((item) => {
             const isVideo = item.type === "video" && item.externalUrl;
             const inner = (
@@ -287,7 +291,7 @@ export default async function HomePage() {
               href={resource.accessUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-[border-color,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -295,12 +299,12 @@ export default async function HomePage() {
                     {resource.category}
                   </span>
                   <FolderGit2
-                    className="h-4 w-4 text-[var(--text-muted)]"
+                    className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)]">
+                <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
                   {resource.title}
                 </h3>
                 <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
@@ -309,7 +313,11 @@ export default async function HomePage() {
               </div>
               <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
                 <span>Open resource</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               </span>
             </a>
           ))}
@@ -326,7 +334,7 @@ export default async function HomePage() {
         />
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+          <div className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
@@ -354,7 +362,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+          <div className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
@@ -396,7 +404,7 @@ export default async function HomePage() {
           {testimonials.map((item) => (
             <figure
               key={item.id}
-              className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+              className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div>
                 <Quote
@@ -422,7 +430,7 @@ export default async function HomePage() {
       </section>
 
       {/* 8. Contact Invitation */}
-      <section className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+      <section className="card-surface rounded-[var(--radius-card)] p-6 sm:p-8">
         <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-text)]">
           07 / CONTACT
         </p>

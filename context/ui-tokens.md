@@ -36,12 +36,12 @@ context/ui-registry.md → reusable UI components proven in implementation (mana
 ### Light Mode (Architectural Stone Paper)
 | Token | Value | Role & Contrast |
 |---|---|---|
-| `--bg-canvas` | `#fafaf9` | Primary page background |
-| `--bg-surface` | `#ffffff` | Elevated cards, panels, forms |
-| `--bg-subtle` | `#f4f4f2` | Secondary pills, code blocks, muted containers |
+| `--bg-canvas` | `#f1f3f1` | Primary page background (architectural stone — steps clearly behind white cards) |
+| `--bg-surface` | `#ffffff` | Elevated cards, panels, forms (paired with `--shadow-card`) |
+| `--bg-subtle` | `#e6eae7` | Secondary pills, code blocks, muted containers |
 | `--bg-popover` | `#ffffff` | Floating menus, selects, modals |
-| `--border-subtle` | `rgba(24, 24, 27, 0.10)` | Quiet structural hairlines (doubled opacity vs. dark mode) |
-| `--border-strong` | `rgba(24, 24, 27, 0.20)` | Inputs, hover borders, active dividers |
+| `--border-subtle` | `rgba(17, 20, 18, 0.12)` | Quiet structural hairlines (crisp in Light Mode) |
+| `--border-strong` | `rgba(17, 20, 18, 0.22)` | Inputs, hover borders, active dividers |
 | `--text-primary` | `#111412` | Headings & primary copy (>16:1 on canvas) |
 | `--text-secondary` | `#47504b` | Supporting body & descriptions (>7.5:1 on canvas) |
 | `--text-muted` | `#636d67` | Timestamps, metadata, captions (>4.9:1 on canvas) |

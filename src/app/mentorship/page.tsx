@@ -42,7 +42,7 @@ export default function MentorshipPage() {
       </header>
 
       <section className="grid gap-6 md:grid-cols-[1.15fr_0.85fr]">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+        <div className="card-surface rounded-[var(--radius-card)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
               <Users className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -87,7 +87,7 @@ export default function MentorshipPage() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+        <div className="card-surface flex flex-col justify-between rounded-[var(--radius-card)] p-6">
           <div>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
               <Building2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -119,7 +119,7 @@ export default function MentorshipPage() {
           title="Personal Mentorship Enquiry"
           description="Fill out the form below to start the conversation. Payment and onboarding are confirmed directly after review."
         />
-        <div className="max-w-2xl rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+        <div className="card-surface max-w-2xl rounded-[var(--radius-card)] p-6">
           <EnquiryForm type="mentorship" submitLabel="Submit mentorship enquiry" />
         </div>
       </section>

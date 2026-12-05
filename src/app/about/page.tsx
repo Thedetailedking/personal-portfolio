@@ -55,7 +55,7 @@ export default async function AboutPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2">
+          <div className="card-surface overflow-hidden rounded-[var(--radius-card)] p-2">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)]">
               <Image
                 src={OWNER_PROFILE.portraitPath}
@@ -67,7 +67,7 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <dl className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <dl className="card-surface divide-y divide-[var(--border-subtle)] rounded-[var(--radius-card)]">
             {OWNER_PROFILE.highlights.map((item) => (
               <div key={item.label} className="p-4">
                 <dt className="font-mono text-xs text-[var(--accent-text)]">{item.label}</dt>
@@ -89,7 +89,7 @@ export default async function AboutPage() {
           {grouped.map((group) => (
             <div
               key={group.key}
-              className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+              className="card-surface rounded-[var(--radius-card)] p-5"
             >
               <h2 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h2>
               <ul className="mt-3 flex flex-wrap gap-2">

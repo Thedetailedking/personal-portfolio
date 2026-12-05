@@ -10,22 +10,27 @@
     sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --bg-canvas: #fafaf9;
+  /* Light Mode: clearly stepped architectural stone canvas so white cards pop unmistakably */
+  --bg-canvas: #f1f3f1;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4f4f2;
+  --bg-subtle: #e6eae7;
   --bg-popover: #ffffff;
-  --border-subtle: rgba(24, 24, 27, 0.1);
-  --border-strong: rgba(24, 24, 27, 0.2);
+  --border-subtle: rgba(17, 20, 18, 0.12);
+  --border-strong: rgba(17, 20, 18, 0.22);
 
   --text-primary: #111412;
-  --text-secondary: #47504b;
-  --text-muted: #636d67;
+  --text-secondary: #434d47;
+  --text-muted: #5d6862;
 
   --accent: #15803d;
   --accent-hover: #166534;
   --accent-foreground: #ffffff;
-  --accent-soft: rgba(21, 128, 61, 0.09);
+  --accent-soft: rgba(21, 128, 61, 0.1);
   --accent-text: #14532d;
+
+  --shadow-card: 0 1px 2px rgba(17, 20, 18, 0.05), 0 4px 12px -4px rgba(17, 20, 18, 0.06);
+  --shadow-card-hover: 0 10px 24px -10px rgba(17, 20, 18, 0.16),
+    0 2px 6px -2px rgba(21, 128, 61, 0.12);
 
   --status-success: #15803d;
   --status-warning: #b45309;
@@ -44,8 +49,8 @@
   --bg-surface: #121614;
   --bg-subtle: #191f1c;
   --bg-popover: #1b221f;
-  --border-subtle: rgba(236, 253, 245, 0.08);
-  --border-strong: rgba(236, 253, 245, 0.16);
+  --border-subtle: rgba(236, 253, 245, 0.09);
+  --border-strong: rgba(236, 253, 245, 0.18);
 
   --text-primary: #f3f6f4;
   --text-secondary: #a7b3ac;
@@ -54,8 +59,12 @@
   --accent: #22c55e;
   --accent-hover: #4ade80;
   --accent-foreground: #052e16;
-  --accent-soft: rgba(34, 197, 94, 0.12);
+  --accent-soft: rgba(34, 197, 94, 0.13);
   --accent-text: #4ade80;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 12px 28px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(34, 197, 94, 0.2);
 
   --status-success: #22c55e;
   --status-warning: #f59e0b;
@@ -73,6 +82,7 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  transition: background-color 200ms var(--ease-out-expo), color 200ms var(--ease-out-expo);
 }
 
 h1,
@@ -80,6 +90,98 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
+}
+
+/* Prevent 1-frame flash of the page underneath before the first-visit intro mounts */
+html[data-intro-pending="1"] body {
+  overflow: hidden;
+}
+
+html[data-intro-pending="1"] #site-shell-content {
+  opacity: 0;
+}
+
+#site-shell-content {
+  transition: opacity 320ms var(--ease-out-expo);
+}
+
+/* Grounded card surfaces & tactile desktop-only hover elevation */
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 200ms var(--ease-out-expo),
+    border-color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo),
+    background-color 200ms var(--ease-out-expo);
+}
+
+.card-interactive:active {
+  transform: scale(0.99);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+/* Fluid route entrance & intro reveal keyframes */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 260ms var(--ease-out-expo) both;
+}
+
+@keyframes intro-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.intro-stagger-1 {
+  animation: intro-fade-up 360ms var(--ease-out-expo) 40ms both;
+}
+
+.intro-stagger-2 {
+  animation: intro-fade-up 420ms var(--ease-out-expo) 130ms both;
+}
+
+.intro-bar-fill {
+  transform-origin: left center;
+  animation: intro-progress 820ms var(--ease-out-expo) 140ms both;
 }
 
 /* Slim themed scrollbars aligned with border tokens */

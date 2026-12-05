@@ -78,76 +78,94 @@ export function SiteShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <IntroReveal />
 
-      {/* Persistent Top Bar (Compact on mobile, full navigation on desktop) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 md:h-16">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--text-primary)]"
-          >
-            <span
-              className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
-              aria-hidden="true"
-            />
-            <span>{OWNER_PROFILE.name}</span>
-          </Link>
-
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
-            {DESKTOP_NAV.map((item) => {
-              const active = isRouteActive(pathname, item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors duration-150 ${
-                    active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                      : "text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Region */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-16 md:pt-10">
-        {children}
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-24 md:pb-10">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">{OWNER_PROFILE.name}</p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {OWNER_PROFILE.role} · {OWNER_PROFILE.location}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {OWNER_PROFILE.socialLinks.map((social) => (
-              <a
-                key={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
+      <div id="site-shell-content" className="flex min-h-[100dvh] flex-1 flex-col">
+        {/* Refined Sticky Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 md:h-[72px]">
+            <Link
+              href="/"
+              className="group inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--text-primary)]"
+            >
+              <span
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-foreground)] transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]"
+                aria-hidden="true"
               >
-                <span>{social.label}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </a>
-            ))}
+                AE
+              </span>
+              <span className="font-[var(--font-display)] text-[15px] font-bold tracking-tight">
+                {OWNER_PROFILE.name}
+              </span>
+            </Link>
+
+            {/* Centered Quiet Pill Navigation Rail on Desktop */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-card)] md:flex"
+            >
+              {DESKTOP_NAV.map((item) => {
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out-expo)] active:scale-[0.97] ${
+                      active
+                        ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                        : "text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center">
+              <ThemeToggle />
+            </div>
           </div>
-        </div>
-      </footer>
+        </header>
+
+        {/* Main Content Region with Fluid Route Entrance */}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-16 md:pt-10">
+          <div key={pathname} className="page-enter">
+            {children}
+          </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-24 md:pb-10">
+          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {OWNER_PROFILE.name}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {OWNER_PROFILE.role} · {OWNER_PROFILE.location}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              {OWNER_PROFILE.socialLinks.map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
+                >
+                  <span>{social.label}</span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 transition-transform duration-150 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        </footer>
+      </div>
 
       {/* Mobile Fixed Bottom Navigation Bar (<768px) */}
       <nav

@@ -10,6 +10,16 @@
 
 ## Current Status
 
+- **UI Refinement Pass 1 — Fluidity, Light Mode Contrast, Intro Reveal & Header (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`src/app/globals.css`, `src/app/layout.tsx`, `src/components/layout/{intro-reveal,theme-provider,theme-toggle,site-shell}.tsx`, `src/app/{page,about,mentorship}/page.tsx`, `src/components/portfolio/{work-gallery,insights-feed,resources-library,contact-tabs}.tsx`, `context/ui-{tokens,rules}.md`):**
+    - Added pre-hydration `data-intro-pending` guard + ~1.35s choreographed intro reveal (staggered title + animated green hairline progress bar + smooth upward dissolve) eliminating the 1-frame flash.
+    - Stepped Light Mode canvas to `#f1f3f1` with grounded `--shadow-card` and `--shadow-card-hover` elevation so pure white cards pop unmistakably off the background.
+    - Simplified `ThemeToggle` to a fluid 2-state Light/Dark pill with sliding active thumb (`44px × 44px` tap targets, OS default on first visit, removed Laptop/System icon).
+    - Upgraded top bar with green `AE` monogram badge + centered quiet floating pill nav rail on desktop + fluid `page-enter` route transitions.
+    - Added desktop-only (`@media (hover: hover) and (pointer: fine)`) `.card-interactive` lift (`-2px`), shadow elevation, border shift, and arrow nudge micro-interactions across all portfolio cards.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 35/35 passed (`90.99%` lines); `pnpm build`: Next.js 16.5.0 compiled all 18 routes against live `.env.local` Convex; `graphify update .` synced.
+
 - **Backend Migration — InsForge to Convex (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`convex/schema.ts`, `convex/auth.ts`, `convex/content.ts`, `src/lib/env.ts`, `src/lib/convex.ts`, `src/server/content/content-repository.ts`, `.env.example`, `context/*.md`):**
     - Removed `@insforge/sdk`, deleted `insforge/` and `src/lib/insforge.ts`, and installed `convex@1.51.1`.

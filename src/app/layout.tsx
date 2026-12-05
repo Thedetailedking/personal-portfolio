@@ -41,14 +41,18 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Synchronously apply stored or system theme class before React hydration to prevent color flash.
-const THEME_INIT_SCRIPT = `
+// Synchronously apply stored/OS theme and first-visit intro guard before hydration to prevent flicker.
+const INIT_SCRIPT = `
 (function(){
   try {
     var saved = localStorage.getItem('ae_theme_preference');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || ((!saved || saved === 'system') && prefersDark)) {
+    if (saved === 'dark' || (!saved && prefersDark)) {
       document.documentElement.classList.add('dark');
+    }
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && sessionStorage.getItem('ae_intro_revealed') !== '1') {
+      document.documentElement.dataset.introPending = '1';
     }
   } catch (e) {}
 })();
@@ -62,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
       </head>
       <body className="antialiased">
         <ThemeProvider>

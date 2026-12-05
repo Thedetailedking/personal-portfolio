@@ -8,66 +8,52 @@ import {
   type ReactNode,
 } from "react";
 
-export type ThemePreference = "system" | "light" | "dark";
+export type ThemeMode = "light" | "dark";
 
 interface ThemeContextValue {
-  theme: ThemePreference;
-  setTheme: (next: ThemePreference) => void;
+  theme: ThemeMode;
+  setTheme: (next: ThemeMode) => void;
 }
 
 const STORAGE_KEY = "ae_theme_preference";
 const THEME_EVENT = "ae-theme-change";
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "system",
+  theme: "light",
   setTheme: () => {},
 });
 
-function readStoredTheme(): ThemePreference {
-  if (typeof window === "undefined") return "system";
+function readResolvedTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light";
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+  if (saved === "light" || saved === "dark") {
+    return saved;
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function subscribeTheme(callback: () => void): () => void {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", callback);
   window.addEventListener(THEME_EVENT, callback);
+  media.addEventListener("change", callback);
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener(THEME_EVENT, callback);
+    media.removeEventListener("change", callback);
   };
 }
 
-function applyThemeClass(preference: ThemePreference): void {
-  const root = document.documentElement;
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const useDark = preference === "dark" || (preference === "system" && prefersDark);
-  root.classList.toggle("dark", useDark);
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore<ThemePreference>(
-    subscribeTheme,
-    readStoredTheme,
-    () => "system",
-  );
+  const theme = useSyncExternalStore<ThemeMode>(subscribeTheme, readResolvedTheme, () => "light");
 
   useEffect(() => {
-    applyThemeClass(theme);
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemChange = () => {
-      if (readStoredTheme() === "system") {
-        applyThemeClass("system");
-      }
-    };
-    media.addEventListener("change", onSystemChange);
-    return () => media.removeEventListener("change", onSystemChange);
+    document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  function setTheme(next: ThemePreference) {
+  function setTheme(next: ThemeMode) {
     window.localStorage.setItem(STORAGE_KEY, next);
-    applyThemeClass(next);
+    document.documentElement.classList.toggle("dark", next === "dark");
     window.dispatchEvent(new Event(THEME_EVENT));
   }
 

@@ -55,7 +55,7 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
           {filtered.map((project) => (
             <article
               key={project.id}
-              className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 transition-[border-color] duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
+              className="card-interactive group flex flex-col justify-between rounded-[var(--radius-card)] p-6"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -100,7 +100,11 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
                   className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-text)]"
                 >
                   <span>Read full case study</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </Link>
               </div>
             </article>
