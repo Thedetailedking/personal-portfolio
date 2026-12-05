@@ -14,13 +14,15 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import type { Skill } from "@/lib/schemas/content";
 import {
+  getPublicSiteProfile,
   listPublicInsights,
   listPublicProjects,
   listPublicResources,
   listPublicSkills,
   listPublicTestimonials,
 } from "@/server/content/content-service";
-import { OWNER_PROFILE } from "@/server/content/seed-data";
+
+export const dynamic = "force-dynamic";
 
 const SKILL_CATEGORY_LABELS: Record<Skill["category"], string> = {
   ai_engineering: "AI Engineering",
@@ -36,7 +38,8 @@ const INSIGHT_TYPE_LABELS = {
 } as const;
 
 export default async function HomePage() {
-  const [projects, skills, insights, resources, testimonials] = await Promise.all([
+  const [profile, projects, skills, insights, resources, testimonials] = await Promise.all([
+    getPublicSiteProfile(),
     listPublicProjects({ featuredOnly: true }),
     listPublicSkills(),
     listPublicInsights(),
@@ -60,17 +63,17 @@ export default async function HomePage() {
               className="h-2 w-2 rounded-full bg-[var(--accent)]"
               aria-hidden="true"
             />
-            <span>{OWNER_PROFILE.availabilityLabel}</span>
+            <span>{profile.availabilityLabel}</span>
           </div>
 
           <h1 className="mt-5 text-[34px] font-bold leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-5xl">
-            {OWNER_PROFILE.name}
+            {profile.name}
           </h1>
           <p className="mt-3 font-mono text-sm font-medium text-[var(--accent-text)]">
-            {OWNER_PROFILE.role}
+            {profile.role}
           </p>
           <p className="mt-4 max-w-xl text-base leading-7 text-[var(--text-secondary)] sm:text-lg">
-            {OWNER_PROFILE.tagline}
+            {profile.tagline}
           </p>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -88,8 +91,8 @@ export default async function HomePage() {
           <div className="card-surface overflow-hidden rounded-[var(--radius-card)] p-2">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)]">
               <Image
-                src={OWNER_PROFILE.portraitPath}
-                alt={`Studio portrait of ${OWNER_PROFILE.name}`}
+                src={profile.portraitPath}
+                alt={`Studio portrait of ${profile.name}`}
                 fill
                 priority
                 sizes="(max-width: 768px) 300px, 320px"
@@ -98,7 +101,7 @@ export default async function HomePage() {
             </div>
             <div className="flex items-center justify-between px-2 pb-1 pt-2.5">
               <span className="font-mono text-xs text-[var(--text-muted)]">
-                {OWNER_PROFILE.location}
+                {profile.location}
               </span>
               <Link
                 href="/about"
@@ -342,7 +345,7 @@ export default async function HomePage() {
                   <span>Personal Mentorship</span>
                 </span>
                 <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
-                  {OWNER_PROFILE.mentorshipFeeNgn}
+                  {profile.mentorshipFeeNgn}
                 </span>
               </div>
               <h3 className="mt-3 text-xl font-semibold text-[var(--text-primary)]">

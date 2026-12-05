@@ -27,7 +27,9 @@ export default defineSchema({
     ),
     sortOrder: v.number(),
     isVisible: v.boolean(),
-  }).index("by_sort_order", ["sortOrder"]),
+  })
+    .index("by_sort_order", ["sortOrder"])
+    .index("by_external_id", ["externalId"]),
 
   projects: defineTable({
     externalId: v.string(),
@@ -49,6 +51,7 @@ export default defineSchema({
     seoTitle: v.optional(v.string()),
     seoDescription: v.optional(v.string()),
   })
+    .index("by_external_id", ["externalId"])
     .index("by_slug", ["slug"])
     .index("by_status", ["status"])
     .searchIndex("search_projects", {
@@ -75,6 +78,7 @@ export default defineSchema({
     ),
     publishedAt: v.optional(v.string()),
   })
+    .index("by_external_id", ["externalId"])
     .index("by_slug", ["slug"])
     .index("by_status", ["status"])
     .searchIndex("search_insights", {
@@ -98,6 +102,7 @@ export default defineSchema({
     instructions: v.optional(v.string()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("hidden")),
   })
+    .index("by_external_id", ["externalId"])
     .index("by_status", ["status"])
     .searchIndex("search_resources", {
       searchField: "title",
@@ -112,7 +117,9 @@ export default defineSchema({
     quote: v.string(),
     avatarUrl: v.optional(v.string()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("hidden")),
-  }).index("by_status", ["status"]),
+  })
+    .index("by_external_id", ["externalId"])
+    .index("by_status", ["status"]),
 
   enquiries: defineTable({
     externalId: v.string(),
@@ -124,14 +131,44 @@ export default defineSchema({
     message: v.string(),
     status: v.union(v.literal("new"), v.literal("contacted"), v.literal("completed")),
     createdAt: v.string(),
-  }).index("by_status", ["status"]),
+  })
+    .index("by_external_id", ["externalId"])
+    .index("by_status", ["status"]),
+
+  siteProfile: defineTable({
+    externalId: v.string(),
+    name: v.string(),
+    role: v.string(),
+    tagline: v.string(),
+    availabilityLabel: v.string(),
+    location: v.string(),
+    mentorshipFeeNgn: v.string(),
+    aboutStory: v.array(v.string()),
+    highlights: v.array(
+      v.object({
+        label: v.string(),
+        value: v.string(),
+      }),
+    ),
+    socialLinks: v.array(
+      v.object({
+        label: v.string(),
+        href: v.string(),
+      }),
+    ),
+    updatedAt: v.string(),
+  }).index("by_external_id", ["externalId"]),
 
   // Private CV uploads stored via Convex built-in File Storage; never exposed publicly.
   cvUploads: defineTable({
+    externalId: v.string(),
     storageId: v.id("_storage"),
     fileName: v.string(),
     mimeType: v.string(),
+    fileSizeBytes: v.optional(v.number()),
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+    extractedData: v.optional(v.string()),
     uploadedAt: v.string(),
-  }),
+    reviewedAt: v.optional(v.string()),
+  }).index("by_external_id", ["externalId"]),
 });

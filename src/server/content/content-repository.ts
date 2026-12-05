@@ -5,6 +5,7 @@ import {
   type ConvexProviderDeps,
 } from "@/lib/convex";
 import { parseEnv, requireConvexServerSecret } from "@/lib/env";
+import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
 import type {
   Enquiry,
   Insight,
@@ -25,18 +26,49 @@ import {
 export interface ContentRepository {
   listSkills(): Promise<Skill[]>;
   createSkill(skill: Skill): Promise<Skill>;
+  updateSkill(id: string, updates: Partial<Omit<Skill, "id">>): Promise<Skill | null>;
+  deleteSkill(id: string): Promise<boolean>;
+
   listProjects(): Promise<Project[]>;
   getProjectBySlug(slug: string): Promise<Project | null>;
   createProject(project: Project): Promise<Project>;
+  updateProject(id: string, updates: Partial<Omit<Project, "id">>): Promise<Project | null>;
+  deleteProject(id: string): Promise<boolean>;
+
   listInsights(): Promise<Insight[]>;
   getInsightBySlug(slug: string): Promise<Insight | null>;
   createInsight(insight: Insight): Promise<Insight>;
+  updateInsight(id: string, updates: Partial<Omit<Insight, "id">>): Promise<Insight | null>;
+  deleteInsight(id: string): Promise<boolean>;
+
   listResources(): Promise<Resource[]>;
   createResource(resource: Resource): Promise<Resource>;
+  updateResource(id: string, updates: Partial<Omit<Resource, "id">>): Promise<Resource | null>;
+  deleteResource(id: string): Promise<boolean>;
+
   listTestimonials(): Promise<Testimonial[]>;
   createTestimonial(testimonial: Testimonial): Promise<Testimonial>;
+  updateTestimonial(
+    id: string,
+    updates: Partial<Omit<Testimonial, "id">>,
+  ): Promise<Testimonial | null>;
+  deleteTestimonial(id: string): Promise<boolean>;
+
   listEnquiries(): Promise<Enquiry[]>;
   createEnquiry(enquiry: Enquiry): Promise<Enquiry>;
+  updateEnquiryStatus(id: string, status: Enquiry["status"]): Promise<Enquiry | null>;
+  deleteEnquiry(id: string): Promise<boolean>;
+
+  getSiteProfile(): Promise<SiteProfile | null>;
+  upsertSiteProfile(profile: Omit<SiteProfile, "portraitPath">): Promise<SiteProfile>;
+
+  listCvUploads(): Promise<CvUploadRecord[]>;
+  createCvUpload(record: CvUploadRecord, fileBytes: Uint8Array): Promise<CvUploadRecord>;
+  updateCvUpload(
+    id: string,
+    updates: Partial<Pick<CvUploadRecord, "status" | "extractedData" | "reviewedAt">>,
+  ): Promise<CvUploadRecord | null>;
+  deleteCvUpload(id: string): Promise<boolean>;
 }
 
 export class InMemoryContentRepository implements ContentRepository {
@@ -46,6 +78,8 @@ export class InMemoryContentRepository implements ContentRepository {
   private readonly resources: Resource[];
   private readonly testimonials: Testimonial[];
   private readonly enquiries: Enquiry[];
+  private siteProfile: SiteProfile | null = null;
+  private readonly cvUploads: CvUploadRecord[] = [];
 
   constructor() {
     this.skills = SEED_SKILLS.map((item) => ({ ...item }));
@@ -67,6 +101,20 @@ export class InMemoryContentRepository implements ContentRepository {
   async createSkill(skill: Skill): Promise<Skill> {
     this.skills.push({ ...skill });
     return { ...skill };
+  }
+
+  async updateSkill(id: string, updates: Partial<Omit<Skill, "id">>): Promise<Skill | null> {
+    const idx = this.skills.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.skills[idx] = { ...this.skills[idx], ...updates };
+    return { ...this.skills[idx] };
+  }
+
+  async deleteSkill(id: string): Promise<boolean> {
+    const idx = this.skills.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.skills.splice(idx, 1);
+    return true;
   }
 
   async listProjects(): Promise<Project[]> {
@@ -96,6 +144,31 @@ export class InMemoryContentRepository implements ContentRepository {
     return { ...project };
   }
 
+  async updateProject(id: string, updates: Partial<Omit<Project, "id">>): Promise<Project | null> {
+    const idx = this.projects.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    const current = this.projects[idx];
+    const next: Project = {
+      ...current,
+      ...updates,
+      technologies: updates.technologies ? [...updates.technologies] : [...current.technologies],
+      screenshots: updates.screenshots ? [...updates.screenshots] : [...current.screenshots],
+    };
+    this.projects[idx] = next;
+    return {
+      ...next,
+      technologies: [...next.technologies],
+      screenshots: [...next.screenshots],
+    };
+  }
+
+  async deleteProject(id: string): Promise<boolean> {
+    const idx = this.projects.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.projects.splice(idx, 1);
+    return true;
+  }
+
   async listInsights(): Promise<Insight[]> {
     return this.insights.map((item) => ({ ...item, tags: [...item.tags] }));
   }
@@ -110,6 +183,26 @@ export class InMemoryContentRepository implements ContentRepository {
     return { ...insight };
   }
 
+  async updateInsight(id: string, updates: Partial<Omit<Insight, "id">>): Promise<Insight | null> {
+    const idx = this.insights.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    const current = this.insights[idx];
+    const next: Insight = {
+      ...current,
+      ...updates,
+      tags: updates.tags ? [...updates.tags] : [...current.tags],
+    };
+    this.insights[idx] = next;
+    return { ...next, tags: [...next.tags] };
+  }
+
+  async deleteInsight(id: string): Promise<boolean> {
+    const idx = this.insights.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.insights.splice(idx, 1);
+    return true;
+  }
+
   async listResources(): Promise<Resource[]> {
     return this.resources.map((item) => ({ ...item }));
   }
@@ -117,6 +210,23 @@ export class InMemoryContentRepository implements ContentRepository {
   async createResource(resource: Resource): Promise<Resource> {
     this.resources.unshift({ ...resource });
     return { ...resource };
+  }
+
+  async updateResource(
+    id: string,
+    updates: Partial<Omit<Resource, "id">>,
+  ): Promise<Resource | null> {
+    const idx = this.resources.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.resources[idx] = { ...this.resources[idx], ...updates };
+    return { ...this.resources[idx] };
+  }
+
+  async deleteResource(id: string): Promise<boolean> {
+    const idx = this.resources.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.resources.splice(idx, 1);
+    return true;
   }
 
   async listTestimonials(): Promise<Testimonial[]> {
@@ -128,6 +238,23 @@ export class InMemoryContentRepository implements ContentRepository {
     return { ...testimonial };
   }
 
+  async updateTestimonial(
+    id: string,
+    updates: Partial<Omit<Testimonial, "id">>,
+  ): Promise<Testimonial | null> {
+    const idx = this.testimonials.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.testimonials[idx] = { ...this.testimonials[idx], ...updates };
+    return { ...this.testimonials[idx] };
+  }
+
+  async deleteTestimonial(id: string): Promise<boolean> {
+    const idx = this.testimonials.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.testimonials.splice(idx, 1);
+    return true;
+  }
+
   async listEnquiries(): Promise<Enquiry[]> {
     return this.enquiries.map((item) => ({ ...item }));
   }
@@ -136,23 +263,111 @@ export class InMemoryContentRepository implements ContentRepository {
     this.enquiries.unshift({ ...enquiry });
     return { ...enquiry };
   }
+
+  async updateEnquiryStatus(id: string, status: Enquiry["status"]): Promise<Enquiry | null> {
+    const idx = this.enquiries.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.enquiries[idx] = { ...this.enquiries[idx], status };
+    return { ...this.enquiries[idx] };
+  }
+
+  async deleteEnquiry(id: string): Promise<boolean> {
+    const idx = this.enquiries.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.enquiries.splice(idx, 1);
+    return true;
+  }
+
+  async getSiteProfile(): Promise<SiteProfile | null> {
+    if (!this.siteProfile) return null;
+    return {
+      ...this.siteProfile,
+      aboutStory: [...this.siteProfile.aboutStory],
+      highlights: this.siteProfile.highlights.map((h) => ({ ...h })),
+      socialLinks: this.siteProfile.socialLinks.map((s) => ({ ...s })),
+    };
+  }
+
+  async upsertSiteProfile(profile: Omit<SiteProfile, "portraitPath">): Promise<SiteProfile> {
+    this.siteProfile = {
+      ...profile,
+      portraitPath: "/images/augustine-ezekiel.jpg",
+      aboutStory: [...profile.aboutStory],
+      highlights: profile.highlights.map((h) => ({ ...h })),
+      socialLinks: profile.socialLinks.map((s) => ({ ...s })),
+    };
+    return (await this.getSiteProfile())!;
+  }
+
+  async listCvUploads(): Promise<CvUploadRecord[]> {
+    return this.cvUploads.map((item) => ({ ...item }));
+  }
+
+  async createCvUpload(record: CvUploadRecord, fileBytes: Uint8Array): Promise<CvUploadRecord> {
+    void fileBytes;
+    this.cvUploads.unshift({ ...record });
+    return { ...record };
+  }
+
+  async updateCvUpload(
+    id: string,
+    updates: Partial<Pick<CvUploadRecord, "status" | "extractedData" | "reviewedAt">>,
+  ): Promise<CvUploadRecord | null> {
+    const idx = this.cvUploads.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.cvUploads[idx] = { ...this.cvUploads[idx], ...updates };
+    return { ...this.cvUploads[idx] };
+  }
+
+  async deleteCvUpload(id: string): Promise<boolean> {
+    const idx = this.cvUploads.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    this.cvUploads.splice(idx, 1);
+    return true;
+  }
 }
 
 const refs = {
   listSkills: makeFunctionReference<"query">("content:listSkills"),
   createSkill: makeFunctionReference<"mutation">("content:createSkill"),
+  updateSkill: makeFunctionReference<"mutation">("content:updateSkill"),
+  deleteSkill: makeFunctionReference<"mutation">("content:deleteSkill"),
+
   listProjects: makeFunctionReference<"query">("content:listProjects"),
   getProjectBySlug: makeFunctionReference<"query">("content:getProjectBySlug"),
   createProject: makeFunctionReference<"mutation">("content:createProject"),
+  updateProject: makeFunctionReference<"mutation">("content:updateProject"),
+  deleteProject: makeFunctionReference<"mutation">("content:deleteProject"),
+
   listInsights: makeFunctionReference<"query">("content:listInsights"),
   getInsightBySlug: makeFunctionReference<"query">("content:getInsightBySlug"),
   createInsight: makeFunctionReference<"mutation">("content:createInsight"),
+  updateInsight: makeFunctionReference<"mutation">("content:updateInsight"),
+  deleteInsight: makeFunctionReference<"mutation">("content:deleteInsight"),
+
   listResources: makeFunctionReference<"query">("content:listResources"),
   createResource: makeFunctionReference<"mutation">("content:createResource"),
+  updateResource: makeFunctionReference<"mutation">("content:updateResource"),
+  deleteResource: makeFunctionReference<"mutation">("content:deleteResource"),
+
   listTestimonials: makeFunctionReference<"query">("content:listTestimonials"),
   createTestimonial: makeFunctionReference<"mutation">("content:createTestimonial"),
+  updateTestimonial: makeFunctionReference<"mutation">("content:updateTestimonial"),
+  deleteTestimonial: makeFunctionReference<"mutation">("content:deleteTestimonial"),
+
   listEnquiries: makeFunctionReference<"query">("content:listEnquiries"),
   createEnquiry: makeFunctionReference<"mutation">("content:createEnquiry"),
+  updateEnquiryStatus: makeFunctionReference<"mutation">("content:updateEnquiryStatus"),
+  deleteEnquiry: makeFunctionReference<"mutation">("content:deleteEnquiry"),
+
+  getSiteProfile: makeFunctionReference<"query">("content:getSiteProfile"),
+  upsertSiteProfile: makeFunctionReference<"mutation">("content:upsertSiteProfile"),
+
+  generateCvUploadUrl: makeFunctionReference<"mutation">("content:generateCvUploadUrl"),
+  listCvUploads: makeFunctionReference<"query">("content:listCvUploads"),
+  createCvUpload: makeFunctionReference<"mutation">("content:createCvUpload"),
+  updateCvUpload: makeFunctionReference<"mutation">("content:updateCvUpload"),
+  deleteCvUpload: makeFunctionReference<"mutation">("content:deleteCvUpload"),
 };
 
 type ConvexDoc<T> = T & {
@@ -171,13 +386,43 @@ function stripConvexMeta<T extends { id: string }>(doc: ConvexDoc<Omit<T, "id">>
   } as T;
 }
 
+function parseExtractedData(raw: unknown): CvExtractionDraft | undefined {
+  if (typeof raw !== "string" || !raw) return undefined;
+  try {
+    return JSON.parse(raw) as CvExtractionDraft;
+  } catch {
+    return undefined;
+  }
+}
+
+function stripCvMeta(doc: Record<string, unknown>): CvUploadRecord {
+  // Never leak Convex internal _id or private _storage ID to DTO consumers.
+  const { _id, _creationTime, externalId, storageId: _storageId, extractedData, ...rest } = doc;
+  void _creationTime;
+  void _storageId;
+  return {
+    ...(rest as Omit<CvUploadRecord, "id" | "extractedData">),
+    id: typeof externalId === "string" ? externalId : String(_id ?? ""),
+    extractedData:
+      typeof extractedData === "string"
+        ? parseExtractedData(extractedData)
+        : (extractedData as CvExtractionDraft | undefined),
+  };
+}
+
+export interface ConvexContentDeps extends ConvexProviderDeps {
+  fetchImpl?: typeof fetch;
+}
+
 export class ConvexContentRepository implements ContentRepository {
   private readonly getClient: () => ConvexClientLike;
   private readonly getSecret: () => string;
+  private readonly fetchImpl: typeof fetch;
 
-  constructor(deps: ConvexProviderDeps = {}) {
+  constructor(deps: ConvexContentDeps = {}) {
     this.getClient = deps.createClient ?? (() => createConvexHttpClient());
     this.getSecret = deps.getServerSecret ?? (() => requireConvexServerSecret());
+    this.fetchImpl = deps.fetchImpl ?? fetch;
   }
 
   async listSkills(): Promise<Skill[]> {
@@ -195,6 +440,23 @@ export class ConvexContentRepository implements ContentRepository {
       ...rest,
     });
     return skill;
+  }
+
+  async updateSkill(id: string, updates: Partial<Omit<Skill, "id">>): Promise<Skill | null> {
+    const doc = (await this.getClient().mutation(refs.updateSkill, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<Skill, "id">> | null;
+    return doc ? stripConvexMeta<Skill>(doc) : null;
+  }
+
+  async deleteSkill(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteSkill, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
   }
 
   async listProjects(): Promise<Project[]> {
@@ -222,6 +484,23 @@ export class ConvexContentRepository implements ContentRepository {
     return project;
   }
 
+  async updateProject(id: string, updates: Partial<Omit<Project, "id">>): Promise<Project | null> {
+    const doc = (await this.getClient().mutation(refs.updateProject, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<Project, "id">> | null;
+    return doc ? stripConvexMeta<Project>(doc) : null;
+  }
+
+  async deleteProject(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteProject, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
   async listInsights(): Promise<Insight[]> {
     const docs = (await this.getClient().query(refs.listInsights, {
       serverSecret: this.getSecret(),
@@ -247,6 +526,23 @@ export class ConvexContentRepository implements ContentRepository {
     return insight;
   }
 
+  async updateInsight(id: string, updates: Partial<Omit<Insight, "id">>): Promise<Insight | null> {
+    const doc = (await this.getClient().mutation(refs.updateInsight, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<Insight, "id">> | null;
+    return doc ? stripConvexMeta<Insight>(doc) : null;
+  }
+
+  async deleteInsight(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteInsight, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
   async listResources(): Promise<Resource[]> {
     const docs = (await this.getClient().query(refs.listResources, {
       serverSecret: this.getSecret(),
@@ -262,6 +558,26 @@ export class ConvexContentRepository implements ContentRepository {
       ...rest,
     });
     return resource;
+  }
+
+  async updateResource(
+    id: string,
+    updates: Partial<Omit<Resource, "id">>,
+  ): Promise<Resource | null> {
+    const doc = (await this.getClient().mutation(refs.updateResource, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<Resource, "id">> | null;
+    return doc ? stripConvexMeta<Resource>(doc) : null;
+  }
+
+  async deleteResource(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteResource, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
   }
 
   async listTestimonials(): Promise<Testimonial[]> {
@@ -281,6 +597,26 @@ export class ConvexContentRepository implements ContentRepository {
     return testimonial;
   }
 
+  async updateTestimonial(
+    id: string,
+    updates: Partial<Omit<Testimonial, "id">>,
+  ): Promise<Testimonial | null> {
+    const doc = (await this.getClient().mutation(refs.updateTestimonial, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      ...updates,
+    })) as ConvexDoc<Omit<Testimonial, "id">> | null;
+    return doc ? stripConvexMeta<Testimonial>(doc) : null;
+  }
+
+  async deleteTestimonial(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteTestimonial, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
   async listEnquiries(): Promise<Enquiry[]> {
     const docs = (await this.getClient().query(refs.listEnquiries, {
       serverSecret: this.getSecret(),
@@ -296,6 +632,114 @@ export class ConvexContentRepository implements ContentRepository {
       ...rest,
     });
     return enquiry;
+  }
+
+  async updateEnquiryStatus(id: string, status: Enquiry["status"]): Promise<Enquiry | null> {
+    const doc = (await this.getClient().mutation(refs.updateEnquiryStatus, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      status,
+    })) as ConvexDoc<Omit<Enquiry, "id">> | null;
+    return doc ? stripConvexMeta<Enquiry>(doc) : null;
+  }
+
+  async deleteEnquiry(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteEnquiry, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
+  }
+
+  async getSiteProfile(): Promise<SiteProfile | null> {
+    const doc = (await this.getClient().query(refs.getSiteProfile, {
+      serverSecret: this.getSecret(),
+    })) as (Record<string, unknown> & Omit<SiteProfile, "portraitPath">) | null;
+    if (!doc) return null;
+    const { _id, _creationTime, externalId, ...rest } = doc;
+    void _id;
+    void _creationTime;
+    void externalId;
+    return {
+      ...(rest as Omit<SiteProfile, "portraitPath">),
+      portraitPath: "/images/augustine-ezekiel.jpg",
+    };
+  }
+
+  async upsertSiteProfile(profile: Omit<SiteProfile, "portraitPath">): Promise<SiteProfile> {
+    const doc = (await this.getClient().mutation(refs.upsertSiteProfile, {
+      serverSecret: this.getSecret(),
+      ...profile,
+      updatedAt: profile.updatedAt ?? new Date().toISOString(),
+    })) as Record<string, unknown> & Omit<SiteProfile, "portraitPath">;
+
+    const { _id, _creationTime, externalId, ...rest } = doc;
+    void _id;
+    void _creationTime;
+    void externalId;
+    return {
+      ...(rest as Omit<SiteProfile, "portraitPath">),
+      portraitPath: "/images/augustine-ezekiel.jpg",
+    };
+  }
+
+  async listCvUploads(): Promise<CvUploadRecord[]> {
+    const docs = (await this.getClient().query(refs.listCvUploads, {
+      serverSecret: this.getSecret(),
+    })) as Record<string, unknown>[];
+    return docs.map((doc) => stripCvMeta(doc));
+  }
+
+  async createCvUpload(record: CvUploadRecord, fileBytes: Uint8Array): Promise<CvUploadRecord> {
+    const uploadUrl = (await this.getClient().mutation(refs.generateCvUploadUrl, {
+      serverSecret: this.getSecret(),
+    })) as string;
+
+    const uploadRes = await this.fetchImpl(uploadUrl, {
+      method: "POST",
+      headers: { "Content-Type": record.mimeType },
+      body: Buffer.from(fileBytes),
+    });
+    if (!uploadRes.ok) {
+      throw new Error(`Convex private file upload failed (${uploadRes.status})`);
+    }
+    const { storageId } = (await uploadRes.json()) as { storageId: string };
+
+    await this.getClient().mutation(refs.createCvUpload, {
+      serverSecret: this.getSecret(),
+      externalId: record.id,
+      storageId,
+      fileName: record.fileName,
+      mimeType: record.mimeType,
+      fileSizeBytes: record.fileSizeBytes,
+      status: record.status,
+      extractedData: record.extractedData ? JSON.stringify(record.extractedData) : undefined,
+      uploadedAt: record.uploadedAt,
+    });
+
+    return { ...record };
+  }
+
+  async updateCvUpload(
+    id: string,
+    updates: Partial<Pick<CvUploadRecord, "status" | "extractedData" | "reviewedAt">>,
+  ): Promise<CvUploadRecord | null> {
+    const doc = (await this.getClient().mutation(refs.updateCvUpload, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+      status: updates.status,
+      extractedData: updates.extractedData ? JSON.stringify(updates.extractedData) : undefined,
+      reviewedAt: updates.reviewedAt,
+    })) as Record<string, unknown> | null;
+    return doc ? stripCvMeta(doc) : null;
+  }
+
+  async deleteCvUpload(id: string): Promise<boolean> {
+    const result = (await this.getClient().mutation(refs.deleteCvUpload, {
+      serverSecret: this.getSecret(),
+      externalId: id,
+    })) as { deleted?: boolean };
+    return Boolean(result?.deleted);
   }
 }
 

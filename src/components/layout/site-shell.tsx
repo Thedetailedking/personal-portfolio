@@ -15,6 +15,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import type { SiteProfile } from "@/lib/schemas/admin";
 import { OWNER_PROFILE } from "@/lib/site-profile";
 import { IntroReveal } from "./intro-reveal";
 import { ThemeToggle } from "./theme-toggle";
@@ -59,7 +60,14 @@ function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({
+  children,
+  profile,
+}: {
+  children: ReactNode;
+  profile?: SiteProfile;
+}) {
+  const activeProfile = profile ?? OWNER_PROFILE;
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -93,7 +101,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 AE
               </span>
               <span className="font-[var(--font-display)] text-[15px] font-bold tracking-tight">
-                {OWNER_PROFILE.name}
+                {activeProfile.name}
               </span>
             </Link>
 
@@ -139,14 +147,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {OWNER_PROFILE.name}
+                {activeProfile.name}
               </p>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {OWNER_PROFILE.role} · {OWNER_PROFILE.location}
+                {activeProfile.role} · {activeProfile.location}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
-              {OWNER_PROFILE.socialLinks.map((social) => (
+              {activeProfile.socialLinks.map((social) => (
                 <a
                   key={social.label}
                   href={social.href}

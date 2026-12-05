@@ -1,4 +1,5 @@
-import { mutationGeneric, queryGeneric } from "convex/server";
+import { mutationGeneric, queryGeneric, type GenericMutationCtx } from "convex/server";
+import type { DataModel, Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 
 // Every Convex query and mutation enforces CONVEX_SERVER_SECRET inside Convex so
@@ -7,6 +8,59 @@ function assertServerSecret(provided: string): void {
   const expected = process.env.CONVEX_SERVER_SECRET;
   if (!expected || provided !== expected) {
     throw new Error("UNAUTHORIZED_SERVER_CALL");
+  }
+}
+
+type MutableTable =
+  | "skills"
+  | "projects"
+  | "insights"
+  | "resources"
+  | "testimonials"
+  | "enquiries"
+  | "cvUploads";
+
+async function findByExternalId<T extends MutableTable>(
+  ctx: GenericMutationCtx<DataModel>,
+  table: T,
+  externalId: string,
+): Promise<Doc<T> | null> {
+  switch (table) {
+    case "skills":
+      return (await ctx.db
+        .query("skills")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "projects":
+      return (await ctx.db
+        .query("projects")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "insights":
+      return (await ctx.db
+        .query("insights")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "resources":
+      return (await ctx.db
+        .query("resources")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "testimonials":
+      return (await ctx.db
+        .query("testimonials")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "enquiries":
+      return (await ctx.db
+        .query("enquiries")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
+    case "cvUploads":
+      return (await ctx.db
+        .query("cvUploads")
+        .withIndex("by_external_id", (q) => q.eq("externalId", externalId))
+        .unique()) as Doc<T> | null;
   }
 }
 
@@ -38,6 +92,45 @@ export const createSkill = mutationGeneric({
     void _;
     await ctx.db.insert("skills", doc);
     return doc;
+  },
+});
+
+export const updateSkill = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    name: v.optional(v.string()),
+    category: v.optional(
+      v.union(
+        v.literal("ai_engineering"),
+        v.literal("ai_automation"),
+        v.literal("product_development"),
+        v.literal("workflow_automation"),
+      ),
+    ),
+    sortOrder: v.optional(v.number()),
+    isVisible: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "skills", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteSkill = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "skills", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
   },
 });
 
@@ -91,6 +184,51 @@ export const createProject = mutationGeneric({
   },
 });
 
+export const updateProject = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    slug: v.optional(v.string()),
+    title: v.optional(v.string()),
+    summary: v.optional(v.string()),
+    category: v.optional(v.string()),
+    coverImage: v.optional(v.string()),
+    problem: v.optional(v.string()),
+    approach: v.optional(v.string()),
+    technologies: v.optional(v.array(v.string())),
+    implementation: v.optional(v.string()),
+    results: v.optional(v.string()),
+    screenshots: v.optional(v.array(v.string())),
+    liveUrl: v.optional(v.string()),
+    featured: v.optional(v.boolean()),
+    status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("archived"))),
+    publishedAt: v.optional(v.string()),
+    seoTitle: v.optional(v.string()),
+    seoDescription: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "projects", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteProject = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "projects", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
 export const listInsights = queryGeneric({
   args: { serverSecret: v.string() },
   handler: async (ctx, args) => {
@@ -140,6 +278,52 @@ export const createInsight = mutationGeneric({
   },
 });
 
+export const updateInsight = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    slug: v.optional(v.string()),
+    type: v.optional(v.union(v.literal("article"), v.literal("short_post"), v.literal("video"))),
+    title: v.optional(v.string()),
+    summary: v.optional(v.string()),
+    body: v.optional(v.string()),
+    externalUrl: v.optional(v.string()),
+    thumbnailUrl: v.optional(v.string()),
+    platform: v.optional(v.string()),
+    tags: v.optional(v.array(v.string())),
+    status: v.optional(
+      v.union(
+        v.literal("draft"),
+        v.literal("published"),
+        v.literal("scheduled"),
+        v.literal("archived"),
+      ),
+    ),
+    publishedAt: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "insights", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteInsight = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "insights", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
 export const listResources = queryGeneric({
   args: { serverSecret: v.string() },
   handler: async (ctx, args) => {
@@ -175,6 +359,49 @@ export const createResource = mutationGeneric({
   },
 });
 
+export const updateResource = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    category: v.optional(v.string()),
+    type: v.optional(
+      v.union(
+        v.literal("video"),
+        v.literal("repository"),
+        v.literal("download"),
+        v.literal("tool"),
+      ),
+    ),
+    previewImage: v.optional(v.string()),
+    accessUrl: v.optional(v.string()),
+    instructions: v.optional(v.string()),
+    status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("hidden"))),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "resources", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteResource = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "resources", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
 export const listTestimonials = queryGeneric({
   args: { serverSecret: v.string() },
   handler: async (ctx, args) => {
@@ -200,6 +427,40 @@ export const createTestimonial = mutationGeneric({
     void _;
     await ctx.db.insert("testimonials", doc);
     return doc;
+  },
+});
+
+export const updateTestimonial = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    authorName: v.optional(v.string()),
+    role: v.optional(v.string()),
+    organization: v.optional(v.string()),
+    quote: v.optional(v.string()),
+    avatarUrl: v.optional(v.string()),
+    status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("hidden"))),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "testimonials", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteTestimonial = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "testimonials", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
   },
 });
 
@@ -230,5 +491,158 @@ export const createEnquiry = mutationGeneric({
     void _;
     await ctx.db.insert("enquiries", doc);
     return doc;
+  },
+});
+
+export const updateEnquiryStatus = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    status: v.union(v.literal("new"), v.literal("contacted"), v.literal("completed")),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "enquiries", args.externalId);
+    if (!existing) return null;
+    await ctx.db.patch(existing._id, { status: args.status });
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteEnquiry = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "enquiries", args.externalId);
+    if (!existing) return { deleted: false };
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
+  },
+});
+
+export const getSiteProfile = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db
+      .query("siteProfile")
+      .withIndex("by_external_id", (q) => q.eq("externalId", "primary"))
+      .unique();
+  },
+});
+
+export const upsertSiteProfile = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    name: v.string(),
+    role: v.string(),
+    tagline: v.string(),
+    availabilityLabel: v.string(),
+    location: v.string(),
+    mentorshipFeeNgn: v.string(),
+    aboutStory: v.array(v.string()),
+    highlights: v.array(
+      v.object({
+        label: v.string(),
+        value: v.string(),
+      }),
+    ),
+    socialLinks: v.array(
+      v.object({
+        label: v.string(),
+        href: v.string(),
+      }),
+    ),
+    updatedAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const { serverSecret: _, ...doc } = args;
+    void _;
+    const existing = await ctx.db
+      .query("siteProfile")
+      .withIndex("by_external_id", (q) => q.eq("externalId", "primary"))
+      .unique();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, doc);
+      return await ctx.db.get(existing._id);
+    }
+
+    await ctx.db.insert("siteProfile", {
+      externalId: "primary",
+      ...doc,
+    });
+    return { externalId: "primary", ...doc };
+  },
+});
+
+export const generateCvUploadUrl = mutationGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const listCvUploads = queryGeneric({
+  args: { serverSecret: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    return await ctx.db.query("cvUploads").collect();
+  },
+});
+
+export const createCvUpload = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    storageId: v.id("_storage"),
+    fileName: v.string(),
+    mimeType: v.string(),
+    fileSizeBytes: v.optional(v.number()),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected")),
+    extractedData: v.optional(v.string()),
+    uploadedAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const { serverSecret: _, ...doc } = args;
+    void _;
+    await ctx.db.insert("cvUploads", doc);
+    return doc;
+  },
+});
+
+export const updateCvUpload = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    externalId: v.string(),
+    status: v.optional(v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"))),
+    extractedData: v.optional(v.string()),
+    reviewedAt: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "cvUploads", args.externalId);
+    if (!existing) return null;
+    const { serverSecret: _, externalId: __, ...updates } = args;
+    void _;
+    void __;
+    await ctx.db.patch(existing._id, updates);
+    return await ctx.db.get(existing._id);
+  },
+});
+
+export const deleteCvUpload = mutationGeneric({
+  args: { serverSecret: v.string(), externalId: v.string() },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await findByExternalId(ctx, "cvUploads", args.externalId);
+    if (!existing) return { deleted: false };
+    // Remove the underlying private Convex File Storage blob alongside the metadata record.
+    await ctx.storage.delete(existing.storageId);
+    await ctx.db.delete(existing._id);
+    return { deleted: true };
   },
 });

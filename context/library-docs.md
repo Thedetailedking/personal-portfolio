@@ -12,10 +12,10 @@ Answers what external libraries and providers **Personal Portfolio Platform** us
 | `convex` (`1.51.x`) | Convex backend database, built-in file storage, search indexes & server functions (`src/lib/convex.ts`, `convex/`) | https://docs.convex.dev |
 | `zod` (`4.6.x`) | Runtime schema validation at every API and form boundary | https://zod.dev |
 | `tailwindcss` (`4.3.x`) + `@tailwindcss/postcss` | CSS-first utility styling (`@import "tailwindcss";`) | https://tailwindcss.com/docs |
-| `lucide-react` | Consistent 1.75px line-icon set (zero raw emojis as UI icons) | https://lucide.dev |
+| `lucide-react` (`1.87.x`) | Consistent 1.75px line-icon set (zero raw emojis as UI icons) | https://lucide.dev |
 | `vitest` (`5.1.x`) + `@testing-library/react` | Fast CLI unit & component testing with ≥80% coverage | https://vitest.dev |
-| `shadcn/ui` | Accessible component library (installed in Phase 2 UI wave) | https://ui.shadcn.com |
-| `resend` | Transactional email service (installed in Phase 3 email wave) | https://resend.com/docs |
+| `shadcn/ui` | Accessible component primitives styled with `context/ui-tokens.md` | https://ui.shadcn.com |
+| `resend` (`6.42.x`) | Transactional email service behind `src/lib/email.ts` (installed in Phase 3) | https://resend.com/docs |
 | `@vercel/analytics` | Client‑side analytics tracking (installed in Phase 4 analytics wave) | https://vercel.com/docs/analytics |
 
 > **Verify Before Installing (Self-Healing Rule):** Treat the package names above as **suggested starting packages**, not unverified literals. Before installing any package for the first time (Phase 1 scaffold or any new integration), check the live package registry or official documentation to confirm the exact current official package name, install command, and recommended setup. If a package was renamed, deprecated, or replaced by a newer official SDK, install the current official package and update this table in `context/library-docs.md` in the same task. Do not swap core vendor/stack choices (e.g., database, auth, or hosting provider) without an explicit user decision.

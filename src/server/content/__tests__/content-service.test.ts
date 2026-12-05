@@ -7,21 +7,45 @@ import {
   InMemoryContentRepository,
 } from "../content-repository";
 import {
+  approveCvUploadAsAdmin,
   createInsightAsAdmin,
   createProjectAsAdmin,
   createResourceAsAdmin,
   createSkillAsAdmin,
   createTestimonialAsAdmin,
+  deleteEnquiryAsAdmin,
+  deleteInsightAsAdmin,
+  deleteProjectAsAdmin,
+  deleteResourceAsAdmin,
+  deleteSkillAsAdmin,
+  deleteTestimonialAsAdmin,
   getPublicInsightBySlug,
   getPublicProjectBySlug,
+  getPublicSiteProfile,
+  listCvUploadsAsAdmin,
   listEnquiriesAsAdmin,
+  listInsightsAsAdmin,
+  listProjectsAsAdmin,
   listPublicInsights,
   listPublicProjects,
   listPublicResources,
   listPublicSkills,
   listPublicTestimonials,
+  listResourcesAsAdmin,
+  listSkillsAsAdmin,
+  listTestimonialsAsAdmin,
+  rejectCvUploadAsAdmin,
   submitPublicEnquiry,
+  updateEnquiryStatusAsAdmin,
+  updateInsightAsAdmin,
+  updateProjectAsAdmin,
+  updateResourceAsAdmin,
+  updateSiteProfileAsAdmin,
+  updateSkillAsAdmin,
+  updateTestimonialAsAdmin,
+  uploadCvAsAdmin,
 } from "../content-service";
+import { seedPortfolioContent, upsertAdminCredentials } from "../seed-runner";
 
 function createAdminAuthStub(): AuthProvider {
   return {
@@ -287,5 +311,244 @@ describe("content domain service", () => {
     expect("_creationTime" in (fetched as unknown as Record<string, unknown>)).toBe(false);
     expect("externalId" in (fetched as unknown as Record<string, unknown>)).toBe(false);
     expect(observedSecrets).toEqual(["secret-xyz", "secret-xyz"]);
+  });
+
+  it("supports admin edit/delete across all entities, enquiry status updates, and Resend email hook", async () => {
+    const repository = new InMemoryContentRepository();
+    const authProvider = createAdminAuthStub();
+    const notifiedEmails: string[] = [];
+
+    const enquiry = await submitPublicEnquiry(
+      {
+        type: "organization",
+        fullName: "Ngozi Bello",
+        email: "ngozi@acme.example",
+        organizationName: "Acme Labs",
+        message: "Looking for AI workflow automation training for 15 engineers.",
+      },
+      "198.51.100.77",
+      {
+        repository,
+        enquiryRateLimiter: new LoginRateLimiter({ maxFailures: 5, lockoutMs: 60_000 }),
+        sendEmail: async (saved) => {
+          notifiedEmails.push(saved.email);
+          return { sent: true, id: "email-ok" };
+        },
+      },
+    );
+    expect(notifiedEmails).toEqual(["ngozi@acme.example"]);
+
+    const updatedEnquiry = await updateEnquiryStatusAsAdmin(
+      "valid-admin-token",
+      enquiry.id,
+      { status: "contacted" },
+      { repository, authProvider },
+    );
+    expect(updatedEnquiry.status).toBe("contacted");
+
+    await deleteEnquiryAsAdmin("valid-admin-token", enquiry.id, { repository, authProvider });
+    await expect(
+      updateEnquiryStatusAsAdmin("valid-admin-token", enquiry.id, { status: "completed" }, { repository, authProvider }),
+    ).rejects.toMatchObject({ status: 404 });
+
+    const allProjects = await listProjectsAsAdmin("valid-admin-token", { repository, authProvider });
+    expect(allProjects.some((p) => p.status === "draft")).toBe(true);
+
+    const firstProject = allProjects[0]!;
+    const secondProject = allProjects[1]!;
+    await expect(
+      updateProjectAsAdmin(
+        "valid-admin-token",
+        firstProject.id,
+        { slug: secondProject.slug },
+        { repository, authProvider },
+      ),
+    ).rejects.toMatchObject({ status: 409, code: "DUPLICATE_SLUG" });
+
+    const renamedProject = await updateProjectAsAdmin(
+      "valid-admin-token",
+      firstProject.id,
+      { title: "Updated Portfolio Case Study" },
+      { repository, authProvider },
+    );
+    expect(renamedProject.title).toBe("Updated Portfolio Case Study");
+    expect(renamedProject.status).toBe(firstProject.status);
+    await deleteProjectAsAdmin("valid-admin-token", firstProject.id, { repository, authProvider });
+
+    const allInsights = await listInsightsAsAdmin("valid-admin-token", { repository, authProvider });
+    const updatedInsight = await updateInsightAsAdmin(
+      "valid-admin-token",
+      allInsights[0]!.id,
+      { status: "archived" },
+      { repository, authProvider },
+    );
+    expect(updatedInsight.status).toBe("archived");
+    await deleteInsightAsAdmin("valid-admin-token", allInsights[0]!.id, { repository, authProvider });
+
+    const allResources = await listResourcesAsAdmin("valid-admin-token", { repository, authProvider });
+    await updateResourceAsAdmin(
+      "valid-admin-token",
+      allResources[0]!.id,
+      { status: "hidden" },
+      { repository, authProvider },
+    );
+    await deleteResourceAsAdmin("valid-admin-token", allResources[0]!.id, { repository, authProvider });
+
+    const allSkills = await listSkillsAsAdmin("valid-admin-token", { repository, authProvider });
+    await updateSkillAsAdmin(
+      "valid-admin-token",
+      allSkills[0]!.id,
+      { isVisible: false },
+      { repository, authProvider },
+    );
+    await deleteSkillAsAdmin("valid-admin-token", allSkills[0]!.id, { repository, authProvider });
+
+    const allTestimonials = await listTestimonialsAsAdmin("valid-admin-token", {
+      repository,
+      authProvider,
+    });
+    await updateTestimonialAsAdmin(
+      "valid-admin-token",
+      allTestimonials[0]!.id,
+      { status: "hidden" },
+      { repository, authProvider },
+    );
+    await deleteTestimonialAsAdmin("valid-admin-token", allTestimonials[0]!.id, {
+      repository,
+      authProvider,
+    });
+  });
+
+  it("handles siteProfile fallback, private CV upload/extraction, approval, and rejection", async () => {
+    const repository = new InMemoryContentRepository();
+    const authProvider = createAdminAuthStub();
+
+    const fallbackProfile = await getPublicSiteProfile({ repository });
+    expect(fallbackProfile.name).toBe("Augustine Ezekiel");
+
+    const updatedProfile = await updateSiteProfileAsAdmin(
+      "valid-admin-token",
+      {
+        ...fallbackProfile,
+        tagline: "Updated tagline for AI engineering & workflow automation.",
+      },
+      { repository, authProvider },
+    );
+    expect(updatedProfile.tagline).toContain("Updated tagline");
+
+    const uploaded = await uploadCvAsAdmin(
+      "valid-admin-token",
+      {
+        fileName: "resume.md",
+        mimeType: "text/markdown",
+        bytes: Buffer.from(
+          "Skills\nLangGraph, RAG\nProjects\n- Eval Bench: Built automated LLM evaluation suites.",
+          "utf8",
+        ),
+      },
+      { repository, authProvider },
+    );
+    expect(uploaded.status).toBe("pending");
+    expect(uploaded.extractedData?.skills.length).toBeGreaterThan(0);
+
+    const approval = await approveCvUploadAsAdmin(
+      "valid-admin-token",
+      uploaded.id,
+      {
+        skills: [{ name: "Custom Eval Harness", category: "ai_engineering" }],
+        projectDrafts: [
+          {
+            slug: "cv-eval-bench",
+            title: "CV Eval Bench",
+            summary: "Automated evaluation suite extracted from CV.",
+            category: "AI Engineering",
+            technologies: ["TypeScript"],
+          },
+        ],
+        aboutHighlight: "Led production AI evaluation systems across customer operations.",
+      },
+      { repository, authProvider },
+    );
+    expect(approval.upload.status).toBe("approved");
+    expect(approval.addedSkills).toBe(1);
+    expect(approval.addedProjects).toBe(1);
+
+    const publicProjects = await listPublicProjects({}, { repository });
+    expect(publicProjects.some((p) => p.slug === "cv-eval-bench")).toBe(false);
+
+    const secondUpload = await uploadCvAsAdmin(
+      "valid-admin-token",
+      {
+        fileName: "draft-cv.txt",
+        mimeType: "text/plain",
+        bytes: Buffer.from("Experience\nBuilt AI automation tools for operations.", "utf8"),
+      },
+      { repository, authProvider },
+    );
+    await rejectCvUploadAsAdmin("valid-admin-token", secondUpload.id, { repository, authProvider });
+    const remainingCvs = await listCvUploadsAsAdmin("valid-admin-token", { repository, authProvider });
+    expect(remainingCvs.some((item) => item.id === secondUpload.id)).toBe(false);
+  });
+
+  it("uploads private CV bytes to Convex File Storage without leaking storageId, and runs idempotent seed", async () => {
+    const cvRows: Record<string, unknown>[] = [];
+    const repo = new ConvexContentRepository({
+      getServerSecret: () => "secret-xyz",
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ storageId: "_storage_private_1" }), { status: 200 }),
+      createClient: () => ({
+        async query() {
+          return cvRows;
+        },
+        async mutation(_ref, args) {
+          if (Object.keys(args).length === 1 && "serverSecret" in args) {
+            return "https://convex.upload.test/post";
+          }
+          if ("storageId" in args) {
+            const { serverSecret: _, ...doc } = args;
+            void _;
+            cvRows.push({ _id: "cv_doc_1", _creationTime: 99, ...doc });
+            return doc;
+          }
+          return { deleted: true };
+        },
+      }),
+    });
+
+    await repo.createCvUpload(
+      {
+        id: "cv-1",
+        fileName: "cv.txt",
+        mimeType: "text/plain",
+        fileSizeBytes: 12,
+        status: "pending",
+        uploadedAt: "2026-12-05T10:00:00.000Z",
+      },
+      Buffer.from("hello world!", "utf8"),
+    );
+
+    const listed = await repo.listCvUploads();
+    expect(listed).toHaveLength(1);
+    expect("storageId" in (listed[0] as unknown as Record<string, unknown>)).toBe(false);
+
+    const memRepo = new InMemoryContentRepository();
+    const firstSeed = await seedPortfolioContent(memRepo);
+    expect(firstSeed.skillsAdded).toBe(0);
+    expect(firstSeed.profileSeeded).toBe(true);
+    const secondSeed = await seedPortfolioContent(memRepo);
+    expect(secondSeed.profileSeeded).toBe(false);
+
+    const adminSeeded = await upsertAdminCredentials("Admin@Example.com", "StrongPassword!1", {
+      getServerSecret: () => "secret-xyz",
+      createClient: () => ({
+        async query() {
+          return null;
+        },
+        async mutation(_ref, args) {
+          return { id: "admin-1", email: String(args.email), created: true };
+        },
+      }),
+    });
+    expect(adminSeeded.email).toBe("admin@example.com");
   });
 });

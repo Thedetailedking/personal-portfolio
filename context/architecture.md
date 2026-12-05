@@ -24,11 +24,11 @@ Modular Next.js app with serverless Convex backend functions, built‑in file st
 
 **Preferred Module Layout (Verified Next.js 16 App Router):**
 - `convex/` — Convex schema (`schema.ts`), queries, and mutations (`auth.ts`, `content.ts`) guarded by `CONVEX_SERVER_SECRET`
-- `src/app/` — App Router pages, layouts, and API route handlers (`src/app/api/**`)
-- `src/proxy.ts` — Next.js 16 network-boundary proxy (`export function proxy`, replacing deprecated `middleware.ts`)
-- `src/components/` — Reusable UI components (never imports `@/server/*`)
-- `src/lib/` — Validated environment config (`env.ts`), shared `HttpError` (`http-error.ts`), brand profile (`site-profile.ts`), Zod schemas (`schemas/`), and provider SDK adapters (`convex.ts`, `email.ts`)
-- `src/server/` — Server-side domain/auth services, rate limiting, content repositories, and route handler logic (`src/server/auth/**`, `src/server/content/**`)
+- `src/app/` — App Router public pages, `/admin/login`, `/dashboard`, and API route handlers (`src/app/api/**`, `src/app/api/admin/**`)
+- `src/proxy.ts` — Next.js 16 network-boundary proxy (`export function proxy`, redirecting unauthenticated `/dashboard` visits to `/admin/login`)
+- `src/components/` — Reusable UI primitives (`custom-select`, `confirm-dialog`, etc.), public views, and admin dashboard modules (never imports `@/server/*`)
+- `src/lib/` — Validated environment config (`env.ts`), shared `HttpError` (`http-error.ts`), brand profile fallback (`site-profile.ts`), Zod schemas (`schemas/content.ts`, `schemas/admin.ts`), and provider SDK adapters (`convex.ts`, `email.ts`)
+- `src/server/` — Server-side domain/auth services, rate limiting, CV extractor (`src/server/cv/`), content repositories, seed runner, and route handler logic (`src/server/auth/**`, `src/server/content/**`)
 - `public/` — Static assets
 
 > **Starting Convention (Verify Before Scaffolding):** Treat suggested folder paths, entrypoints, and config filenames as starting guidance rather than rigid literals. Before scaffolding Phase 1 or wiring a new integration, verify the current official conventions of **Next.js** (router/layout structure, config files, and SDK setup). If the official ecosystem has moved to a newer standard, adopt the current official convention and update `context/architecture.md` in the same task.

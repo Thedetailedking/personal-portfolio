@@ -4,8 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import type { Skill } from "@/lib/schemas/content";
-import { listPublicSkills } from "@/server/content/content-service";
-import { OWNER_PROFILE } from "@/server/content/seed-data";
+import { getPublicSiteProfile, listPublicSkills } from "@/server/content/content-service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About",
@@ -21,7 +22,7 @@ const CATEGORY_LABELS: Record<Skill["category"], string> = {
 };
 
 export default async function AboutPage() {
-  const skills = await listPublicSkills();
+  const [profile, skills] = await Promise.all([getPublicSiteProfile(), listPublicSkills()]);
   const grouped = Object.entries(CATEGORY_LABELS).map(([key, label]) => ({
     key,
     label,
@@ -39,7 +40,7 @@ export default async function AboutPage() {
             Engineering AI systems that teams actually rely on
           </h1>
           <div className="mt-5 space-y-4 text-base leading-7 text-[var(--text-secondary)]">
-            {OWNER_PROFILE.aboutStory.map((paragraph) => (
+            {profile.aboutStory.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
@@ -58,8 +59,8 @@ export default async function AboutPage() {
           <div className="card-surface overflow-hidden rounded-[var(--radius-card)] p-2">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-subtle)]">
               <Image
-                src={OWNER_PROFILE.portraitPath}
-                alt={`Portrait of ${OWNER_PROFILE.name}`}
+                src={profile.portraitPath}
+                alt={`Portrait of ${profile.name}`}
                 fill
                 sizes="(max-width: 768px) 100vw, 360px"
                 className="object-cover object-top"
@@ -68,7 +69,7 @@ export default async function AboutPage() {
           </div>
 
           <dl className="card-surface divide-y divide-[var(--border-subtle)] rounded-[var(--radius-card)]">
-            {OWNER_PROFILE.highlights.map((item) => (
+            {profile.highlights.map((item) => (
               <div key={item.label} className="p-4">
                 <dt className="font-mono text-xs text-[var(--accent-text)]">{item.label}</dt>
                 <dd className="mt-1 text-sm leading-6 text-[var(--text-primary)]">{item.value}</dd>

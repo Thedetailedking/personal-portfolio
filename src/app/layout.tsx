@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
+import { getPublicSiteProfile } from "@/server/content/content-service";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -58,7 +59,9 @@ const INIT_SCRIPT = `
 })();
 `;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const profile = await getPublicSiteProfile();
+
   return (
     <html
       lang="en"
@@ -70,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="antialiased">
         <ThemeProvider>
-          <SiteShell>{children}</SiteShell>
+          <SiteShell profile={profile}>{children}</SiteShell>
         </ThemeProvider>
       </body>
     </html>

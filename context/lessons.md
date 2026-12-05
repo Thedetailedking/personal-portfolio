@@ -48,3 +48,9 @@
 - **Evidence:** Backend migration independent `/review` caught unfiltered read queries in `convex/content.ts` returning draft/hidden rows without checking `CONVEX_SERVER_SECRET`.
 - **Structural Guard:** Structural test in `src/lib/__tests__/convex.test.ts` scans every exported Convex query/mutation in `convex/auth.ts` and `convex/content.ts` and fails if `assertServerSecret(args.serverSecret)` is missing.
 - **Applies To:** `convex/auth.ts`, `convex/content.ts`, `src/lib/convex.ts`, `src/server/content/content-repository.ts`
+
+### Authenticate Before Parsing JSON or Buffering Multipart Uploads
+- **Rule:** Always invoke `requireAdminSession(...)` (`requireAdminToken`) before calling `request.json()`, `request.formData()`, or `file.arrayBuffer()`, and keep unauthenticated route tests strictly asserting `expect(res.status).toBe(401)` (never `[400, 401]`).
+- **Evidence:** Phase 3 independent `/review` caught `handleAdminUploadCv` and JSON mutation handlers parsing bodies before checking the admin session cookie, turning unauthenticated empty/malformed requests into `400` instead of `401`.
+- **Structural Guard:** `src/app/api/content/__tests__/admin-routes.test.ts` asserts `expect(res.status).toBe(401)` across all unauthenticated `/api/admin/**` route wrappers; `src/server/content/api-handlers.ts` shares `requireAdminToken(...)`.
+- **Applies To:** `src/server/content/api-handlers.ts`, `src/app/api/**`, `src/app/api/content/__tests__/admin-routes.test.ts`

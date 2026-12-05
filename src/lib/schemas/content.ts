@@ -85,21 +85,21 @@ export interface Project extends z.infer<typeof projectInputSchema> {
 export const insightTypeSchema = z.enum(["article", "short_post", "video"]);
 export const insightStatusSchema = z.enum(["draft", "published", "scheduled", "archived"]);
 
-export const insightInputSchema = z
-  .object({
-    slug: slugSchema,
-    type: insightTypeSchema,
-    title: singleLineString(2, 160, "Title"),
-    summary: z.string().trim().min(10, "Summary must be at least 10 characters").max(400),
-    body: z.string().trim().max(25000).optional(),
-    externalUrl: optionalSafeUrlSchema,
-    thumbnailUrl: z.string().trim().max(500).optional(),
-    platform: z.string().trim().max(40).optional(),
-    tags: z.array(singleLineString(1, 40, "Tag")).max(10).default([]),
-    status: insightStatusSchema.default("draft"),
-    publishedAt: z.string().datetime().optional(),
-  })
-  .superRefine((data, ctx) => {
+export const insightBaseObjectSchema = z.object({
+  slug: slugSchema,
+  type: insightTypeSchema,
+  title: singleLineString(2, 160, "Title"),
+  summary: z.string().trim().min(10, "Summary must be at least 10 characters").max(400),
+  body: z.string().trim().max(25000).optional(),
+  externalUrl: optionalSafeUrlSchema,
+  thumbnailUrl: z.string().trim().max(500).optional(),
+  platform: z.string().trim().max(40).optional(),
+  tags: z.array(singleLineString(1, 40, "Tag")).max(10).default([]),
+  status: insightStatusSchema.default("draft"),
+  publishedAt: z.string().datetime().optional(),
+});
+
+export const insightInputSchema = insightBaseObjectSchema.superRefine((data, ctx) => {
     if (data.type === "video" && !data.externalUrl) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

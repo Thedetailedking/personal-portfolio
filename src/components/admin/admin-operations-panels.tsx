@@ -1,0 +1,672 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { CheckCircle2, FileUp, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterPills } from "@/components/ui/filter-pills";
+import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
+import type { Enquiry } from "@/lib/schemas/content";
+import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+
+interface OperationsCallbacks {
+  onRefresh: () => Promise<void>;
+  onAskDelete: (opts: { title: string; description: string; endpoint: string }) => void;
+  onNotify: (message: string) => void;
+  onError: (message: string) => void;
+}
+
+const ENQUIRY_STATUS_OPTIONS = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "completed", label: "Completed" },
+];
+
+export function EnquiriesAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Enquiry[];
+  callbacks: OperationsCallbacks;
+}) {
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const filtered = items
+    .filter((item) => (typeFilter === "all" ? true : item.type === typeFilter))
+    .filter((item) => (statusFilter === "all" ? true : item.status === statusFilter));
+
+  async function updateStatus(id: string, status: Enquiry["status"]) {
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/admin/enquiries/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(formatAdminError(body, "Could not update enquiry status"));
+      }
+      callbacks.onNotify(`Enquiry marked as ${status}.`);
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to update enquiry");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Enquiries Inbox</h2>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Track mentorship, organizational engagement, and general contact enquiries.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <FilterPills
+          ariaLabel="Filter enquiries by type"
+          selected={typeFilter}
+          onSelect={setTypeFilter}
+          options={[
+            { value: "all", label: "All Types", count: items.length },
+            {
+              value: "mentorship",
+              label: "Mentorship",
+              count: items.filter((i) => i.type === "mentorship").length,
+            },
+            {
+              value: "organization",
+              label: "Organization",
+              count: items.filter((i) => i.type === "organization").length,
+            },
+            {
+              value: "general",
+              label: "General",
+              count: items.filter((i) => i.type === "general").length,
+            },
+          ]}
+        />
+
+        <FilterPills
+          ariaLabel="Filter enquiries by status"
+          selected={statusFilter}
+          onSelect={setStatusFilter}
+          options={[
+            { value: "all", label: "All Statuses", count: items.length },
+            {
+              value: "new",
+              label: "New",
+              count: items.filter((i) => i.status === "new").length,
+            },
+            {
+              value: "contacted",
+              label: "Contacted",
+              count: items.filter((i) => i.status === "contacted").length,
+            },
+            {
+              value: "completed",
+              label: "Completed",
+              count: items.filter((i) => i.status === "completed").length,
+            },
+          ]}
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="No enquiries in this view"
+          description="Incoming mentorship, organization, and contact submissions appear here and trigger Resend alerts."
+          action={
+            typeFilter !== "all" || statusFilter !== "all" ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setTypeFilter("all");
+                  setStatusFilter("all");
+                }}
+              >
+                Show all enquiries
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map((item) => (
+            <div
+              key={item.id}
+              className="card-surface space-y-3 rounded-[var(--radius-card)] p-4 sm:p-5"
+            >
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                      {item.type}
+                    </span>
+                    <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-base font-semibold text-[var(--text-primary)]">
+                    {item.fullName}{" "}
+                    <span className="font-normal text-[var(--text-secondary)]">({item.email})</span>
+                  </p>
+                  {item.organizationName ? (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Organization: {item.organizationName}
+                    </p>
+                  ) : null}
+                  {item.roleOrGoal ? (
+                    <p className="text-xs text-[var(--text-muted)]">Goal: {item.roleOrGoal}</p>
+                  ) : null}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className="w-40">
+                    <CustomSelect
+                      value={item.status}
+                      disabled={busyId === item.id}
+                      options={ENQUIRY_STATUS_OPTIONS}
+                      onChange={(next) => void updateStatus(item.id, next as Enquiry["status"])}
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      callbacks.onAskDelete({
+                        title: `Delete enquiry from ${item.fullName}?`,
+                        description: "This removes the enquiry permanently.",
+                        endpoint: `/api/admin/enquiries/${item.id}`,
+                      })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                    <span>Delete</span>
+                  </Button>
+                </div>
+              </div>
+
+              <p className="rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-3.5 text-sm leading-6 text-[var(--text-primary)] break-words">
+                {item.message}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Private CV Upload & Review Panel ---
+
+export function CvImportAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: CvUploadRecord[];
+  callbacks: OperationsCallbacks;
+}) {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [draftEdits, setDraftEdits] = useState<Record<string, CvExtractionDraft>>({});
+  const [aboutHighlight, setAboutHighlight] = useState<Record<string, string>>({});
+
+  function getDraftFor(item: CvUploadRecord): CvExtractionDraft {
+    return (
+      draftEdits[item.id] ??
+      item.extractedData ?? {
+        skills: [],
+        experienceHighlights: [],
+        educationHighlights: [],
+        projectDrafts: [],
+        rawTextPreview: "",
+        warnings: [],
+      }
+    );
+  }
+
+  async function handleUpload(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedFile) {
+      callbacks.onError("Choose a .pdf, .txt, or .md CV file first.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.set("file", selectedFile);
+      const res = await fetch("/api/admin/cv-uploads", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(formatAdminError(body, "CV upload failed"));
+      }
+      setSelectedFile(null);
+      callbacks.onNotify("CV stored privately and extracted for review.");
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to upload CV");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleApprove(item: CvUploadRecord) {
+    setReviewingId(item.id);
+    const draft = getDraftFor(item);
+    try {
+      const res = await fetch(`/api/admin/cv-uploads/${item.id}/approve`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          skills: draft.skills,
+          projectDrafts: draft.projectDrafts,
+          aboutHighlight: aboutHighlight[item.id]?.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(formatAdminError(body, "Could not approve CV data"));
+      }
+      const result = (await res.json()) as { addedSkills: number; addedProjects: number };
+      callbacks.onNotify(
+        `CV approved: added ${result.addedSkills} skill(s) and ${result.addedProjects} draft project(s).`,
+      );
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Approval failed");
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Private CV Import</h2>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Upload a CV for automated extraction, edit the extracted items, and approve what enters
+          your public portfolio.
+        </p>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-sm text-[var(--accent-text)]">
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <p>
+          Privacy invariant: CV files are stored privately in Convex File Storage. No public CV
+          download link is ever generated or served.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleUpload}
+        className="card-surface flex flex-col gap-4 rounded-[var(--radius-card)] p-5 sm:flex-row sm:items-end"
+      >
+        <div className="flex-1">
+          <label
+            htmlFor="cv-file-input"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
+            CV File (.pdf, .txt, or .md — max 5 MB)
+          </label>
+          <input
+            id="cv-file-input"
+            type="file"
+            accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+            onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+            className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] file:mr-3 file:rounded-[var(--radius-chip)] file:border-0 file:bg-[var(--accent-soft)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--accent-text)]"
+          />
+        </div>
+        <Button type="submit" disabled={uploading || !selectedFile}>
+          <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>{uploading ? "Uploading..." : "Upload & Extract"}</span>
+        </Button>
+      </form>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No CV uploads yet"
+          description="Upload a CV above to extract candidate skills, experience, and project drafts."
+        />
+      ) : (
+        <div className="space-y-4">
+          {items.map((item) => {
+            const draft = getDraftFor(item);
+            return (
+              <div
+                key={item.id}
+                className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <FileUp className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+                      <p className="font-semibold text-[var(--text-primary)]">{item.fileName}</p>
+                      <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                        {item.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
+                      {item.mimeType} · uploaded {new Date(item.uploadedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      callbacks.onAskDelete({
+                        title: `Delete private CV "${item.fileName}"?`,
+                        description:
+                          "This removes both the extraction record and the private file from Convex File Storage.",
+                        endpoint: `/api/admin/cv-uploads/${item.id}`,
+                      })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                    <span>Reject & Delete</span>
+                  </Button>
+                </div>
+
+                {draft.warnings.length > 0 ? (
+                  <div className="rounded-[var(--radius-control)] border border-[var(--status-warning)]/40 bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-primary)]">
+                    {draft.warnings.join(" ")}
+                  </div>
+                ) : null}
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="mb-1.5 font-mono text-xs text-[var(--text-muted)]">
+                      EXTRACTED SKILLS ({draft.skills.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {draft.skills.map((skill, idx) =>
+                        item.status === "pending" ? (
+                          <button
+                            key={`${skill.name}-${idx}`}
+                            type="button"
+                            onClick={() =>
+                              setDraftEdits((prev) => ({
+                                ...prev,
+                                [item.id]: {
+                                  ...draft,
+                                  skills: draft.skills.filter((_, i) => i !== idx),
+                                },
+                              }))
+                            }
+                            title="Click to exclude skill before approval"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 text-xs text-[var(--text-primary)]"
+                          >
+                            <span>{skill.name}</span>
+                            <span className="text-[var(--text-muted)]">×</span>
+                          </button>
+                        ) : (
+                          <span
+                            key={`${skill.name}-${idx}`}
+                            className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 text-xs text-[var(--text-primary)]"
+                          >
+                            {skill.name}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1.5 font-mono text-xs text-[var(--text-muted)]">
+                      EXPERIENCE & EDUCATION
+                    </p>
+                    <ul className="space-y-1 text-xs leading-5 text-[var(--text-secondary)]">
+                      {draft.experienceHighlights.slice(0, 4).map((line, i) => (
+                        <li key={i}>• {line}</li>
+                      ))}
+                      {draft.educationHighlights.slice(0, 2).map((line, i) => (
+                        <li key={`edu-${i}`} className="text-[var(--text-muted)]">
+                          • {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {item.status === "pending" ? (
+                  <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                        Optional About Story Highlight to Append on Approval
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={aboutHighlight[item.id] ?? ""}
+                        onChange={(e) =>
+                          setAboutHighlight((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        placeholder="Optional summary paragraph distilled from your CV..."
+                        className={TEXTAREA_CLASSES}
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <Button
+                        disabled={reviewingId === item.id}
+                        onClick={() => void handleApprove(item)}
+                      >
+                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>
+                          {reviewingId === item.id ? "Applying..." : "Approve & Apply to Portfolio"}
+                        </span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Profile & Social Links Panel ---
+
+export function ProfileAdminPanel({
+  profile,
+  callbacks,
+}: {
+  profile: SiteProfile;
+  callbacks: OperationsCallbacks;
+}) {
+  const [name, setName] = useState(profile.name);
+  const [role, setRole] = useState(profile.role);
+  const [tagline, setTagline] = useState(profile.tagline);
+  const [availabilityLabel, setAvailabilityLabel] = useState(profile.availabilityLabel);
+  const [location, setLocation] = useState(profile.location);
+  const [mentorshipFeeNgn, setMentorshipFeeNgn] = useState(profile.mentorshipFeeNgn);
+  const [aboutStoryText, setAboutStoryText] = useState(profile.aboutStory.join("\n\n"));
+  const [socialLinks, setSocialLinks] = useState(profile.socialLinks);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        role: role.trim(),
+        tagline: tagline.trim(),
+        availabilityLabel: availabilityLabel.trim(),
+        location: location.trim(),
+        mentorshipFeeNgn: mentorshipFeeNgn.trim(),
+        aboutStory: aboutStoryText
+          .split(/\n{2,}/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        highlights: profile.highlights,
+        socialLinks: socialLinks
+          .map((item) => ({ label: item.label.trim(), href: item.href.trim() }))
+          .filter((item) => item.label && item.href),
+      };
+      const res = await fetch("/api/admin/site-profile", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(formatAdminError(body, "Could not update profile"));
+      }
+      callbacks.onNotify("Profile and social links saved.");
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to update profile");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Profile & Social Links</h2>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Update public positioning, availability status, mentorship fee display, and social URLs.
+        </p>
+      </div>
+
+      <div className="card-surface space-y-4 rounded-[var(--radius-card)] p-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Display Name
+            </label>
+            <input required value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASSES} />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Role Title
+            </label>
+            <input required value={role} onChange={(e) => setRole(e.target.value)} className={INPUT_CLASSES} />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Availability Badge
+            </label>
+            <input
+              required
+              value={availabilityLabel}
+              onChange={(e) => setAvailabilityLabel(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Location
+            </label>
+            <input
+              required
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Hero Tagline
+            </label>
+            <input
+              required
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Mentorship Fee
+            </label>
+            <input
+              required
+              value={mentorshipFeeNgn}
+              onChange={(e) => setMentorshipFeeNgn(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            About Story (separate paragraphs with a blank line)
+          </label>
+          <textarea
+            required
+            rows={5}
+            value={aboutStoryText}
+            onChange={(e) => setAboutStoryText(e.target.value)}
+            className={TEXTAREA_CLASSES}
+          />
+        </div>
+
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-xs text-[var(--text-muted)]">SOCIAL LINKS</p>
+            <Button
+              variant="secondary"
+              onClick={() => setSocialLinks((prev) => [...prev, { label: "", href: "" }])}
+            >
+              Add Link
+            </Button>
+          </div>
+          <div className="grid gap-3">
+            {socialLinks.map((social, idx) => (
+              <div key={idx} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
+                <input
+                  value={social.label}
+                  onChange={(e) =>
+                    setSocialLinks((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row)),
+                    )
+                  }
+                  placeholder="LinkedIn"
+                  className={INPUT_CLASSES}
+                />
+                <input
+                  value={social.href}
+                  onChange={(e) =>
+                    setSocialLinks((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, href: e.target.value } : row)),
+                    )
+                  }
+                  placeholder="https://linkedin.com/in/..."
+                  className={INPUT_CLASSES}
+                />
+                <Button
+                  variant="ghost"
+                  onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving..." : "Save Profile"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}

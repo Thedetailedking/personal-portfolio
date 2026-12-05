@@ -87,3 +87,34 @@ export const deleteSessionByTokenHash = mutationGeneric({
     return { ok: true };
   },
 });
+
+export const upsertAdminUser = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    email: v.string(),
+    passwordHash: v.string(),
+    createdAt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const normalizedEmail = args.email.toLowerCase();
+    const existing = await ctx.db
+      .query("adminUsers")
+      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
+      .unique();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        passwordHash: args.passwordHash,
+      });
+      return { id: String(existing._id), email: normalizedEmail, created: false };
+    }
+
+    const id = await ctx.db.insert("adminUsers", {
+      email: normalizedEmail,
+      passwordHash: args.passwordHash,
+      createdAt: args.createdAt,
+    });
+    return { id: String(id), email: normalizedEmail, created: true };
+  },
+});

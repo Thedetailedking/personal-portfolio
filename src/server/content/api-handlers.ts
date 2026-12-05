@@ -1,19 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError, toErrorResponse } from "@/lib/http-error";
+import { requireAdminSession } from "@/server/auth/auth-service";
 import { ADMIN_SESSION_COOKIE, extractClientIp } from "@/server/auth/cookies";
 import {
+  approveCvUploadAsAdmin,
   createInsightAsAdmin,
   createProjectAsAdmin,
   createResourceAsAdmin,
   createSkillAsAdmin,
   createTestimonialAsAdmin,
+  deleteEnquiryAsAdmin,
+  deleteInsightAsAdmin,
+  deleteProjectAsAdmin,
+  deleteResourceAsAdmin,
+  deleteSkillAsAdmin,
+  deleteTestimonialAsAdmin,
+  getSiteProfileAsAdmin,
+  listCvUploadsAsAdmin,
   listEnquiriesAsAdmin,
+  listInsightsAsAdmin,
+  listProjectsAsAdmin,
   listPublicInsights,
   listPublicProjects,
   listPublicResources,
   listPublicSkills,
   listPublicTestimonials,
+  listResourcesAsAdmin,
+  listSkillsAsAdmin,
+  listTestimonialsAsAdmin,
+  rejectCvUploadAsAdmin,
   submitPublicEnquiry,
+  updateEnquiryStatusAsAdmin,
+  updateInsightAsAdmin,
+  updateProjectAsAdmin,
+  updateResourceAsAdmin,
+  updateSiteProfileAsAdmin,
+  updateSkillAsAdmin,
+  updateTestimonialAsAdmin,
+  uploadCvAsAdmin,
   type ContentServiceDeps,
 } from "./content-service";
 
@@ -27,6 +51,16 @@ async function parseJsonBody(request: NextRequest): Promise<unknown> {
 
 function getAdminCookie(request: NextRequest): string | undefined {
   return request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+}
+
+async function requireAdminToken(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<string | undefined> {
+  const token = getAdminCookie(request);
+  // Enforce authentication before parsing JSON or buffering multipart uploads.
+  await requireAdminSession(token, deps);
+  return token;
 }
 
 export async function handleListProjects(
@@ -48,8 +82,9 @@ export async function handleCreateProject(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
-    const item = await createProjectAsAdmin(getAdminCookie(request), body, deps);
+    const item = await createProjectAsAdmin(token, body, deps);
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -76,8 +111,9 @@ export async function handleCreateInsight(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
-    const item = await createInsightAsAdmin(getAdminCookie(request), body, deps);
+    const item = await createInsightAsAdmin(token, body, deps);
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -106,8 +142,9 @@ export async function handleCreateResource(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
-    const item = await createResourceAsAdmin(getAdminCookie(request), body, deps);
+    const item = await createResourceAsAdmin(token, body, deps);
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -128,8 +165,9 @@ export async function handleCreateSkill(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
-    const item = await createSkillAsAdmin(getAdminCookie(request), body, deps);
+    const item = await createSkillAsAdmin(token, body, deps);
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -150,8 +188,9 @@ export async function handleCreateTestimonial(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const token = await requireAdminToken(request, deps);
     const body = await parseJsonBody(request);
-    const item = await createTestimonialAsAdmin(getAdminCookie(request), body, deps);
+    const item = await createTestimonialAsAdmin(token, body, deps);
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);
@@ -185,6 +224,312 @@ export async function handleSubmitEnquiry(
       },
       { status: 201 },
     );
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+// --- Admin-only Collection & Mutation Handlers ---
+
+export async function handleAdminListOverview(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = getAdminCookie(request);
+    const [projects, insights, resources, skills, testimonials, enquiries, cvUploads, profile] =
+      await Promise.all([
+        listProjectsAsAdmin(token, deps),
+        listInsightsAsAdmin(token, deps),
+        listResourcesAsAdmin(token, deps),
+        listSkillsAsAdmin(token, deps),
+        listTestimonialsAsAdmin(token, deps),
+        listEnquiriesAsAdmin(token, deps),
+        listCvUploadsAsAdmin(token, deps),
+        getSiteProfileAsAdmin(token, deps),
+      ]);
+    return NextResponse.json(
+      {
+        projects,
+        insights,
+        resources,
+        skills,
+        testimonials,
+        enquiries,
+        cvUploads,
+        profile,
+      },
+      { status: 200 },
+    );
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateProject(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateProjectAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteProject(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteProjectAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateInsight(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateInsightAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteInsight(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteInsightAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateResource(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateResourceAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteResource(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteResourceAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateSkill(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateSkillAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteSkill(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteSkillAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateTestimonial(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateTestimonialAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteTestimonial(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteTestimonialAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateEnquiry(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const item = await updateEnquiryStatusAsAdmin(token, id, body, deps);
+    return NextResponse.json({ item }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteEnquiry(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await deleteEnquiryAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminGetSiteProfile(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const profile = await getSiteProfileAsAdmin(getAdminCookie(request), deps);
+    return NextResponse.json({ profile }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUpdateSiteProfile(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const profile = await updateSiteProfileAsAdmin(token, body, deps);
+    return NextResponse.json({ profile }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminListCvUploads(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const items = await listCvUploadsAsAdmin(getAdminCookie(request), deps);
+    return NextResponse.json({ items }, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminUploadCv(
+  request: NextRequest,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      throw new HttpError(400, "INVALID_FORM_DATA", "Expected multipart/form-data upload");
+    }
+
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      throw new HttpError(400, "MISSING_CV_FILE", "Attach a CV file under the 'file' field");
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const item = await uploadCvAsAdmin(
+      token,
+      {
+        fileName: file.name,
+        mimeType: file.type,
+        bytes,
+      },
+      deps,
+    );
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminApproveCv(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    const token = await requireAdminToken(request, deps);
+    const body = await parseJsonBody(request);
+    const result = await approveCvUploadAsAdmin(token, id, body, deps);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}
+
+export async function handleAdminDeleteCv(
+  request: NextRequest,
+  id: string,
+  deps?: ContentServiceDeps,
+): Promise<Response> {
+  try {
+    await rejectCvUploadAsAdmin(getAdminCookie(request), id, deps);
+    return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
   }

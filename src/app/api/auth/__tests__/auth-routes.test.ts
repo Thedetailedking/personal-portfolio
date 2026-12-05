@@ -116,7 +116,9 @@ describe("auth HTTP handlers & Next.js 16 proxy", () => {
     const unauthReq = new NextRequest("http://localhost:3000/dashboard");
     const redirectRes = proxy(unauthReq);
     expect(redirectRes.status).toBe(307);
-    expect(redirectRes.headers.get("location")).toBe("http://localhost:3000/?auth=required");
+    expect(redirectRes.headers.get("location")).toBe(
+      "http://localhost:3000/admin/login?next=%2Fdashboard",
+    );
 
     const authReq = new NextRequest("http://localhost:3000/dashboard", {
       headers: { cookie: `${ADMIN_SESSION_COOKIE}=session-token-abc` },

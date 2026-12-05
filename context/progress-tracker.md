@@ -10,6 +10,19 @@
 
 ## Current Status
 
+- **Phase 3 — Admin Dashboard, Private CV Import & Resend Notifications (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`convex/{schema,auth,content}.ts`, `src/lib/{env,email,schemas/admin}.ts`, `src/server/{cv/cv-extractor,content/*}.ts`, `src/proxy.ts`, `src/app/{admin/login,dashboard,api/admin/**}`, `src/components/{ui/custom-select,ui/confirm-dialog,admin/*}`, `scripts/seed-convex.mjs`):**
+    - Extended Convex schema (`siteProfile` singleton + `cvUploads` extraction/review fields + `by_external_id` indexes) and added `assertServerSecret`-guarded update/delete/profile/private-CV functions plus `auth:upsertAdminUser`.
+    - Installed `resend@6.42.0` behind `src/lib/email.ts` (`stripHeaderBreaks`, `escapeHtml`, non-blocking `sendEnquiryNotification`) wired into `submitPublicEnquiry()`, gracefully degrading when Resend keys are absent.
+    - Built server-side CV upload validation (`.pdf`/`%PDF-`, `.txt`, `.md`, `<= 5 MB`) and deterministic extractor (`src/server/cv/cv-extractor.ts`), private Convex File Storage persistence (zero public URLs or leaked `storageId`), and review/approve/reject workflows.
+    - Built `/api/admin/**` routes enforcing `requireAdminToken` before JSON/multipart body parsing, updated `src/proxy.ts` to route unauthenticated `/dashboard` requests to `/admin/login`, and added idempotent seed helpers (`src/server/content/seed-runner.ts`, `scripts/seed-convex.mjs`).
+    - Built custom non-native `CustomSelect` and `ConfirmDialog` controls, `/admin/login` form (with `429 Retry-After` lockout feedback), full `/dashboard` management workspace (Projects, Insights, Resources, Skills inline edit/reorder, Testimonials, Enquiries type+status filters, CV Import, Profile & Socials), and wired public pages (`SiteShell`, `/`, `/about`, `/mentorship`) to `getPublicSiteProfile()`.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 11 test files, 52/52 passed (`86.13%` stmts, `86.06%` funcs, `88.02%` lines); `pnpm build`: Next.js 16.5.0 compiled all 33 routes cleanly (18 static pages).
+    - Live `next start` smoke check: `/admin/login` → `200`, `/dashboard` → `307 /admin/login?next=%2Fdashboard`, `/api/admin/overview` → `401`, `/work/does-not-exist` → `404`.
+    - `graphify update .`: `1,287` nodes, `2,649` edges, `95` communities; independent `/review` passed (`PASS`).
+    - Run record: `.graph/runs/phase-3-admin-dashboard-and-workflows.md`.
+
 - **UI Refinement Pass 1 — Fluidity, Light Mode Contrast, Intro Reveal & Header (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`src/app/globals.css`, `src/app/layout.tsx`, `src/components/layout/{intro-reveal,theme-provider,theme-toggle,site-shell}.tsx`, `src/app/{page,about,mentorship}/page.tsx`, `src/components/portfolio/{work-gallery,insights-feed,resources-library,contact-tabs}.tsx`, `context/ui-{tokens,rules}.md`):**
     - Added pre-hydration `data-intro-pending` guard + ~1.35s choreographed intro reveal (staggered title + animated green hairline progress bar + smooth upward dissolve) eliminating the 1-frame flash.

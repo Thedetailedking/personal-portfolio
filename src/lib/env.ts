@@ -19,6 +19,12 @@ const envSchema = z.object({
   // Server-only secrets: never expose with a NEXT_PUBLIC_ prefix.
   CONVEX_SERVER_SECRET: optionalNonEmptyString,
   CONVEX_DEPLOY_KEY: optionalNonEmptyString,
+  RESEND_API_KEY: optionalNonEmptyString,
+  RESEND_FROM_EMAIL: optionalNonEmptyString,
+  ADMIN_NOTIFICATION_EMAIL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().email("ADMIN_NOTIFICATION_EMAIL must be a valid email").optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -26,6 +32,12 @@ export type AppEnv = z.infer<typeof envSchema>;
 export interface ConvexEnv {
   url: string;
   serverSecret?: string;
+}
+
+export interface ResendEnv {
+  apiKey: string;
+  fromEmail: string;
+  adminEmail: string;
 }
 
 export function parseEnv(rawEnv: Record<string, string | undefined> = process.env): AppEnv {
@@ -71,4 +83,18 @@ export function requireConvexServerSecret(
     );
   }
   return serverSecret;
+}
+
+export function getResendEnv(
+  rawEnv: Record<string, string | undefined> = process.env,
+): ResendEnv | null {
+  const env = parseEnv(rawEnv);
+  if (!env.RESEND_API_KEY || !env.ADMIN_NOTIFICATION_EMAIL) {
+    return null;
+  }
+  return {
+    apiKey: env.RESEND_API_KEY,
+    fromEmail: env.RESEND_FROM_EMAIL ?? "Augustine Portfolio <onboarding@resend.dev>",
+    adminEmail: env.ADMIN_NOTIFICATION_EMAIL,
+  };
 }

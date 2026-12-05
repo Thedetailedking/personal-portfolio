@@ -3,7 +3,9 @@ import { Building2, Check, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EnquiryForm } from "@/components/ui/enquiry-form";
 import { SectionHeader } from "@/components/ui/section-header";
-import { OWNER_PROFILE } from "@/server/content/seed-data";
+import { getPublicSiteProfile } from "@/server/content/content-service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Mentorship",
@@ -25,7 +27,9 @@ const ONBOARDING_STEPS = [
   { step: "04", title: "Onboarding", text: "You join the private communication group and begin weekly sessions." },
 ];
 
-export default function MentorshipPage() {
+export default async function MentorshipPage() {
+  const profile = await getPublicSiteProfile();
+
   return (
     <div className="space-y-14">
       <header className="max-w-2xl">
@@ -49,7 +53,7 @@ export default function MentorshipPage() {
               <span>Personal Mentorship (1-on-1)</span>
             </span>
             <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 font-mono text-sm font-semibold text-[var(--accent-text)] tabular-nums">
-              {OWNER_PROFILE.mentorshipFeeNgn} / person
+              {profile.mentorshipFeeNgn} / person
             </span>
           </div>
 

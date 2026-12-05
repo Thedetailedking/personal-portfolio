@@ -1,0 +1,1483 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { EmptyState } from "@/components/ui/empty-state";
+import type {
+  Insight,
+  Project,
+  Resource,
+  Skill,
+  Testimonial,
+} from "@/lib/schemas/content";
+import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+
+interface PanelCallbacks {
+  onRefresh: () => Promise<void>;
+  onAskDelete: (opts: { title: string; description: string; endpoint: string }) => void;
+  onNotify: (message: string) => void;
+  onError: (message: string) => void;
+}
+
+async function submitJson(
+  url: string,
+  method: "POST" | "PATCH",
+  payload: unknown,
+  fallbackError: string,
+): Promise<void> {
+  const res = await fetch(url, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(formatAdminError(body, fallbackError));
+  }
+}
+
+function CustomToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3.5 py-2 text-sm font-medium transition-colors duration-150 ${
+        checked
+          ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+          : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+      }`}
+    >
+      <span
+        className={`inline-flex h-5 w-5 items-center justify-center rounded border ${
+          checked
+            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+            : "border-[var(--border-strong)] bg-[var(--bg-subtle)]"
+        }`}
+        aria-hidden="true"
+      >
+        {checked ? <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> : null}
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
+// --- 1. Projects Panel ---
+
+const PROJECT_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+  { value: "archived", label: "Archived" },
+];
+
+export function ProjectsAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Project[];
+  callbacks: PanelCallbacks;
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [slug, setSlug] = useState("");
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [category, setCategory] = useState("AI Engineering");
+  const [technologies, setTechnologies] = useState("TypeScript, Next.js, Convex");
+  const [problem, setProblem] = useState("");
+  const [approach, setApproach] = useState("");
+  const [implementation, setImplementation] = useState("");
+  const [results, setResults] = useState("");
+  const [liveUrl, setLiveUrl] = useState("");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [featured, setFeatured] = useState(false);
+  const [status, setStatus] = useState<Project["status"]>("draft");
+
+  function openCreate() {
+    setEditingId(null);
+    setCreating(true);
+    setSlug("");
+    setTitle("");
+    setSummary("");
+    setCategory("AI Engineering");
+    setTechnologies("TypeScript, Next.js");
+    setProblem("");
+    setApproach("");
+    setImplementation("");
+    setResults("");
+    setLiveUrl("");
+    setSeoTitle("");
+    setSeoDescription("");
+    setFeatured(false);
+    setStatus("draft");
+  }
+
+  function openEdit(item: Project) {
+    setCreating(false);
+    setEditingId(item.id);
+    setSlug(item.slug);
+    setTitle(item.title);
+    setSummary(item.summary);
+    setCategory(item.category);
+    setTechnologies(item.technologies.join(", "));
+    setProblem(item.problem);
+    setApproach(item.approach);
+    setImplementation(item.implementation);
+    setResults(item.results);
+    setLiveUrl(item.liveUrl ?? "");
+    setSeoTitle(item.seoTitle ?? "");
+    setSeoDescription(item.seoDescription ?? "");
+    setFeatured(item.featured);
+    setStatus(item.status);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        slug: slug.trim(),
+        title: title.trim(),
+        summary: summary.trim(),
+        category: category.trim(),
+        technologies: technologies
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        problem: problem.trim(),
+        approach: approach.trim(),
+        implementation: implementation.trim(),
+        results: results.trim(),
+        liveUrl: liveUrl.trim() || undefined,
+        seoTitle: seoTitle.trim() || undefined,
+        seoDescription: seoDescription.trim() || undefined,
+        featured,
+        status,
+      };
+      if (editingId) {
+        await submitJson(
+          `/api/admin/projects/${editingId}`,
+          "PATCH",
+          payload,
+          "Could not update project",
+        );
+        callbacks.onNotify("Project updated.");
+      } else {
+        await submitJson("/api/projects", "POST", payload, "Could not create project");
+        callbacks.onNotify("Project created.");
+      }
+      setCreating(false);
+      setEditingId(null);
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to save project");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">Projects & Case Studies</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Draft, publish, feature, and configure SEO for portfolio case studies.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>New Project</span>
+        </Button>
+      </div>
+
+      {creating || editingId ? (
+        <form
+          onSubmit={handleSubmit}
+          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
+              {editingId ? "Edit Project" : "Create Project"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setCreating(false);
+                setEditingId(null);
+              }}
+              aria-label="Close form"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Title
+              </label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className={INPUT_CLASSES}
+                placeholder="AI Operations Triage Engine"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Slug
+              </label>
+              <input
+                required
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className={INPUT_CLASSES}
+                placeholder="ai-operations-triage-engine"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Category
+              </label>
+              <input
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <CustomSelect
+              label="Publication Status"
+              value={status}
+              options={PROJECT_STATUS_OPTIONS}
+              onChange={(val) => setStatus(val as Project["status"])}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Short Summary
+            </label>
+            <textarea
+              required
+              rows={2}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              className={TEXTAREA_CLASSES}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Technologies (comma-separated)
+              </label>
+              <input
+                required
+                value={technologies}
+                onChange={(e) => setTechnologies(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Live URL (optional)
+              </label>
+              <input
+                value={liveUrl}
+                onChange={(e) => setLiveUrl(e.target.value)}
+                className={INPUT_CLASSES}
+                placeholder="https://..."
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Problem
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={problem}
+                onChange={(e) => setProblem(e.target.value)}
+                className={TEXTAREA_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Approach
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={approach}
+                onChange={(e) => setApproach(e.target.value)}
+                className={TEXTAREA_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Implementation
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={implementation}
+                onChange={(e) => setImplementation(e.target.value)}
+                className={TEXTAREA_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Results & Outcomes
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={results}
+                onChange={(e) => setResults(e.target.value)}
+                className={TEXTAREA_CLASSES}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                SEO Title (optional)
+              </label>
+              <input
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                SEO Description (optional)
+              </label>
+              <input
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <CustomToggle label="Featured on Homepage" checked={featured} onChange={setFeatured} />
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCreating(false);
+                  setEditingId(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving..." : editingId ? "Save Changes" : "Create Project"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      ) : null}
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No projects yet"
+          description="Create your first project case study to showcase on your portfolio."
+          action={<Button onClick={openCreate}>New Project</Button>}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                    {item.status}
+                  </span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">{item.category}</span>
+                  {item.featured ? (
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
+                      Featured
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                  {item.title}
+                </p>
+                <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="secondary" onClick={() => openEdit(item)}>
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    callbacks.onAskDelete({
+                      title: `Delete "${item.title}"?`,
+                      description: "This permanently removes the project case study.",
+                      endpoint: `/api/admin/projects/${item.id}`,
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                  <span>Delete</span>
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- 2. Insights Panel ---
+
+const INSIGHT_TYPE_OPTIONS = [
+  { value: "article", label: "Article" },
+  { value: "short_post", label: "Short post" },
+  { value: "video", label: "External video" },
+];
+
+const INSIGHT_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "archived", label: "Archived" },
+];
+
+export function InsightsAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Insight[];
+  callbacks: PanelCallbacks;
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [slug, setSlug] = useState("");
+  const [type, setType] = useState<Insight["type"]>("article");
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [body, setBody] = useState("");
+  const [externalUrl, setExternalUrl] = useState("");
+  const [platform, setPlatform] = useState("YouTube");
+  const [tags, setTags] = useState("AI Engineering");
+  const [status, setStatus] = useState<Insight["status"]>("draft");
+  const [publishedAt, setPublishedAt] = useState("");
+
+  function openCreate() {
+    setEditingId(null);
+    setCreating(true);
+    setSlug("");
+    setType("article");
+    setTitle("");
+    setSummary("");
+    setBody("");
+    setExternalUrl("");
+    setPlatform("YouTube");
+    setTags("AI Engineering");
+    setStatus("draft");
+    setPublishedAt("");
+  }
+
+  function openEdit(item: Insight) {
+    setCreating(false);
+    setEditingId(item.id);
+    setSlug(item.slug);
+    setType(item.type);
+    setTitle(item.title);
+    setSummary(item.summary);
+    setBody(item.body ?? "");
+    setExternalUrl(item.externalUrl ?? "");
+    setPlatform(item.platform ?? "YouTube");
+    setTags(item.tags.join(", "));
+    setStatus(item.status);
+    setPublishedAt(item.publishedAt ? item.publishedAt.slice(0, 16) : "");
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const isoDate = publishedAt.trim() ? new Date(publishedAt).toISOString() : undefined;
+      const payload = {
+        slug: slug.trim(),
+        type,
+        title: title.trim(),
+        summary: summary.trim(),
+        body: type === "video" ? undefined : body.trim(),
+        externalUrl: type === "video" ? externalUrl.trim() : externalUrl.trim() || undefined,
+        platform: type === "video" ? platform.trim() || "YouTube" : undefined,
+        tags: tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        status,
+        publishedAt: isoDate,
+      };
+      if (editingId) {
+        await submitJson(
+          `/api/admin/insights/${editingId}`,
+          "PATCH",
+          payload,
+          "Could not update insight",
+        );
+        callbacks.onNotify("Insight updated.");
+      } else {
+        await submitJson("/api/insights", "POST", payload, "Could not create insight");
+        callbacks.onNotify("Insight created.");
+      }
+      setCreating(false);
+      setEditingId(null);
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to save insight");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">Insights & Videos</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Publish articles, short posts, external video links, and scheduled posts.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>New Insight</span>
+        </Button>
+      </div>
+
+      {creating || editingId ? (
+        <form
+          onSubmit={handleSubmit}
+          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
+              {editingId ? "Edit Insight" : "Create Insight"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setCreating(false);
+                setEditingId(null);
+              }}
+              aria-label="Close form"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CustomSelect
+              label="Format"
+              value={type}
+              options={INSIGHT_TYPE_OPTIONS}
+              onChange={(val) => setType(val as Insight["type"])}
+            />
+            <CustomSelect
+              label="Status"
+              value={status}
+              options={INSIGHT_STATUS_OPTIONS}
+              onChange={(val) => setStatus(val as Insight["status"])}
+            />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Title
+              </label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Slug
+              </label>
+              <input
+                required
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Summary
+            </label>
+            <textarea
+              required
+              rows={2}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              className={TEXTAREA_CLASSES}
+            />
+          </div>
+
+          {type === "video" ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                  External Video URL
+                </label>
+                <input
+                  required
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  className={INPUT_CLASSES}
+                  placeholder="https://youtube.com/watch?v=..."
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                  Platform
+                </label>
+                <input
+                  value={platform}
+                  onChange={(e) => setPlatform(e.target.value)}
+                  className={INPUT_CLASSES}
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Body Content
+              </label>
+              <textarea
+                required
+                rows={5}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                className={TEXTAREA_CLASSES}
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Tags (comma-separated)
+              </label>
+              <input value={tags} onChange={(e) => setTags(e.target.value)} className={INPUT_CLASSES} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Publish / Schedule Date (optional)
+              </label>
+              <input
+                type="datetime-local"
+                value={publishedAt}
+                onChange={(e) => setPublishedAt(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCreating(false);
+                setEditingId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving..." : editingId ? "Save Changes" : "Create Insight"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="No insights yet"
+          description="Publish your first article, short post, or video entry."
+          action={<Button onClick={openCreate}>New Insight</Button>}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                    {item.status}
+                  </span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
+                </div>
+                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                  {item.title}
+                </p>
+                <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="secondary" onClick={() => openEdit(item)}>
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    callbacks.onAskDelete({
+                      title: `Delete "${item.title}"?`,
+                      description: "This permanently removes the insight entry.",
+                      endpoint: `/api/admin/insights/${item.id}`,
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                  <span>Delete</span>
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- 3. Resources Panel ---
+
+const RESOURCE_TYPE_OPTIONS = [
+  { value: "repository", label: "Repository" },
+  { value: "tool", label: "Tool" },
+  { value: "download", label: "Download" },
+  { value: "video", label: "Explanatory Video" },
+];
+
+const RESOURCE_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+  { value: "hidden", label: "Hidden" },
+];
+
+export function ResourcesAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Resource[];
+  callbacks: PanelCallbacks;
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("Starter Kit");
+  const [type, setType] = useState<Resource["type"]>("repository");
+  const [accessUrl, setAccessUrl] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [status, setStatus] = useState<Resource["status"]>("published");
+
+  function openCreate() {
+    setEditingId(null);
+    setCreating(true);
+    setTitle("");
+    setDescription("");
+    setCategory("Starter Kit");
+    setType("repository");
+    setAccessUrl("");
+    setInstructions("");
+    setStatus("published");
+  }
+
+  function openEdit(item: Resource) {
+    setCreating(false);
+    setEditingId(item.id);
+    setTitle(item.title);
+    setDescription(item.description);
+    setCategory(item.category);
+    setType(item.type);
+    setAccessUrl(item.accessUrl);
+    setInstructions(item.instructions ?? "");
+    setStatus(item.status);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        type,
+        accessUrl: accessUrl.trim(),
+        instructions: instructions.trim() || undefined,
+        status,
+      };
+      if (editingId) {
+        await submitJson(
+          `/api/admin/resources/${editingId}`,
+          "PATCH",
+          payload,
+          "Could not update resource",
+        );
+        callbacks.onNotify("Resource updated.");
+      } else {
+        await submitJson("/api/resources", "POST", payload, "Could not create resource");
+        callbacks.onNotify("Resource created.");
+      }
+      setCreating(false);
+      setEditingId(null);
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to save resource");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">Free Resources</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Manage open-source repos, tools, downloads, and explanatory videos.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>New Resource</span>
+        </Button>
+      </div>
+
+      {creating || editingId ? (
+        <form
+          onSubmit={handleSubmit}
+          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Title
+              </label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Category
+              </label>
+              <input
+                required
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <CustomSelect
+              label="Type"
+              value={type}
+              options={RESOURCE_TYPE_OPTIONS}
+              onChange={(val) => setType(val as Resource["type"])}
+            />
+            <CustomSelect
+              label="Status"
+              value={status}
+              options={RESOURCE_STATUS_OPTIONS}
+              onChange={(val) => setStatus(val as Resource["status"])}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Access URL
+            </label>
+            <input
+              required
+              value={accessUrl}
+              onChange={(e) => setAccessUrl(e.target.value)}
+              className={INPUT_CLASSES}
+              placeholder="https://github.com/..."
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Description
+            </label>
+            <textarea
+              required
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={TEXTAREA_CLASSES}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Instructions (optional)
+            </label>
+            <input
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCreating(false);
+                setEditingId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving..." : editingId ? "Save Changes" : "Create Resource"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="grid gap-3">
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+          >
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                  {item.status}
+                </span>
+                <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
+              </div>
+              <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                {item.title}
+              </p>
+              <p className="break-all font-mono text-xs text-[var(--text-muted)]">{item.accessUrl}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="secondary" onClick={() => openEdit(item)}>
+                <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Edit</span>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  callbacks.onAskDelete({
+                    title: `Delete "${item.title}"?`,
+                    description: "This removes the resource from your library.",
+                    endpoint: `/api/admin/resources/${item.id}`,
+                  })
+                }
+              >
+                <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                <span>Delete</span>
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// --- 4. Skills Panel ---
+
+const SKILL_CATEGORY_OPTIONS = [
+  { value: "ai_engineering", label: "AI Engineering" },
+  { value: "ai_automation", label: "AI Automation" },
+  { value: "product_development", label: "Product Development" },
+  { value: "workflow_automation", label: "Workflow Automation" },
+];
+
+export function SkillsAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Skill[];
+  callbacks: PanelCallbacks;
+}) {
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<Skill["category"]>("ai_engineering");
+  const [sortOrder, setSortOrder] = useState("1");
+  const [saving, setSaving] = useState(false);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCategory, setEditCategory] = useState<Skill["category"]>("ai_engineering");
+  const [editSortOrder, setEditSortOrder] = useState("0");
+
+  async function handleAdd(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await submitJson(
+        "/api/skills",
+        "POST",
+        {
+          name: name.trim(),
+          category,
+          sortOrder: Number.parseInt(sortOrder, 10) || 0,
+          isVisible: true,
+        },
+        "Could not add skill",
+      );
+      setName("");
+      callbacks.onNotify("Skill added.");
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to add skill");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startEdit(item: Skill) {
+    setEditingId(item.id);
+    setEditName(item.name);
+    setEditCategory(item.category);
+    setEditSortOrder(String(item.sortOrder));
+  }
+
+  async function handleSaveEdit(event: FormEvent, id: string) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await submitJson(
+        `/api/admin/skills/${id}`,
+        "PATCH",
+        {
+          name: editName.trim(),
+          category: editCategory,
+          sortOrder: Number.parseInt(editSortOrder, 10) || 0,
+        },
+        "Could not update skill",
+      );
+      setEditingId(null);
+      callbacks.onNotify("Skill updated.");
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to update skill");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleVisibility(item: Skill) {
+    try {
+      await submitJson(
+        `/api/admin/skills/${item.id}`,
+        "PATCH",
+        { isVisible: !item.isVisible },
+        "Could not toggle skill visibility",
+      );
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to update skill");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">Skills & Capabilities</h2>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Add, edit, reorder, hide/show, or remove technical skills displayed on your portfolio.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleAdd}
+        className="card-surface grid gap-3 rounded-[var(--radius-card)] p-4 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
+      >
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            Skill Name
+          </label>
+          <input
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Evaluation Harnesses"
+            className={INPUT_CLASSES}
+          />
+        </div>
+        <CustomSelect
+          label="Category"
+          value={category}
+          options={SKILL_CATEGORY_OPTIONS}
+          onChange={(val) => setCategory(val as Skill["category"])}
+        />
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            Order
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={999}
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+            className={INPUT_CLASSES}
+          />
+        </div>
+        <Button type="submit" disabled={saving}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>{saving ? "Adding..." : "Add Skill"}</span>
+        </Button>
+      </form>
+
+      <div className="grid gap-2.5">
+        {items.map((item) => (
+          <div key={item.id} className="card-surface rounded-[var(--radius-card)] p-3.5">
+            {editingId === item.id ? (
+              <form
+                onSubmit={(event) => void handleSaveEdit(event, item.id)}
+                className="grid gap-3 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                    Skill Name
+                  </label>
+                  <input
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+                <CustomSelect
+                  label="Category"
+                  value={editCategory}
+                  options={SKILL_CATEGORY_OPTIONS}
+                  onChange={(val) => setEditCategory(val as Skill["category"])}
+                />
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                    Order
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={editSortOrder}
+                    onChange={(e) => setEditSortOrder(e.target.value)}
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" disabled={saving}>
+                    Save
+                  </Button>
+                  <Button variant="secondary" onClick={() => setEditingId(null)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-[var(--text-primary)]">{item.name}</p>
+                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                    {item.category} · order {item.sortOrder} · {item.isVisible ? "visible" : "hidden"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" onClick={() => startEdit(item)}>
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Edit</span>
+                  </Button>
+                  <Button variant="secondary" onClick={() => void toggleVisibility(item)}>
+                    {item.isVisible ? "Hide" : "Show"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      callbacks.onAskDelete({
+                        title: `Delete "${item.name}"?`,
+                        description: "This permanently removes this skill entry.",
+                        endpoint: `/api/admin/skills/${item.id}`,
+                      })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                    <span>Delete</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// --- 5. Testimonials Panel ---
+
+const TESTIMONIAL_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+  { value: "hidden", label: "Hidden" },
+];
+
+export function TestimonialsAdminPanel({
+  items,
+  callbacks,
+}: {
+  items: Testimonial[];
+  callbacks: PanelCallbacks;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [authorName, setAuthorName] = useState("");
+  const [role, setRole] = useState("");
+  const [organization, setOrganization] = useState("");
+  const [quote, setQuote] = useState("");
+  const [status, setStatus] = useState<Testimonial["status"]>("published");
+
+  function openCreate() {
+    setEditingId(null);
+    setCreating(true);
+    setAuthorName("");
+    setRole("");
+    setOrganization("");
+    setQuote("");
+    setStatus("published");
+  }
+
+  function openEdit(item: Testimonial) {
+    setCreating(false);
+    setEditingId(item.id);
+    setAuthorName(item.authorName);
+    setRole(item.role);
+    setOrganization(item.organization);
+    setQuote(item.quote);
+    setStatus(item.status);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        authorName: authorName.trim(),
+        role: role.trim(),
+        organization: organization.trim(),
+        quote: quote.trim(),
+        status,
+      };
+      if (editingId) {
+        await submitJson(
+          `/api/admin/testimonials/${editingId}`,
+          "PATCH",
+          payload,
+          "Could not update testimonial",
+        );
+        callbacks.onNotify("Testimonial updated.");
+      } else {
+        await submitJson("/api/testimonials", "POST", payload, "Could not create testimonial");
+        callbacks.onNotify("Testimonial created.");
+      }
+      setCreating(false);
+      setEditingId(null);
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(error instanceof Error ? error.message : "Failed to save testimonial");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">Testimonials</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Curate client, collaborator, and mentee endorsements.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>New Testimonial</span>
+        </Button>
+      </div>
+
+      {creating || editingId ? (
+        <form
+          onSubmit={handleSubmit}
+          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Name
+              </label>
+              <input
+                required
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Role
+              </label>
+              <input
+                required
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                Organization
+              </label>
+              <input
+                required
+                value={organization}
+                onChange={(e) => setOrganization(e.target.value)}
+                className={INPUT_CLASSES}
+              />
+            </div>
+            <CustomSelect
+              label="Status"
+              value={status}
+              options={TESTIMONIAL_STATUS_OPTIONS}
+              onChange={(val) => setStatus(val as Testimonial["status"])}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              Quote
+            </label>
+            <textarea
+              required
+              rows={3}
+              value={quote}
+              onChange={(e) => setQuote(e.target.value)}
+              className={TEXTAREA_CLASSES}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCreating(false);
+                setEditingId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving..." : editingId ? "Save Changes" : "Create Testimonial"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="grid gap-3">
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+          >
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                  {item.status}
+                </span>
+                <span className="text-sm font-semibold text-[var(--text-primary)]">
+                  {item.authorName}
+                </span>
+                <span className="text-xs text-[var(--text-muted)]">
+                  {item.role} · {item.organization}
+                </span>
+              </div>
+              <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">“{item.quote}”</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="secondary" onClick={() => openEdit(item)}>
+                <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Edit</span>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  callbacks.onAskDelete({
+                    title: `Delete testimonial from ${item.authorName}?`,
+                    description: "This removes the testimonial permanently.",
+                    endpoint: `/api/admin/testimonials/${item.id}`,
+                  })
+                }
+              >
+                <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                <span>Delete</span>
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
