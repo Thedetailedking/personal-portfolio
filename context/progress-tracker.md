@@ -1,0 +1,71 @@
+# Personal Portfolio Platform — Progress Tracker
+
+> **Living Ledger — Populated as Work Is Verified (Starts Empty on Day 0)**
+>
+> 1. This file records **only actual, verified implementation**—never planned work (which lives in `context/build-plan.md`).
+> 2. A tracker entry or agent summary is a lead, not proof of current code state. Once `graphify-out/graph.json` exists, always confirm code-state claims via `graphify query` before relying on or updating this ledger.
+> 3. Only append or mark work complete here **after** implementation passes `/review` with concrete command output and zero Anti-Falsification findings.
+
+---
+
+## Current Status
+
+- **Backend Migration — InsForge to Convex (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`convex/schema.ts`, `convex/auth.ts`, `convex/content.ts`, `src/lib/env.ts`, `src/lib/convex.ts`, `src/server/content/content-repository.ts`, `.env.example`, `context/*.md`):**
+    - Removed `@insforge/sdk`, deleted `insforge/` and `src/lib/insforge.ts`, and installed `convex@1.51.1`.
+    - Defined Convex tables (`adminUsers`, `adminSessions`, `skills`, `projects`, `insights`, `resources`, `testimonials`, `enquiries`, private `cvUploads` via `v.id("_storage")`) with indexes and native Convex `searchIndex` definitions.
+    - Guarded every Convex query and mutation with `CONVEX_SERVER_SECRET` (`assertServerSecret`) and added a permanent structural test enforcing it across `convex/auth.ts` and `convex/content.ts`.
+    - Implemented `scrypt` + `timingSafeEqual` password hashing, SHA-256 session token hashing, per-request `ConvexHttpClient` creation, and `ConvexContentRepository` (with offline `InMemoryContentRepository` fallback and clean DTO stripping).
+    - Synced all durable `context/` files (`architecture.md`, `library-docs.md`, `project-overview.md`, `build-plan.md`, `source-spec.md`) to reflect Convex.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm test:coverage`: 7 test files, 35/35 passed (`89.05%` stmts, `83.54%` branches, `84.9%` funcs, `90.99%` lines).
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm build`: Next.js 16.5.0 compiled all 18 routes cleanly; `INSFORGE_ACTIVE_DOC_HITS=0`.
+    - `graphify update .`: rebuilt `graphify-out/graph.json` (931 nodes, 1,577 edges, 59 communities).
+    - Run record: `.graph/runs/backend-migration-insforge-to-convex.md`.
+
+- **Phase 2 — Public Pages & Data Models (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`insforge/schema.sql`, `src/lib/schemas/content.ts`, `src/lib/site-profile.ts`, `src/server/content/*`, `src/app/api/{projects,insights,resources,skills,testimonials,enquiries}/*`, `src/components/*`, `src/app/{page,about,work,insights,resources,mentorship,contact,not-found}*`):**
+    - Built idempotent InsForge SQL schema (`insforge/schema.sql`), Zod v4 validators for all 6 entities (blocking `javascript:` URLs and CR/LF email header injection), and dual-mode `ContentRepository` (`InsforgeContentRepository` when `.env.local` keys are configured + `InMemoryContentRepository` seeded offline fallback).
+    - Built server-side `content-service.ts` and all 6 CRUD/enquiry API routes enforcing strict draft isolation, `requireAdminSession()` on every write & `GET /api/enquiries`, honeypot bot rejection, and IP rate-limiting on public enquiries.
+    - Built confirmed mobile-first green Light/Dark design system shell (`ThemeProvider`, 3-state `ThemeToggle`, once-per-session skippable `Augustine Ezekiel` `IntroReveal`, persistent desktop header + mobile fixed bottom navigation bar & `More` sheet, `>= 44px` touch targets, `16px` mobile inputs, `lucide-react` icons).
+    - Delivered all 7 public pages + dynamic case-study/insight detail routes + branded `404` page featuring Augustine Ezekiel's studio portrait (`public/images/augustine-ezekiel.jpg`), 3 starter free resources, and personal mentorship (`₦100,000`) + organizational engagement workflows.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm test:coverage`: 7 test files, 33/33 passed (`81.03%` stmts, `82.23%` funcs, `83.87%` lines — passes ≥80% mechanical threshold).
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0 (including new `no-restricted-imports` guard); `pnpm build`: Next.js 16.5.0 compiled all 18 static/dynamic routes cleanly.
+    - Live server smoke test: HTTP `200` on `/`, `/about`, `/work`, `/work/ai-operations-triage-engine`, `/insights`, `/insights/why-practical-ai-starts-with-evals`, `/resources`, `/mentorship`, `/contact`; true HTTP `404` on `/work/does-not-exist`, `/insights/does-not-exist`, and `/work/internal-draft-experiment`.
+    - `graphify update .`: rebuilt `graphify-out/graph.json` (876 nodes, 1,480 edges, 60 communities).
+    - Run record: `.graph/runs/phase-2-public-pages-and-data-models.md`.
+
+- **Phase 1 — Project Scaffolding & Core Config (Complete & Verified 2026-12-04):**
+  - **Implemented Scope (`package.json`, `next.config.ts`, `vitest.config.ts`, `src/lib/*`, `src/server/auth/*`, `src/app/*`, `src/proxy.ts`):**
+    - Initialized Git repository and Next.js `16.5.0` + React `19.3.1` + Tailwind CSS `4.3.5` + Zod `4.6.7` + Vitest `5.1.2` + `@insforge/sdk` `1.5.2` workspace with `.env.example` template.
+    - Built validated environment config (`src/lib/env.ts`), structured JSON `HttpError` boundary (`src/lib/http-error.ts`), and project-owned InsForge SDK adapter (`src/lib/insforge.ts`).
+    - Built server-side admin authentication foundation (`src/server/auth/auth-service.ts`, `rate-limiter.ts`, `cookies.ts`, `http-handlers.ts`) with 5-failure brute-force lockout (`429` + `Retry-After`), generic `401` on invalid credentials, `httpOnly` session cookies, and `requireAdminSession()` guard.
+    - Wired Next.js 16 auth API routes (`src/app/api/auth/{login,logout,session}/route.ts`), network-boundary `src/proxy.ts`, and minimal App Router shell (`src/app/layout.tsx`, `src/app/page.tsx`).
+    - Synced `context/architecture.md` and `context/library-docs.md` with verified Next.js 16 (`src/proxy.ts`) and installed package versions, and locked an 80% coverage threshold into `vitest.config.ts` + `context/lessons.md`.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm test:coverage`: 4 test files, 22/22 passed (`90.66%` stmts, `82.52%` branches, `91.42%` funcs, `90.54%` lines).
+    - `pnpm tsc --noEmit`: exit 0 (0 errors); `pnpm lint`: exit 0 (0 warnings/errors); `pnpm build`: Next.js 16.5.0 Turbopack build succeeded cleanly.
+    - `pnpm dev`: live smoke check returned HTTP 200 on `/` and `/api/auth/session` (`{"authenticated":false,"user":null}`).
+    - `graphify update .`: generated `graphify-out/graph.json` (605 nodes, 703 edges, 64 communities); verified via `graphify query "admin authentication"`.
+    - Run record: `.graph/runs/phase-1-scaffolding-and-core-config.md`.
+
+- **Day 0 — Workflow Initialized (Pre-Implementation):**
+  - Project context, architecture invariants, and Graph Engineering skills are configured for **Personal Portfolio Platform** (`personal-portfolio`).
+  - Zero application source code has been written yet.
+  - **Next step:** Run the bootstrap prompt in `START-HERE.md` to kick off **Phase 1** through `/graph`.
+
+---
+
+## Verified Entry Format (Use When Recording Completed Work)
+
+Append newest verified milestones at the top of `## Current Status` using concise, factual evidence:
+
+```markdown
+- **[Feature or Phase Title] (Complete & Verified YYYY-MM-DD):**
+  - **Implemented Scope (`path/to/files`):**
+    - Concise summary of real behavior, boundaries, and schema/routes delivered.
+  - **Verification Evidence (Confirmed):**
+    - Tests / Typecheck / Build commands executed and observed results.
+    - `graphify update .` status and `.graph/runs/<task-slug>.md` reference (when graph-coordinated).
+```

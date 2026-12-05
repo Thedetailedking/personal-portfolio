@@ -1,0 +1,50 @@
+# Personal Portfolio Platform — Confirmed Engineering Lessons
+
+> **Living Ledger — Starts Empty on Day 0 (Managed by `/graph`, `/diagnose`, `/review` & `/remember rule`)**
+>
+> Captures reusable, evidence-backed lessons discovered when fixing real defects, failed verification loops, or repeated user corrections—backing the **Compounding Trust Ratchet** so **Personal Portfolio Platform** gets mechanically more reliable over time.
+
+---
+
+## Rules for Recording Lessons
+1. **Encode in Structure First:** Whenever a mistake can be prevented mechanically (type/schema constraint, lint rule, shared wrapper primitive, or automated test), implement the structural guard **first** and cite it below. Use prose alone only when human judgment is genuinely required.
+2. **Evidence Required:** Record lessons only from real defects, failed `/review` checks, environment gotchas, or explicit user corrections—keep speculative advice and chat transcripts out.
+3. **Promote Global Rules to Owning Files:** Update `context/architecture.md`, `context/code-standards.md`, or `context/ui-rules.md` when a lesson changes permanent standards, and prune entries whose underlying code no longer exists.
+
+## Entry Format
+
+```markdown
+### [Short Lesson Title]
+- **Rule:** [Concrete positive rule or check to enforce]
+- **Evidence:** [Exact bug, regression, or user correction that triggered this]
+- **Structural Guard:** [Type, schema, lint rule, wrapper, or test file enforcing this—or "Judgment-only"]
+- **Applies To:** [Specific files, routes, components, or provider integrations]
+```
+
+---
+
+## Recorded Lessons
+
+### Enforce 80% Behavioral Coverage Threshold Mechanically in Vitest
+- **Rule:** Keep `coverage.thresholds` (`lines: 80`, `statements: 80`, `functions: 80`) enabled in `vitest.config.ts` and test both SDK adapters (`src/lib/*`) and thin route wrappers (`src/app/api/**/route.ts`) alongside domain services.
+- **Evidence:** Phase 1 independent `/review` caught overall coverage at `79.72%` lines / `74.28%` functions because `src/lib/insforge.ts` and `route.ts` wrappers were untested even though domain tests passed.
+- **Structural Guard:** `vitest.config.ts` (`test.coverage.thresholds`) fails `pnpm test:coverage` automatically if coverage drops below 80%.
+- **Applies To:** `vitest.config.ts`, `src/lib/**`, `src/server/**`, `src/app/api/**`
+
+### Do Not Wrap Dynamic `[slug]` Routes With a Root `loading.tsx`
+- **Rule:** Avoid placing a root `src/app/loading.tsx` above dynamic `[slug]` routes that call `notFound()`; use component-level `<Suspense>` skeletons inside list views instead so missing or draft slugs return a true HTTP `404` status code rather than a streamed `200`.
+- **Evidence:** Phase 2 live route smoke test revealed `/work/does-not-exist` returning HTTP `200` (streamed) while `src/app/loading.tsx` was present; removing it restored true HTTP `404` on `/work/does-not-exist`, `/insights/does-not-exist`, and `/work/internal-draft-experiment`.
+- **Structural Guard:** Live route verification checks HTTP `404` on unknown and draft slugs; no `src/app/loading.tsx` ancestor above `[slug]` routes.
+- **Applies To:** `src/app/work/[slug]/page.tsx`, `src/app/insights/[slug]/page.tsx`, `src/app/layout.tsx`
+
+### Keep `src/server/**` Out of UI Components & Enforce `44px` Touch Targets
+- **Rule:** Never import `@/server/*` modules inside `src/components/**` (place shared brand constants/types in `src/lib/`), and size all mobile interactive buttons/links to at least `44px` (`h-11`/`min-h-11`).
+- **Evidence:** Phase 2 independent `/review` caught `SiteShell` importing `OWNER_PROFILE` from `@/server/content/seed-data` and `ThemeToggle`/`WorkGallery` controls using `h-9`/`min-h-10` instead of `44px`.
+- **Structural Guard:** `eslint.config.mjs` enforces `no-restricted-imports` blocking `@/server/*` inside `src/components/**/*.{ts,tsx}`.
+- **Applies To:** `eslint.config.mjs`, `src/components/**`, `src/lib/site-profile.ts`
+
+### Guard Every Convex Query & Mutation With `assertServerSecret`
+- **Rule:** Every exported `queryGeneric` and `mutationGeneric` in `convex/auth.ts` and `convex/content.ts` must verify `assertServerSecret(args.serverSecret)` so direct calls to `NEXT_PUBLIC_CONVEX_URL` cannot bypass Next.js auth or read unpublished drafts/hidden records.
+- **Evidence:** Backend migration independent `/review` caught unfiltered read queries in `convex/content.ts` returning draft/hidden rows without checking `CONVEX_SERVER_SECRET`.
+- **Structural Guard:** Structural test in `src/lib/__tests__/convex.test.ts` scans every exported Convex query/mutation in `convex/auth.ts` and `convex/content.ts` and fails if `assertServerSecret(args.serverSecret)` is missing.
+- **Applies To:** `convex/auth.ts`, `convex/content.ts`, `src/lib/convex.ts`, `src/server/content/content-repository.ts`

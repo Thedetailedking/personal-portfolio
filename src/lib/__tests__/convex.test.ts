@@ -1,0 +1,116 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  createConvexAuthProvider,
+  createConvexHttpClient,
+  hashPassword,
+  hashSessionToken,
+  verifyPassword,
+  type ConvexClientLike,
+} from "../convex";
+import { HttpError } from "../http-error";
+
+describe("Convex adapter & auth crypto helpers", () => {
+  it("throws 503 when NEXT_PUBLIC_CONVEX_URL is missing", () => {
+    expect(() => createConvexHttpClient({})).toThrowError(HttpError);
+  });
+
+  it("creates fresh per-request ConvexHttpClient instances when configured", () => {
+    const clientA = createConvexHttpClient({
+      NEXT_PUBLIC_CONVEX_URL: "https://demo-project.convex.cloud",
+    });
+    const clientB = createConvexHttpClient({
+      NEXT_PUBLIC_CONVEX_URL: "https://demo-project.convex.cloud",
+    });
+    expect(clientA).toBeDefined();
+    expect(clientB).toBeDefined();
+    expect(clientA).not.toBe(clientB);
+  });
+
+  it("hashes and verifies admin passwords with scrypt + timingSafeEqual", () => {
+    const stored = hashPassword("StrongPortfolioPass!2026");
+    expect(stored).toContain(":");
+    expect(verifyPassword("StrongPortfolioPass!2026", stored)).toBe(true);
+    expect(verifyPassword("wrong-password", stored)).toBe(false);
+    expect(verifyPassword("anything", "malformed-hash")).toBe(false);
+    expect(verifyPassword("anything", "salt:short")).toBe(false);
+  });
+
+  it("hashes session tokens deterministically with SHA-256", () => {
+    const hash1 = hashSessionToken("raw-token-abc");
+    const hash2 = hashSessionToken("raw-token-abc");
+    const hash3 = hashSessionToken("raw-token-xyz");
+
+    expect(hash1).toBe(hash2);
+    expect(hash1).not.toBe(hash3);
+    expect(hash1).toHaveLength(64);
+  });
+
+  it("wires signInWithPassword, getSessionUser, and signOut with serverSecret and SHA-256 tokenHash", async () => {
+    const storedPasswordHash = hashPassword("AdminSecret!2026");
+    const sessions = new Map<string, { id: string; email: string }>();
+    const receivedSecrets: string[] = [];
+
+    const fakeClient: ConvexClientLike = {
+      async query(_ref, args) {
+        receivedSecrets.push(String(args.serverSecret));
+        if ("email" in args) {
+          return args.email === "augustine@example.com"
+            ? { _id: "admin_doc_1", email: "augustine@example.com", passwordHash: storedPasswordHash }
+            : null;
+        }
+        if ("tokenHash" in args) {
+          return sessions.get(String(args.tokenHash)) ?? null;
+        }
+        return null;
+      },
+      async mutation(_ref, args) {
+        receivedSecrets.push(String(args.serverSecret));
+        if ("adminUserId" in args) {
+          sessions.set(String(args.tokenHash), {
+            id: String(args.adminUserId),
+            email: String(args.email),
+          });
+        } else if ("tokenHash" in args) {
+          sessions.delete(String(args.tokenHash));
+        }
+        return { ok: true };
+      },
+    };
+
+    const provider = createConvexAuthProvider({
+      createClient: () => fakeClient,
+      getServerSecret: () => "test-server-secret",
+    });
+
+    const badLogin = await provider.signInWithPassword("augustine@example.com", "wrong");
+    expect(badLogin).toBeNull();
+
+    const goodLogin = await provider.signInWithPassword("AUGUSTINE@example.com", "AdminSecret!2026");
+    expect(goodLogin).not.toBeNull();
+    expect(goodLogin!.user).toEqual({ id: "admin_doc_1", email: "augustine@example.com" });
+    // Raw token must never be stored directly as the session key; only its SHA-256 hash.
+    expect(sessions.has(goodLogin!.accessToken)).toBe(false);
+    expect(sessions.has(hashSessionToken(goodLogin!.accessToken))).toBe(true);
+
+    const sessionUser = await provider.getSessionUser(goodLogin!.accessToken);
+    expect(sessionUser).toEqual({ id: "admin_doc_1", email: "augustine@example.com" });
+
+    await provider.signOut(goodLogin!.accessToken);
+    expect(await provider.getSessionUser(goodLogin!.accessToken)).toBeNull();
+    expect(receivedSecrets.every((s) => s === "test-server-secret")).toBe(true);
+  });
+
+  it("structural guard: every exported Convex query and mutation enforces assertServerSecret", () => {
+    const convexDir = path.resolve(process.cwd(), "convex");
+    for (const fileName of ["auth.ts", "content.ts"]) {
+      const source = readFileSync(path.join(convexDir, fileName), "utf8");
+      const exports = source.split(/export const \w+ = (?:queryGeneric|mutationGeneric)\(/).slice(1);
+      expect(exports.length).toBeGreaterThan(0);
+      for (const block of exports) {
+        expect(block).toContain("assertServerSecret(args.serverSecret)");
+      }
+    }
+  });
+});
