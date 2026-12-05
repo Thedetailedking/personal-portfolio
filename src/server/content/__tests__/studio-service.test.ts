@@ -234,7 +234,7 @@ describe("Studio rework domain services (Groq settings, CV re-extract, media, so
     await updateVideoMetricAsAdmin("valid-admin-token", video.id, { views: 1800 }, deps);
 
     const summary = await getAnalyticsSummaryAsAdmin("valid-admin-token", deps);
-    expect(summary.totalViews).toBe(3);
+    expect(summary.totalViews).toBe(1);
     expect(summary.uniqueSessions).toBe(2);
     expect(summary.topProjects[0]?.views).toBe(1);
     expect(summary.topResources[0]?.clicks).toBe(1);

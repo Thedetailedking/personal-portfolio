@@ -1469,6 +1469,7 @@ export async function getAnalyticsSummaryAsAdmin(
   ]);
 
   const sessions = new Set<string>();
+  let totalPageViews30d = 0;
   let viewsLast7Days = 0;
   let viewsPrevious7Days = 0;
   const pageCounts = new Map<string, number>();
@@ -1485,17 +1486,18 @@ export async function getAnalyticsSummaryAsAdmin(
 
   for (const evt of events) {
     sessions.add(evt.sessionKey);
-    if (evt.createdAt >= sevenDaysAgo) {
-      viewsLast7Days++;
-    } else if (evt.createdAt >= fourteenDaysAgo) {
-      viewsPrevious7Days++;
-    }
-    const dayKey = evt.createdAt.slice(0, 10);
-    if (dayBuckets30.has(dayKey)) {
-      dayBuckets30.set(dayKey, (dayBuckets30.get(dayKey) ?? 0) + 1);
-    }
 
     if (evt.eventType === "page_view") {
+      totalPageViews30d++;
+      if (evt.createdAt >= sevenDaysAgo) {
+        viewsLast7Days++;
+      } else if (evt.createdAt >= fourteenDaysAgo) {
+        viewsPrevious7Days++;
+      }
+      const dayKey = evt.createdAt.slice(0, 10);
+      if (dayBuckets30.has(dayKey)) {
+        dayBuckets30.set(dayKey, (dayBuckets30.get(dayKey) ?? 0) + 1);
+      }
       const normalizedPath = normalizeAnalyticsPath(evt.path);
       pageCounts.set(normalizedPath, (pageCounts.get(normalizedPath) ?? 0) + 1);
     } else if (evt.eventType === "project_view" && evt.entitySlug) {
@@ -1527,7 +1529,7 @@ export async function getAnalyticsSummaryAsAdmin(
 
   const uniqueSessions = sessions.size;
   const pagesPerSession =
-    uniqueSessions > 0 ? Number((events.length / uniqueSessions).toFixed(1)) : 0;
+    uniqueSessions > 0 ? Number((totalPageViews30d / uniqueSessions).toFixed(1)) : 0;
   const enquiriesLast30Days = enquiries.filter((e) => e.createdAt >= thirtyDaysAgo).length;
   const enquiryConversionRatePct =
     uniqueSessions > 0
@@ -1550,11 +1552,11 @@ export async function getAnalyticsSummaryAsAdmin(
   }
 
   return {
-    totalViews: events.length,
+    totalViews: totalPageViews30d,
     uniqueSessions,
     viewsLast7Days,
     viewsPrevious7Days,
-    viewsLast30Days: events.length,
+    viewsLast30Days: totalPageViews30d,
     pagesPerSession,
     enquiryConversionRatePct,
     dailyTrend,

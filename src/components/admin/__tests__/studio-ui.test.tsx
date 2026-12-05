@@ -122,6 +122,9 @@ describe("Studio v2 reworked panels and UI controls", () => {
     expect(screen.getByText("17.6% conv")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "30 Days" }));
+    expect(screen.getByText(/Today · Sat, Dec 5: 12 views/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Nov 28/i }));
+    expect(screen.getByText(/Sat, Nov 28: 5 views/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Log Video Metric/i }));
     fireEvent.change(screen.getByPlaceholderText(/How I Built Clinical RAG/i), {
@@ -489,6 +492,8 @@ describe("Studio v2 reworked panels and UI controls", () => {
       />,
     );
     const tablist = screen.getByRole("tablist", { name: "Range" });
+    expect(tablist.parentElement?.className).toContain("w-fit");
+    expect(tablist.parentElement?.className).toContain("max-w-full");
     expect(tablist.className).toContain("overflow-x-auto");
     expect(tablist.className).toMatch(/\bp-(0\.5|1)\b/);
     fireEvent.click(screen.getByRole("tab", { name: /30 Days/i }));

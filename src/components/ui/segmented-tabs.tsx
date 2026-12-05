@@ -43,9 +43,9 @@ export function SegmentedTabs({
   }
 
   return (
-    /* Complete outer frame stays whole on narrow screens while inner p-0.5 preserves active ring and shadow clearance */
+    /* Hug tabs when short and cap at 100% width with inner scroll when long */
     <div
-      className={`w-full max-w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5 sm:w-fit ${className}`}
+      className={`w-fit max-w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5 ${className}`}
     >
       <div
         role="tablist"

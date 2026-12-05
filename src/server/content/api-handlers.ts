@@ -907,6 +907,15 @@ export async function handleTrackAnalyticsEvent(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+    if (adminToken) {
+      try {
+        await requireAdminSession(adminToken, deps);
+        return NextResponse.json({ tracked: false, ignored: "admin" }, { status: 200 });
+      } catch {
+        // Invalid or expired admin cookie still counts normally as public traffic.
+      }
+    }
     const body = await parseJsonBody(request);
     const clientIp = extractClientIp(request.headers);
     const result = await trackPublicAnalyticsEvent(body, clientIp, deps);

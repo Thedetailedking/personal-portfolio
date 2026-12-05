@@ -10,6 +10,14 @@
 
 ## Current Status
 
+- **Analytics Accuracy & Chart Polish (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`src/components/ui/segmented-tabs.tsx`, `src/components/admin/analytics-studio-panel.tsx`, `src/components/portfolio/analytics-tracker.tsx`, `src/server/content/{api-handlers,content-service}.ts`):**
+    - Made `SegmentedTabs` huggable (`w-fit max-w-full`) across mobile and desktop so compact 2-tab switchers (`7 Days | 30 Days`) never leave empty horizontal dead space while longer tab lists cap at container width and scroll inside.
+    - Upgraded the `AnalyticsStudioPanel` green bar chart to auto-scroll and auto-highlight Today whenever loading or switching between `7 Days` and `30 Days`, display readable calendar dates (`Dec 5`) and an interactive selected-day summary banner, and flatten `0`-view days onto a quiet baseline instead of showing an `8%` green bar.
+    - Made first-party analytics honest: persisted visitor keys in `localStorage` (`ae_visitor_id`, falling back to `sessionStorage`) instead of per-tab `sessionStorage`, skipped `/api/analytics/track` when a valid admin session cookie is present, and restricted `totalViews`, `viewsLast7Days`, `viewsLast30Days`, and `dailyTrend` to `eventType === "page_view"` so `project_view`, `insight_view`, and `resource_click` enrich `Top Projects` / `Top Insights` / `Top Resources` without double-counting page views.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 21 test files, 93/93 passed (`85.7%` stmts, `84.44%` funcs, `87.58%` lines); `pnpm build`: Next.js 16.5.0 compiled cleanly across 33/33 pages; `graphify update .`: `1,775` nodes, `4,392` edges, `114` communities.
+
 - **UI Polish & Responsive Observation Review Fixes (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`src/components/ui/{segmented-tabs,custom-datetime-picker}.tsx`, `src/components/layout/site-shell.tsx`, `src/components/admin/{admin-dashboard,analytics-studio-panel,social-studio-panel,content-planner-panel,admin-operations-panels,admin-content-panels}.tsx`, `src/components/portfolio/{work-gallery,insights-feed,resources-library,contact-tabs}.tsx`, `src/app/{page,about/page}.tsx`):**
     - Streamlined Studio Top Bar height (`h-16 md:h-[72px]`) and replaced verbose text buttons with icon-led `h-11` action buttons (`View Live Site`, `Menu` / `Close`, `ThemeToggle`, `Sign Out`), removing redundant `md:lg:` sidebar breakpoints.

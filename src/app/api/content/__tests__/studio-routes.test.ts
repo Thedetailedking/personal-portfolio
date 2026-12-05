@@ -235,6 +235,17 @@ describe("Studio rework API routes (auth boundaries & handlers)", () => {
       ).status,
     ).toBe(200);
 
+    const adminTrackRes = await handleTrackAnalyticsEvent(
+      makeAdminRequest("/api/analytics/track", "POST", {
+        eventType: "page_view",
+        path: "/work",
+        sessionKey: "sess_admin_ignored",
+      }),
+      deps,
+    );
+    expect(adminTrackRes.status).toBe(200);
+    expect(await adminTrackRes.json()).toEqual({ tracked: false, ignored: "admin" });
+
     const trackRes = await handleTrackAnalyticsEvent(
       new NextRequest("http://localhost:3000/api/analytics/track", {
         method: "POST",

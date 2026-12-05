@@ -4,21 +4,33 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { AnalyticsEvent } from "@/lib/schemas/studio";
 
+const VISITOR_STORAGE_KEY = "ae_visitor_id";
 const SESSION_STORAGE_KEY = "ae_analytics_session";
 
-function getOrCreateSessionKey(): string {
-  if (typeof window === "undefined") return "server-session";
+function getOrCreateVisitorKey(): string {
+  if (typeof window === "undefined") return "server-visitor";
+  const generateId = () =>
+    typeof window.crypto?.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : `vis-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
   try {
-    const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    // Persist across tabs and reloads in the same browser so tabs do not inflate Unique Visitors.
+    const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
     if (existing && existing.length >= 6) return existing;
-    const generated =
-      typeof window.crypto?.randomUUID === "function"
-        ? window.crypto.randomUUID()
-        : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, generated);
+    const generated = generateId();
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, generated);
     return generated;
   } catch {
-    return `sess-${Date.now()}`;
+    try {
+      const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (existing && existing.length >= 6) return existing;
+      const generated = generateId();
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, generated);
+      return generated;
+    } catch {
+      return `vis-${Date.now()}`;
+    }
   }
 }
 
@@ -29,7 +41,7 @@ export function trackPortfolioEvent(payload: {
   entityTitle?: string;
 }) {
   if (typeof window === "undefined") return;
-  const sessionKey = getOrCreateSessionKey();
+  const sessionKey = getOrCreateVisitorKey();
   const body = JSON.stringify({
     ...payload,
     sessionKey,

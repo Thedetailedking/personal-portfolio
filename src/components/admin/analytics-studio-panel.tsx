@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BarChart3, ExternalLink, Eye, Pencil, Plus, RefreshCw, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -26,12 +26,37 @@ const VIDEO_PLATFORMS = [
   { value: "other", label: "Other" },
 ];
 
+function formatChartShortDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatChartFullDate(isoDate: string, isToday: boolean): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  const formatted = parsed.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return isToday ? `Today · ${formatted}` : formatted;
+}
+
 export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanelProps) {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [videoMetrics, setVideoMetrics] = useState<VideoMetric[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [trendRange, setTrendRange] = useState("7d");
+  const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
+  const trendScrollRef = useRef<HTMLDivElement>(null);
+  const latestBarRef = useRef<HTMLButtonElement>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -175,11 +200,32 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
     }
   }
 
-  const trendSeries =
-    trendRange === "30d" && (summary?.dailyTrend30Days?.length ?? 0) > 0
-      ? summary?.dailyTrend30Days ?? []
-      : summary?.dailyTrend ?? [];
+  const trendSeries = useMemo(
+    () =>
+      trendRange === "30d" && (summary?.dailyTrend30Days?.length ?? 0) > 0
+        ? summary?.dailyTrend30Days ?? []
+        : summary?.dailyTrend ?? [],
+    [summary, trendRange],
+  );
   const maxTrend = Math.max(1, ...trendSeries.map((d) => d.views));
+  const latestDay = trendSeries[trendSeries.length - 1] ?? null;
+  const activeDay =
+    trendSeries.find((d) => d.date === selectedDayDate) ?? latestDay;
+
+  useEffect(() => {
+    const scrollEl = trendScrollRef.current;
+    if (scrollEl) {
+      scrollEl.scrollLeft = scrollEl.scrollWidth;
+    }
+    if (typeof latestBarRef.current?.scrollIntoView === "function") {
+      latestBarRef.current.scrollIntoView({ block: "nearest", inline: "end" });
+    }
+  }, [trendRange, trendSeries]);
+
+  function handleSelectTrendRange(nextRange: string) {
+    setTrendRange(nextRange);
+    setSelectedDayDate(null);
+  }
 
   const viewsDelta = summary ? summary.viewsLast7Days - summary.viewsPrevious7Days : 0;
   const totalVideoViews = summary?.videoSummary.totalViews ?? 0;
@@ -233,7 +279,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             {summary?.uniqueSessions ?? 0}
           </p>
           <p className="mt-1 font-mono text-xs text-[var(--text-muted)] tabular-nums">
-            {summary?.pagesPerSession ?? 0} views/session · cookie-free
+            {summary?.pagesPerSession ?? 0} page views/visitor · excludes admin
           </p>
         </div>
 
@@ -282,41 +328,91 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                 Portfolio Traffic Trend
               </h3>
               <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                Daily views, project reads, insight reads, and resource clicks.
+                Daily page views. Starts on Today; tap any bar to inspect that day.
               </p>
             </div>
             <SegmentedTabs
               ariaLabel="Traffic trend range"
               selected={trendRange}
-              onSelect={setTrendRange}
+              onSelect={handleSelectTrendRange}
               options={[
                 { value: "7d", label: "7 Days" },
                 { value: "30d", label: "30 Days" },
               ]}
             />
           </div>
-          <div className="mt-5 flex h-44 items-end gap-1.5 overflow-x-auto pb-1">
-            {trendSeries.map((day) => {
-              const heightPct = Math.max(8, Math.round((day.views / maxTrend) * 100));
+
+          {trendSeries.length > 0 && activeDay ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2">
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {formatChartShortDate(trendSeries[0]!.date)} –{" "}
+                {formatChartShortDate(trendSeries[trendSeries.length - 1]!.date)}
+              </span>
+              <span className="font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                {formatChartFullDate(activeDay.date, activeDay.date === latestDay?.date)}:{" "}
+                {activeDay.views} {activeDay.views === 1 ? "view" : "views"}
+              </span>
+            </div>
+          ) : null}
+
+          <div
+            ref={trendScrollRef}
+            className="mt-4 flex items-end gap-1.5 overflow-x-auto pb-1.5 [scrollbar-width:thin]"
+          >
+            {trendSeries.map((day, idx) => {
+              const isLatest = idx === trendSeries.length - 1;
+              const isSelected = activeDay?.date === day.date;
+              const heightPct = day.views > 0 ? Math.max(14, Math.round((day.views / maxTrend) * 100)) : 0;
               return (
-                <div
+                <button
                   key={day.date}
-                  className="flex min-w-[20px] flex-1 flex-col items-center gap-1.5"
-                  title={`${day.date}: ${day.views} events`}
+                  ref={isLatest ? latestBarRef : undefined}
+                  type="button"
+                  onClick={() => setSelectedDayDate(day.date)}
+                  onMouseEnter={() => setSelectedDayDate(day.date)}
+                  title={`${formatChartFullDate(day.date, isLatest)}: ${day.views} views`}
+                  aria-pressed={isSelected}
+                  className={`group flex min-h-[148px] shrink-0 flex-col items-center gap-1.5 rounded-[var(--radius-control)] px-1 py-1 text-center touch-manipulation transition-colors duration-150 ${
+                    trendRange === "30d" ? "min-w-[44px]" : "min-w-[42px] flex-1"
+                  } ${
+                    isSelected
+                      ? "bg-[var(--accent-soft)]/50 ring-1 ring-[var(--accent)]"
+                      : "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                  }`}
                 >
-                  <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
-                    {day.views > 0 ? day.views : ""}
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      isSelected
+                        ? "font-semibold text-[var(--accent-text)]"
+                        : day.views > 0
+                          ? "text-[var(--text-secondary)]"
+                          : "text-[var(--text-muted)]/60"
+                    }`}
+                  >
+                    {day.views > 0 ? day.views : "–"}
                   </span>
-                  <div className="flex h-28 w-full items-end rounded bg-[var(--bg-subtle)] p-0.5">
-                    <div
-                      className="w-full rounded-sm bg-[var(--accent)] transition-colors duration-150"
-                      style={{ height: `${heightPct}%` }}
-                    />
+                  <div className="flex h-24 w-full items-end rounded bg-[var(--bg-subtle)] p-1">
+                    {day.views > 0 ? (
+                      <div
+                        className={`w-full rounded-sm bg-[var(--accent)] transition-opacity duration-150 ${
+                          isSelected ? "opacity-100" : "opacity-80 group-hover:opacity-100"
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    ) : (
+                      <div className="h-[3px] w-full rounded-full bg-[var(--border-subtle)]" />
+                    )}
                   </div>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                    {trendRange === "30d" ? day.date.slice(8) : day.label}
+                  <span
+                    className={`font-mono text-[10px] whitespace-nowrap ${
+                      isSelected
+                        ? "font-semibold text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {formatChartShortDate(day.date)}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -326,6 +422,9 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
             Top Viewed Pages & Content
           </h3>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+            Last 30 days · public page loads & content reads (admin excluded).
+          </p>
           <div className="mt-4 space-y-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
