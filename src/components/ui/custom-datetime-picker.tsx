@@ -78,6 +78,7 @@ export function CustomDateTimePicker({
   const selectedDate = useMemo(() => parseInitialDate(value), [value]);
   const [open, setOpen] = useState(false);
   const [openAbove, setOpenAbove] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
 
   const nowRef = useMemo(() => new Date(), []);
   const [viewYear, setViewYear] = useState(() => (selectedDate ?? nowRef).getFullYear());
@@ -99,7 +100,10 @@ export function CustomDateTimePicker({
     if (containerRef.current && typeof window !== "undefined") {
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
+      const popoverWidth = mode === "datetime" ? 500 : 320;
+      const spaceRight = window.innerWidth - rect.left;
       setOpenAbove(spaceBelow < 390 && rect.top > spaceBelow);
+      setAlignRight(spaceRight < popoverWidth + 16 && rect.right > spaceRight);
     }
 
     setOpen((prev) => !prev);
@@ -399,11 +403,19 @@ export function CustomDateTimePicker({
 
       {open ? (
         <>
-          {/* Compact Desktop Popover (side-by-side layout in datetime mode + smart upward flip) */}
+          {/* Compact Desktop Popover (side-by-side layout in datetime mode + smart vertical/horizontal flip) */}
           <div
-            className={`popover-enter absolute left-0 z-40 hidden rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-popover)] p-4 shadow-[var(--shadow-card-hover)] md:block ${
-              openAbove ? "bottom-full mb-1.5 origin-bottom-left" : "top-full mt-1.5 origin-top-left"
-            } ${mode === "datetime" ? "w-[500px] max-w-[calc(100vw-2rem)]" : "w-[320px]"}`}
+            className={`popover-enter absolute z-40 hidden max-w-[calc(100vw-2rem)] rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-popover)] p-4 shadow-[var(--shadow-card-hover)] md:block ${
+              alignRight ? "right-0" : "left-0"
+            } ${
+              openAbove
+                ? alignRight
+                  ? "bottom-full mb-1.5 origin-bottom-right"
+                  : "bottom-full mb-1.5 origin-bottom-left"
+                : alignRight
+                  ? "top-full mt-1.5 origin-top-right"
+                  : "top-full mt-1.5 origin-top-left"
+            } ${mode === "datetime" ? "w-[500px]" : "w-[320px]"}`}
           >
             {mode === "datetime" ? (
               <div className="grid grid-cols-[1fr_195px] gap-4">

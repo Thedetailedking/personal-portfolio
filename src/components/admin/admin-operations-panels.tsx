@@ -143,7 +143,7 @@ export function EnquiriesAdminPanel({
           {filtered.map((item) => (
             <div
               key={item.id}
-              className="card-surface space-y-3 rounded-[var(--radius-card)] p-4 sm:p-5"
+              className="card-surface min-w-0 space-y-3 rounded-[var(--radius-card)] p-4 sm:p-5"
             >
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div className="min-w-0 space-y-1">
@@ -155,17 +155,17 @@ export function EnquiriesAdminPanel({
                       {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-base font-semibold text-[var(--text-primary)]">
+                  <p className="break-words text-base font-semibold text-[var(--text-primary)]">
                     {item.fullName}{" "}
-                    <span className="font-normal text-[var(--text-secondary)]">({item.email})</span>
+                    <span className="break-all font-normal text-[var(--text-secondary)]">({item.email})</span>
                   </p>
                   {item.organizationName ? (
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="break-words text-xs text-[var(--text-muted)]">
                       Organization: {item.organizationName}
                     </p>
                   ) : null}
                   {item.roleOrGoal ? (
-                    <p className="text-xs text-[var(--text-muted)]">Goal: {item.roleOrGoal}</p>
+                    <p className="break-words text-xs text-[var(--text-muted)]">Goal: {item.roleOrGoal}</p>
                   ) : null}
                 </div>
 
@@ -377,13 +377,13 @@ export function CvImportAdminPanel({
             return (
               <div
                 key={item.id}
-                className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
+                className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <FileUp className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
-                      <p className="font-semibold text-[var(--text-primary)]">{item.fileName}</p>
+                      <FileUp className="h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.75} />
+                      <p className="min-w-0 break-all font-semibold text-[var(--text-primary)]">{item.fileName}</p>
                       <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                         {item.status}
                       </span>
@@ -391,7 +391,7 @@ export function CvImportAdminPanel({
                         {draft.extractorEngine === "groq" ? "Groq AI" : "Local Parser"}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
+                    <p className="mt-1 break-all font-mono text-xs text-[var(--text-muted)]">
                       {item.mimeType} · uploaded {new Date(item.uploadedAt).toLocaleString()}
                     </p>
                   </div>

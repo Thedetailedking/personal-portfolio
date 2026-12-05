@@ -488,8 +488,41 @@ describe("Studio v2 reworked panels and UI controls", () => {
         ]}
       />,
     );
+    const tablist = screen.getByRole("tablist", { name: "Range" });
+    expect(tablist.className).toContain("overflow-x-auto");
+    expect(tablist.className).toMatch(/\bp-(0\.5|1)\b/);
     fireEvent.click(screen.getByRole("tab", { name: /30 Days/i }));
     expect(onTab).toHaveBeenCalledWith("30d");
+
+    // Verify CustomDateTimePicker flips to right-0 when positioned in a right-hand form column
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      left: 680,
+      right: 980,
+      top: 120,
+      bottom: 164,
+      width: 300,
+      height: 44,
+      x: 680,
+      y: 120,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    render(
+      <CustomDateTimePicker label="Right Edge Schedule" mode="datetime" value="" onChange={onDateChange} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Right Edge Schedule/i }));
+    const rightAlignedPopover = document.querySelector(".popover-enter");
+    expect(rightAlignedPopover?.className).toContain("right-0");
+    expect(rightAlignedPopover?.className).toContain("origin-top-right");
+    expect(rightAlignedPopover?.className).not.toContain("left-0");
+
+    rectSpy.mockRestore();
+    Object.defineProperty(window, "innerWidth", { value: originalInnerWidth, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: originalInnerHeight, configurable: true });
 
     expect(appendDictatedText("First sentence.", "Second sentence.")).toBe(
       "First sentence. Second sentence.",

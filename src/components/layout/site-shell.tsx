@@ -119,15 +119,15 @@ export function SiteShell({
           <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 md:h-[72px]">
             <Link
               href="/"
-              className="group inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--text-primary)]"
+              className="group inline-flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--text-primary)]"
             >
               <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-foreground)] transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] font-mono text-xs font-bold text-[var(--accent-foreground)] transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]"
                 aria-hidden="true"
               >
                 AE
               </span>
-              <span className="font-[var(--font-display)] text-[15px] font-bold tracking-tight">
+              <span className="truncate font-[var(--font-display)] text-[15px] font-bold tracking-tight">
                 {activeProfile.name}
               </span>
             </Link>

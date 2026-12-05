@@ -275,7 +275,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
 
       {/* Traffic chart + Top pages */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -322,7 +322,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
             Top Viewed Pages & Content
           </h3>
@@ -345,11 +345,11 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                         rel="noreferrer"
                         className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs transition-colors duration-150 hover:border-[var(--accent)]"
                       >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate font-medium text-[var(--text-primary)]">
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="min-w-0 truncate font-medium text-[var(--text-primary)]">
                             {row.label || (row.path === "/" ? "Home Page" : row.path)}
                           </span>
-                          <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                          <span className="max-w-[45%] truncate font-mono text-[11px] text-[var(--text-muted)]">
                             {row.path}
                           </span>
                         </span>
@@ -553,9 +553,9 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             {videoMetrics.map((metric) => (
               <div
                 key={metric.id}
-                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+                className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
               >
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
                       {metric.platform}
@@ -564,14 +564,16 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
                       {metric.recordedAt}
                     </span>
                   </div>
-                  <h4 className="text-base font-semibold text-[var(--text-primary)]">{metric.title}</h4>
+                  <h4 className="break-words text-base font-semibold text-[var(--text-primary)]">
+                    {metric.title}
+                  </h4>
                   <div className="flex flex-wrap gap-4 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                     <span>{metric.views.toLocaleString()} views</span>
                     <span>{metric.likes.toLocaleString()} likes</span>
                     <span>{metric.comments.toLocaleString()} comments</span>
                   </div>
                   {metric.notes ? (
-                    <p className="text-xs text-[var(--text-muted)]">{metric.notes}</p>
+                    <p className="break-words text-xs text-[var(--text-muted)]">{metric.notes}</p>
                   ) : null}
                 </div>
 

@@ -347,7 +347,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
 
       <div className="flex min-w-0 flex-1 items-start">
         {/* Sticky Independently-Scrollable Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-16 md:lg:top-[72px] lg:flex lg:h-[calc(100dvh-4rem)] md:lg:h-[calc(100dvh-4.5rem)] lg:flex-col">
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-[72px] lg:flex lg:h-[calc(100dvh-4.5rem)] lg:flex-col">
           <nav
             aria-label="Studio navigation"
             className="flex-1 space-y-5 overflow-y-auto p-3 overscroll-contain"

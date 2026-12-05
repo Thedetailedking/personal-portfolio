@@ -1586,21 +1586,21 @@ export function TestimonialsAdminPanel({
         {items.map((item) => (
           <div
             key={item.id}
-            className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+            className="card-surface flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
           >
             <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                   {item.status}
                 </span>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">
+                <span className="break-words text-sm font-semibold text-[var(--text-primary)]">
                   {item.authorName}
                 </span>
-                <span className="text-xs text-[var(--text-muted)]">
+                <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">
                   {item.role} · {item.organization}
                 </span>
               </div>
-              <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">“{item.quote}”</p>
+              <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">“{item.quote}”</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button variant="secondary" onClick={() => openEdit(item)}>

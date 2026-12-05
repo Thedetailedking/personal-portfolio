@@ -448,10 +448,10 @@ export function SocialStudioPanel({
         {accounts.map((acc) => (
           <div
             key={acc.id}
-            className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+            className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
           >
-            <div>
-              <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold uppercase text-[var(--accent-text)]">
                   {acc.platform}
                 </span>
@@ -461,9 +461,9 @@ export function SocialStudioPanel({
                     : "Manual Handoff"}
                 </span>
               </div>
-              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{acc.handle}</p>
+              <p className="mt-1 break-all text-sm font-semibold text-[var(--text-primary)]">{acc.handle}</p>
             </div>
-            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
               <a
                 href={acc.profileUrl}
                 target="_blank"
@@ -676,7 +676,7 @@ export function SocialStudioPanel({
             {filteredPosts.map((post) => (
               <div
                 key={post.id}
-                className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+                className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -740,9 +740,9 @@ export function SocialStudioPanel({
                     </Button>
                   </div>
                 </div>
-                <p className="whitespace-pre-line text-sm text-[var(--text-primary)]">{post.content}</p>
+                <p className="break-words whitespace-pre-line text-sm text-[var(--text-primary)]">{post.content}</p>
                 {post.statusNote ? (
-                  <p className="text-xs text-[var(--text-muted)]">{post.statusNote}</p>
+                  <p className="break-words text-xs text-[var(--text-muted)]">{post.statusNote}</p>
                 ) : null}
               </div>
             ))}

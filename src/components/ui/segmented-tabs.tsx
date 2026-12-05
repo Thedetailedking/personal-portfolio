@@ -43,14 +43,14 @@ export function SegmentedTabs({
   }
 
   return (
-    /* Complete outer frame stays whole on narrow screens while tabs scroll cleanly inside */
+    /* Complete outer frame stays whole on narrow screens while inner p-0.5 preserves active ring and shadow clearance */
     <div
-      className={`w-full max-w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 sm:w-fit ${className}`}
+      className={`w-full max-w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5 sm:w-fit ${className}`}
     >
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="flex w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {options.map((option, index) => {
           const isActive = option.value === selected;

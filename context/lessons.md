@@ -60,3 +60,9 @@
 - **Evidence:** Studio Rework and Studio v2 independent `/review` audits caught `transition-all`, undefined `var(--border)`/`var(--danger)`, and sub-44px buttons/cells inside custom pickers (`min-h-9`/`min-h-10`).
 - **Structural Guard:** `src/components/admin/__tests__/studio-ui.test.tsx` automatically scans `src/components/**/*.{ts,tsx}` during `pnpm test` for forbidden native controls, undefined tokens, and sub-`44px` classes inside `src/components/{admin,ui}`.
 - **Applies To:** `src/components/**`, `src/server/content/content-service.ts`, `src/app/layout.tsx`
+
+### Guard Narrow Viewports, Scroller Rings & Right-Column Popover Alignment
+- **Rule:** Pair `overflow-hidden` outer tablist frames with inner padding (`p-0.5`) inside `overflow-x-auto` scrollers so active rings/shadows are never clipped, add `min-w-0` + `break-words`/`break-all`/`truncate` on flex/grid cards and links, and flip wide desktop popovers horizontally (`right-0`) as well as vertically (`openAbove`) when viewport space is tight.
+- **Evidence:** Live mobile (`375px`) and right-column desktop observation + `/review` of UI Polish commit `25dc0fa` caught horizontal `left-0` clipping on `w-[500px]` `CustomDateTimePicker` inside `sm:grid-cols-2`, ring clipping inside `SegmentedTabs`, and `min-w-0` / `break-words` gaps on secondary Admin panels and `SiteShell` brand links.
+- **Structural Guard:** `src/components/admin/__tests__/studio-ui.test.tsx` verifies `SegmentedTabs` inner `overflow-x-auto` padding (`p-0.5`/`p-1`) and `CustomDateTimePicker` automatic `right-0` flip via `getBoundingClientRect()`.
+- **Applies To:** `src/components/ui/custom-datetime-picker.tsx`, `src/components/ui/segmented-tabs.tsx`, `src/components/layout/site-shell.tsx`, `src/components/admin/**`

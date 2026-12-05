@@ -373,7 +373,7 @@ export function ContentPlannerPanel({
                 ~{estimateReadingTimeMinutes(previewItem.item.body)} min read ·{" "}
                 {previewItem.item.tags.join(", ") || "No tags"}
               </p>
-              <p className="whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-4 text-sm leading-relaxed">
+              <p className="break-words whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-4 text-sm leading-relaxed">
                 {previewItem.item.body || "No full body yet."}
               </p>
             </div>
@@ -410,9 +410,9 @@ export function ContentPlannerPanel({
             return (
               <div
                 key={`${entry.kind}-${entry.item.id}`}
-                className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center"
+                className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center"
               >
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] uppercase text-[var(--text-secondary)]">
                       {entry.kind}
@@ -426,10 +426,10 @@ export function ContentPlannerPanel({
                       </span>
                     ) : null}
                   </div>
-                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  <h3 className="break-words text-base font-semibold text-[var(--text-primary)]">
                     {entry.item.title}
                   </h3>
-                  <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">
+                  <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">
                     {summaryText}
                   </p>
                 </div>
