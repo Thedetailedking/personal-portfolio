@@ -274,6 +274,8 @@ describe("Studio v2 reworked panels and UI controls", () => {
     });
     expect(screen.getByText("Active (gsk_...9999)")).toBeTruthy();
     expect(screen.getByText("Active (dg_1...5678)")).toBeTruthy();
+    expect(screen.getByText("Saved key: gsk_...9999")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Remove Groq Key/i })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Load Starter Content/i }));
     await waitFor(() => {
@@ -443,6 +445,10 @@ describe("Studio v2 reworked panels and UI controls", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Content Planner/i }));
     expect(screen.getByText(/saves privately as Draft/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^More$/i }));
+    const drawerDialog = screen.getByRole("dialog", { name: /Studio workspace directory/i });
+    expect(drawerDialog.firstElementChild?.className).toContain("max-h-[60dvh]");
   });
 
   it("supports CustomDateTimePicker, CategoryPicker custom entry, SegmentedTabs & dictation append helper", () => {

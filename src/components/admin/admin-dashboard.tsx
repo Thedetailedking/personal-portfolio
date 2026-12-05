@@ -1004,12 +1004,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[82dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
+            className="max-h-[60dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
             style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-strong)]" />
-            <div className="flex items-center justify-between pb-3">
-              <div>
+            <div className="flex items-center justify-between gap-2 pb-3">
+              <div className="min-w-0 flex-1">
                 <p className="font-mono text-xs text-[var(--text-muted)]">STUDIO SECTIONS</p>
                 <p className="truncate font-mono text-[11px] text-[var(--text-secondary)]">
                   {adminEmail}

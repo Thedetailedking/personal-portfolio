@@ -72,3 +72,9 @@
 - **Evidence:** Owner testing across ~3 browsers produced `22 views` and `12 unique visitors` because `sessionStorage` generated a new ID per tab, detail pages fired both `page_view` and `project_view`/`insight_view` into `events.length`, and signed-in admin visits were recorded alongside public traffic.
 - **Structural Guard:** `src/server/content/__tests__/studio-service.test.ts` verifies engagement events do not inflate `totalViews`, and `src/app/api/content/__tests__/studio-routes.test.ts` asserts `handleTrackAnalyticsEvent` returns `{ tracked: false, ignored: "admin" }` for valid admin sessions.
 - **Applies To:** `src/components/portfolio/analytics-tracker.tsx`, `src/server/content/api-handlers.ts`, `src/server/content/content-service.ts`, `src/components/admin/analytics-studio-panel.tsx`
+
+### Pin Active AI Models With Fallback & Cap Mobile Bottom Drawers at `60dvh`
+- **Rule:** Keep `DEFAULT_GROQ_MODEL` and `GROQ_MODELS` limited to active production models, retry HTTP `400`/`404`/`410` model/deprecation failures automatically via `resolveGroqModelCandidates()` (never masking `401` auth errors), include `min-w-0 w-full` inside `CustomSelect`, and cap mobile "More" sheets at `max-h-[60dvh] overflow-y-auto`.
+- **Evidence:** User feedback flagged retired/risky Groq models, horizontal grid overflow around Settings keys & dropdowns on mobile, and oversized `82dvh` mobile drawers.
+- **Structural Guard:** `src/lib/__tests__/studio-ai-and-secrets.test.ts` asserts model fallback recovery and retired-model mapping; `src/components/admin/__tests__/studio-ui.test.tsx` verifies `Remove Groq Key` visibility and `max-h-[60dvh]` on mobile drawers.
+- **Applies To:** `src/lib/ai-cv.ts`, `src/lib/schemas/studio.ts`, `src/components/ui/custom-select.tsx`, `src/components/admin/site-settings-panel.tsx`, `src/components/admin/admin-dashboard.tsx`, `src/components/layout/site-shell.tsx`

@@ -276,7 +276,7 @@ export function SiteShell({
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="w-full rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
+            className="max-h-[60dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
             style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--border-strong)]" />

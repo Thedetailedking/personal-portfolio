@@ -4,6 +4,7 @@ import {
   draftSocialPostsWithGroq,
   estimateReadingTimeMinutes,
   extractCvWithGroq,
+  resolveGroqModelCandidates,
   slugifyTitle,
 } from "../ai-cv";
 import { analyticsEventInputSchema, socialAccountInputSchema, videoMetricInputSchema } from "../schemas/studio";
@@ -82,6 +83,48 @@ describe("SecretBox AES-GCM encryption, Groq AI helpers & studio schemas", () =>
     expect(templateDrafts.engine).toBe("template");
     expect(templateDrafts.drafts.x.length).toBeLessThanOrEqual(280);
     expect(templateDrafts.drafts.linkedin).toContain("Practical AI Evals");
+
+    expect(resolveGroqModelCandidates("mixtral-8x7b-32768")).toEqual([
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+    ]);
+
+    const fallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "model_decommissioned" } }), { status: 400 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    linkedin: "Recovered with fallback GPT-OSS model.",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    const recoveredDrafts = await draftSocialPostsWithGroq(
+      {
+        title: "AI Fallback",
+        summary: "Model fallback resilience verification summary.",
+        kind: "insight",
+        url: "https://augustine.dev/insights/fallback",
+        platforms: ["linkedin"],
+      },
+      {
+        apiKey: "gsk_test_123456",
+        model: "llama-3.3-70b-versatile",
+        fetchImpl: fallbackFetch as unknown as typeof fetch,
+      },
+    );
+    expect(recoveredDrafts.engine).toBe("groq");
+    expect(fallbackFetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fallbackFetch.mock.calls[1]?.[1]?.body)).model).toBe("openai/gpt-oss-120b");
   });
 
   it("validates studio analytics, social account, and video metric schemas", () => {

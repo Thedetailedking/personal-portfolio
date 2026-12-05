@@ -10,6 +10,14 @@
 
 ## Current Status
 
+- **Settings Responsive Key Cards, Verified Groq Models & 60% Mobile More Drawer (Complete & Verified 2026-12-05):**
+  - **Implemented Scope (`src/lib/{ai-cv,schemas/studio}.ts`, `src/components/ui/custom-select.tsx`, `src/components/admin/{site-settings-panel,admin-dashboard}.tsx`, `src/components/layout/site-shell.tsx`):**
+    - Verified Groq's active production models (`openai/gpt-oss-120b` default and `openai/gpt-oss-20b` ultra-fast alongside `llama-3.3-70b-versatile` / `llama-3.1-8b-instant`), removed retired `mixtral-8x7b-32768` & `gemma2-9b-it`, and added `resolveGroqModelCandidates()` automatic fallback retry in `callGroqJson()` on HTTP `400`/`404`/`410` model/availability errors.
+    - Reorganized `SiteSettingsPanel` keys form into mobile-first provider cards (`Groq AI` and `Deepgram Speech`) showing each masked saved key hint alongside an inline **Remove Key** button right inside its own card, and added `min-w-0 w-full` in `CustomSelect` so inputs and dropdowns never overflow `375px` mobile screens.
+    - Adjusted both Studio and public mobile **"More"** bottom sheets to `max-h-[60dvh] overflow-y-auto` so scrolling navigation stays roomy without covering 80% of the screen.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 21 test files, 93/93 passed (`86.08%` stmts, `84.46%` funcs, `87.97%` lines); `pnpm build`: Next.js 16.5.0 compiled cleanly across 33/33 pages; `graphify update .`: `1,779` nodes, `4,403` edges, `120` communities.
+
 - **Analytics Accuracy & Chart Polish (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`src/components/ui/segmented-tabs.tsx`, `src/components/admin/analytics-studio-panel.tsx`, `src/components/portfolio/analytics-tracker.tsx`, `src/server/content/{api-handlers,content-service}.ts`):**
     - Made `SegmentedTabs` huggable (`w-fit max-w-full`) across mobile and desktop so compact 2-tab switchers (`7 Days | 30 Days`) never leave empty horizontal dead space while longer tab lists cap at container width and scroll inside.

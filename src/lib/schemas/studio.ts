@@ -14,7 +14,7 @@ export const integrationSettingsInputSchema = z.object({
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.string().trim().min(10, "Groq API key looks too short").max(300).optional(),
   ),
-  groqModel: singleLineText(3, 80, "Groq model").default("llama-3.3-70b-versatile"),
+  groqModel: singleLineText(3, 80, "Groq model").default("openai/gpt-oss-120b"),
   clearGroqKey: z.boolean().optional(),
   deepgramApiKey: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),

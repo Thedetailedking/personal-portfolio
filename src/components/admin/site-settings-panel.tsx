@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Database, KeyRound, Mic, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  Database,
+  KeyRound,
+  Mic,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import type { IntegrationSettingsPublic } from "@/lib/schemas/studio";
@@ -13,11 +21,12 @@ interface SiteSettingsPanelProps {
   onError: (message: string) => void;
 }
 
+const DEFAULT_MODEL_ID = "openai/gpt-oss-120b";
 const GROQ_MODELS = [
-  { value: "llama-3.3-70b-versatile", label: "llama-3.3-70b-versatile (Recommended)" },
-  { value: "llama-3.1-8b-instant", label: "llama-3.1-8b-instant (Fastest)" },
-  { value: "mixtral-8x7b-32768", label: "mixtral-8x7b-32768" },
-  { value: "gemma2-9b-it", label: "gemma2-9b-it" },
+  { value: "openai/gpt-oss-120b", label: "OpenAI GPT-OSS 120B (Recommended)" },
+  { value: "openai/gpt-oss-20b", label: "OpenAI GPT-OSS 20B (Fastest)" },
+  { value: "llama-3.3-70b-versatile", label: "Llama 3.3 70B Versatile" },
+  { value: "llama-3.1-8b-instant", label: "Llama 3.1 8B Instant" },
 ];
 
 export function SiteSettingsPanel({
@@ -27,7 +36,7 @@ export function SiteSettingsPanel({
 }: SiteSettingsPanelProps) {
   const [settings, setSettings] = useState<IntegrationSettingsPublic | null>(null);
   const [groqApiKey, setGroqApiKey] = useState("");
-  const [groqModel, setGroqModel] = useState("llama-3.3-70b-versatile");
+  const [groqModel, setGroqModel] = useState(DEFAULT_MODEL_ID);
   const [deepgramApiKey, setDeepgramApiKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -47,7 +56,9 @@ export function SiteSettingsPanel({
       .then((data) => {
         if (!active) return;
         setSettings(data);
-        setGroqModel(data.groqModel);
+        setGroqModel(
+          GROQ_MODELS.some((m) => m.value === data.groqModel) ? data.groqModel : DEFAULT_MODEL_ID,
+        );
       })
       .catch((error) => {
         if (!active) return;
@@ -139,7 +150,7 @@ export function SiteSettingsPanel({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       <div>
         <h2 className="text-xl font-bold text-[var(--text-primary)]">
           AI Keys, Voice Dictation & Integrations
@@ -150,65 +161,65 @@ export function SiteSettingsPanel({
       </div>
 
       {/* Integration Status */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center justify-between">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Groq AI</span>
-            <KeyRound className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+            <KeyRound className="h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+          <p className="mt-2 break-words text-sm font-semibold text-[var(--text-primary)]">
             {settings?.groqConfigured
               ? settings.groqKeyHint
                 ? `Active (${settings.groqKeyHint})`
                 : "Active (Environment Key)"
               : "Not Configured"}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <p className="mt-1 break-words text-xs text-[var(--text-muted)]">
             Model: {settings?.groqModel ?? groqModel}
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">
               Deepgram Voice
             </span>
-            <Mic className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+            <Mic className="h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+          <p className="mt-2 break-words text-sm font-semibold text-[var(--text-primary)]">
             {settings?.deepgramConfigured
               ? settings.deepgramKeyHint
                 ? `Active (${settings.deepgramKeyHint})`
                 : "Active (Environment Key)"
               : "Not Configured"}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <p className="mt-1 break-words text-xs text-[var(--text-muted)]">
             Nova-3 speech-to-text across writing fields
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Convex DB</span>
-            <Database className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+            <Database className="h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+          <p className="mt-2 break-words text-sm font-semibold text-[var(--text-primary)]">
             {settings?.convexConfigured ? "Connected (Live Cloud)" : "In-Memory Local Mode"}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <p className="mt-1 break-words text-xs text-[var(--text-muted)]">
             Server-side queries & media storage
           </p>
         </div>
 
-        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium uppercase text-[var(--text-muted)]">Resend Email</span>
-            <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.75} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+          <p className="mt-2 break-words text-sm font-semibold text-[var(--text-primary)]">
             {settings?.resendConfigured ? "Configured" : "Not Configured"}
           </p>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <p className="mt-1 break-words text-xs text-[var(--text-muted)]">
             Enquiry notifications & digests
           </p>
         </div>
@@ -217,43 +228,101 @@ export function SiteSettingsPanel({
       {/* Groq & Deepgram API Keys Form */}
       <form
         onSubmit={handleSaveSettings}
-        className="space-y-5 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
+        className="min-w-0 space-y-5 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5"
       >
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
             AI & Speech API Keys (Encrypted at Rest)
           </h3>
           <p className="text-xs text-[var(--text-secondary)]">
-            Both keys are encrypted with AES-256-GCM on the server and never sent back to your browser in plaintext after saving.
+            Keys are encrypted with AES-256-GCM on the server. Masked prefixes stay visible below so you can inspect or delete saved keys anytime.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Groq API Key {settings?.groqKeyHint ? `(current: ${settings.groqKeyHint})` : ""}
-            </span>
-            <input
-              type="password"
-              value={groqApiKey}
-              onChange={(e) => setGroqApiKey(e.target.value)}
-              placeholder={settings?.groqKeyHint ? "Paste new Groq key to replace..." : "gsk_..."}
-              className={INPUT_CLASSES}
-            />
-          </label>
-          <CustomSelect
-            label="Default Groq Model"
-            value={groqModel}
-            options={GROQ_MODELS}
-            onChange={setGroqModel}
-          />
+        {/* Provider 1: Groq AI Key & Model */}
+        <div className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Groq AI</p>
+              <p className="font-mono text-xs text-[var(--text-muted)] break-all">
+                {settings?.groqKeyHint
+                  ? `Saved key: ${settings.groqKeyHint}`
+                  : settings?.groqConfigured
+                    ? "Active via server environment variable"
+                    : "No saved key yet"}
+              </p>
+            </div>
+            {settings?.groqKeyHint ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={saving}
+                onClick={() => void handleClearKey("groq")}
+                className="px-3 text-xs text-[var(--status-danger)]"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                Remove Groq Key
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1.5">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {settings?.groqKeyHint ? "Replace Groq API Key" : "Groq API Key"}
+              </span>
+              <input
+                type="password"
+                value={groqApiKey}
+                onChange={(e) => setGroqApiKey(e.target.value)}
+                placeholder={settings?.groqKeyHint ? "Paste new Groq key to replace..." : "gsk_..."}
+                className={INPUT_CLASSES}
+              />
+            </label>
+            <div className="min-w-0 space-y-1.5">
+              <CustomSelect
+                label="Default Groq Model"
+                value={groqModel}
+                options={GROQ_MODELS}
+                onChange={setGroqModel}
+              />
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Auto-falls back to GPT-OSS 120B if a model is unavailable on your tier.
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="border-t border-[var(--border-subtle)] pt-4">
-          <label className="block space-y-1.5">
+        {/* Provider 2: Deepgram Voice Key */}
+        <div className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Deepgram Speech</p>
+              <p className="font-mono text-xs text-[var(--text-muted)] break-all">
+                {settings?.deepgramKeyHint
+                  ? `Saved key: ${settings.deepgramKeyHint}`
+                  : settings?.deepgramConfigured
+                    ? "Active via server environment variable"
+                    : "No saved key yet"}
+              </p>
+            </div>
+            {settings?.deepgramKeyHint ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={saving}
+                onClick={() => void handleClearKey("deepgram")}
+                className="px-3 text-xs text-[var(--status-danger)]"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                Remove Deepgram Key
+              </Button>
+            ) : null}
+          </div>
+
+          <label className="block min-w-0 space-y-1.5">
             <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Deepgram API Key{" "}
-              {settings?.deepgramKeyHint ? `(current: ${settings.deepgramKeyHint})` : "(for Studio microphone dictation)"}
+              {settings?.deepgramKeyHint ? "Replace Deepgram API Key" : "Deepgram API Key"}
             </span>
             <input
               type="password"
@@ -272,31 +341,11 @@ export function SiteSettingsPanel({
             <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
             {saving ? "Saving..." : "Save API Settings"}
           </Button>
-          {settings?.groqKeyHint ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={saving}
-              onClick={() => void handleClearKey("groq")}
-            >
-              Remove Groq Key
-            </Button>
-          ) : null}
-          {settings?.deepgramKeyHint ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={saving}
-              onClick={() => void handleClearKey("deepgram")}
-            >
-              Remove Deepgram Key
-            </Button>
-          ) : null}
         </div>
       </form>
 
       {/* Starter Portfolio Seeder */}
-      <div className="flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-[var(--text-primary)]">
             Load Starter Portfolio Content

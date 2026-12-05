@@ -1,8 +1,17 @@
 import { cvExtractionDraftSchema, type CvExtractionDraft } from "./schemas/admin";
 import type { SocialPlatform } from "./schemas/studio";
 
-export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+const GROQ_FALLBACK_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] as const;
+const RETIRED_GROQ_MODELS = new Set(["mixtral-8x7b-32768", "gemma2-9b-it"]);
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+export function resolveGroqModelCandidates(requestedModel?: string): string[] {
+  const cleaned = requestedModel?.trim();
+  const primary =
+    cleaned && !RETIRED_GROQ_MODELS.has(cleaned) ? cleaned : DEFAULT_GROQ_MODEL;
+  return Array.from(new Set([primary, ...GROQ_FALLBACK_MODELS]));
+}
 
 export function slugifyTitle(title: string): string {
   return title
@@ -55,36 +64,50 @@ async function callGroqJson(
   opts: GroqClientOptions,
 ): Promise<unknown> {
   const fetchFn = opts.fetchImpl ?? fetch;
-  const response = await fetchFn(GROQ_CHAT_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${opts.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: opts.model || DEFAULT_GROQ_MODEL,
-      temperature: 0.2,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
+  const candidates = resolveGroqModelCandidates(opts.model);
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    throw new Error(`Groq API error (${response.status}): ${errorText.slice(0, 180)}`);
+  for (let index = 0; index < candidates.length; index++) {
+    const candidateModel = candidates[index]!;
+    const response = await fetchFn(GROQ_CHAT_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${opts.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: candidateModel,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      lastError = new Error(`Groq API error (${response.status}): ${errorText.slice(0, 180)}`);
+      // Retry with fallback model only on model/availability errors, never on auth errors (401/403).
+      const isModelIssue = response.status === 400 || response.status === 404 || response.status === 410;
+      if (isModelIssue && index < candidates.length - 1) {
+        continue;
+      }
+      throw lastError;
+    }
+
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) {
+      throw new Error("Groq API returned empty completion content");
+    }
+    return JSON.parse(content) as unknown;
   }
 
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("Groq API returned empty completion content");
-  }
-  return JSON.parse(content) as unknown;
+  throw lastError ?? new Error("Groq API request failed");
 }
 
 export async function extractCvWithGroq(

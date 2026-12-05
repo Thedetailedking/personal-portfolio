@@ -89,7 +89,7 @@ export function CustomSelect({
   }
 
   return (
-    <div ref={containerRef} className={`relative ${className}`.trim()}>
+    <div ref={containerRef} className={`relative min-w-0 w-full ${className}`.trim()}>
       {label ? (
         <label
           htmlFor={controlId}
