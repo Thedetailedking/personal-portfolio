@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Briefcase, GraduationCap } from "lucide-react";
+import { CareerJourneyShowcase } from "@/components/portfolio/career-journey";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import { groupSkillsByCategory } from "@/lib/skill-groups";
+import { groupSkillsByCategory, summarizeSkillGroups } from "@/lib/skill-groups";
 import { getPublicSiteProfile, listPublicSkills } from "@/server/content/content-service";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 
 export default async function AboutPage() {
   const [profile, skills] = await Promise.all([getPublicSiteProfile(), listPublicSkills()]);
-  const grouped = groupSkillsByCategory(skills);
+  const grouped = summarizeSkillGroups(groupSkillsByCategory(skills), 8);
+  const journeyStages = profile.careerJourney ?? [];
+  const experienceItems = profile.experienceEntries ?? [];
+  const educationItems = profile.educationEntries ?? [];
 
   return (
     <div className="min-w-0 space-y-14">
@@ -69,12 +73,98 @@ export default async function AboutPage() {
         </div>
       </section>
 
+      {journeyStages.length > 0 ? (
+        <section className="space-y-6">
+          <SectionHeader
+            index="02"
+            label="Progression"
+            title="How My Engineering Craft Evolved"
+            description="Step through the stages from foundational HTML & CSS in 2020 through UI/UX design, marketing, automation, and applied AI."
+          />
+          <CareerJourneyShowcase stages={journeyStages} />
+        </section>
+      ) : null}
+
+      {experienceItems.length > 0 || educationItems.length > 0 ? (
+        <section className="space-y-6">
+          <SectionHeader
+            index="03"
+            label="Background"
+            title="Experience & Education"
+            description="Practical delivery roles alongside structured study and technical research."
+          />
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <div className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">
+              <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--accent-text)]">
+                <Briefcase className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Experience</span>
+              </div>
+              <div className="space-y-4">
+                {experienceItems.map((exp, idx) => (
+                  <div
+                    key={`${exp.role}-${idx}`}
+                    className="border-t border-[var(--border-subtle)] pt-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{exp.role}</h3>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{exp.period}</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--accent-text)]">
+                      {exp.organization}
+                    </p>
+                    <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
+                      {exp.summary}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">
+              <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--accent-text)]">
+                <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Education & Credentials</span>
+              </div>
+              <div className="space-y-4">
+                {educationItems.map((edu, idx) => (
+                  <div
+                    key={`${edu.credential}-${idx}`}
+                    className="border-t border-[var(--border-subtle)] pt-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        {edu.credential}
+                      </h3>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{edu.period}</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--accent-text)]">
+                      {edu.institution}
+                    </p>
+                    {edu.details ? (
+                      <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
+                        {edu.details}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="space-y-6">
         <SectionHeader
-          index="02"
+          index="04"
           label="Capabilities"
           title="Skills & Areas of Expertise"
           description="Grouped by how I contribute to engineering teams and business workflows."
+          action={
+            <Button href="/skills" variant="secondary">
+              <span>All Skills ({skills.length})</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+          }
         />
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {grouped.map((group) => (
@@ -92,6 +182,11 @@ export default async function AboutPage() {
                     {skill.name}
                   </li>
                 ))}
+                {group.overflowCount > 0 ? (
+                  <li className="rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs text-[var(--accent-text)]">
+                    +{group.overflowCount} more
+                  </li>
+                ) : null}
               </ul>
             </div>
           ))}

@@ -47,7 +47,7 @@ export function escapeHtml(value: string): string {
 }
 
 const ENQUIRY_TYPE_LABELS: Record<Enquiry["type"], string> = {
-  mentorship: "Personal Mentorship (₦100,000)",
+  mentorship: "1-on-1 Personal Training (₦100,000)",
   organization: "Organizational Engagement",
   general: "General Contact",
 };

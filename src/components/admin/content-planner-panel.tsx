@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Calendar, Eye, ExternalLink, Lightbulb, RotateCcw, Send, Sparkles } from "lucide-react";
+import { Calendar, Eye, ExternalLink, Lightbulb, Pencil, RotateCcw, Send, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,6 +17,8 @@ interface ContentPlannerPanelProps {
   insights: Insight[];
   onRefresh: () => Promise<void>;
   onJumpToSection: (section: "projects" | "insights" | "social") => void;
+  onEditItem?: (kind: "project" | "insight", id: string) => void;
+  onAskDelete?: (opts: { title: string; description: string; endpoint: string }) => void;
   onDraftSocialFromSource: (source: {
     sourceType: "project" | "insight";
     sourceId: string;
@@ -47,6 +49,8 @@ export function ContentPlannerPanel({
   insights,
   onRefresh,
   onJumpToSection,
+  onEditItem,
+  onAskDelete,
   onDraftSocialFromSource,
   onNotify,
   onError,
@@ -87,6 +91,17 @@ export function ContentPlannerPanel({
     }
     saveDraftValue(QUICK_IDEA_STORAGE_KEY, { ideaKind, ideaTitle, ideaNote });
   }, [ideaKind, ideaTitle, ideaNote]);
+
+  useEffect(() => {
+    if (!previewItem) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreviewItem(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewItem]);
 
   const combined: PlannerItem[] = [
     ...projects.map((item) => ({ kind: "project" as const, item })),
@@ -343,51 +358,6 @@ export function ContentPlannerPanel({
         />
       </div>
 
-      {/* Live preview drawer */}
-      {previewItem ? (
-        <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--accent)] bg-[var(--bg-surface)] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="font-mono text-xs uppercase text-[var(--accent-text)]">
-                In-Studio Preview ({previewItem.kind})
-              </span>
-              <h3 className="text-lg font-bold text-[var(--text-primary)]">
-                {previewItem.item.title}
-              </h3>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setPreviewItem(null)}
-              className="px-3 text-xs"
-            >
-              Close Preview
-            </Button>
-          </div>
-          {previewItem.kind === "insight" ? (
-            <div className="space-y-2 text-sm text-[var(--text-secondary)]">
-              <p className="font-medium text-[var(--text-primary)]">
-                {previewItem.item.summary}
-              </p>
-              <p className="font-mono text-xs text-[var(--text-muted)]">
-                ~{estimateReadingTimeMinutes(previewItem.item.body)} min read ·{" "}
-                {previewItem.item.tags.join(", ") || "No tags"}
-              </p>
-              <p className="break-words whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-4 text-sm leading-relaxed">
-                {previewItem.item.body || "No full body yet."}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2 text-sm text-[var(--text-secondary)]">
-              <p>{previewItem.item.summary}</p>
-              <p className="font-mono text-xs text-[var(--text-muted)]">
-                Stack: {previewItem.item.technologies.join(", ")}
-              </p>
-            </div>
-          )}
-        </div>
-      ) : null}
-
       {/* Content Board */}
       {filtered.length === 0 ? (
         <EmptyState
@@ -410,7 +380,7 @@ export function ContentPlannerPanel({
             return (
               <div
                 key={`${entry.kind}-${entry.item.id}`}
-                className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center"
+                className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -434,74 +404,222 @@ export function ContentPlannerPanel({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setPreviewItem(entry)}
-                    className="px-3 text-xs"
-                  >
-                    <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Preview
-                  </Button>
-
-                  {entry.item.status !== "published" ? (
-                    <Button
-                      type="button"
-                      disabled={busyId === entry.item.id}
-                      onClick={() => setEntryStatus(entry, "published")}
-                      className="px-3 text-xs"
-                    >
-                      Publish Live
-                    </Button>
-                  ) : (
-                    <a
-                      href={liveHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-                    >
-                      View Live
-                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </a>
-                  )}
-
-                  {entry.kind === "insight" && entry.item.status === "draft" ? (
+                {/* Uniform Action Bar on Mobile (2-col grid) & Desktop */}
+                <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     <Button
                       type="button"
                       variant="secondary"
-                      disabled={busyId === entry.item.id}
-                      onClick={() => setEntryStatus(entry, "scheduled")}
-                      className="px-3 text-xs"
+                      onClick={() => onEditItem?.(entry.kind, entry.item.id)}
+                      className="w-full px-3 text-xs sm:w-auto"
                     >
-                      <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      Schedule
+                      <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      Edit
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setPreviewItem(entry)}
+                      className="w-full px-3 text-xs sm:w-auto"
+                    >
+                      <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      Preview
+                    </Button>
+
+                    {entry.item.status !== "published" ? (
+                      <Button
+                        type="button"
+                        disabled={busyId === entry.item.id}
+                        onClick={() => setEntryStatus(entry, "published")}
+                        className="w-full px-3 text-xs sm:w-auto"
+                      >
+                        Publish Live
+                      </Button>
+                    ) : (
+                      <a
+                        href={liveHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] sm:w-auto"
+                      >
+                        View Live
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      </a>
+                    )}
+
+                    {entry.kind === "insight" && entry.item.status === "draft" ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busyId === entry.item.id}
+                        onClick={() => setEntryStatus(entry, "scheduled")}
+                        className="w-full px-3 text-xs sm:w-auto"
+                      >
+                        <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                        Schedule
+                      </Button>
+                    ) : null}
+
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() =>
+                        onDraftSocialFromSource({
+                          sourceType: entry.kind,
+                          sourceId: entry.item.id,
+                          title: entry.item.title,
+                          summary: summaryText,
+                          url: `${origin}${liveHref}`,
+                        })
+                      }
+                      className="w-full px-3 text-xs sm:w-auto"
+                    >
+                      <Send className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      Draft Socials
+                    </Button>
+                  </div>
+
+                  {onAskDelete ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() =>
+                        onAskDelete({
+                          title: `Delete "${entry.item.title}"?`,
+                          description: `This permanently removes this ${entry.kind} from your portfolio.`,
+                          endpoint:
+                            entry.kind === "project"
+                              ? `/api/admin/projects/${entry.item.id}`
+                              : `/api/admin/insights/${entry.item.id}`,
+                        })
+                      }
+                      className="w-full px-3 text-xs text-[var(--status-danger)] sm:w-auto"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      Delete
                     </Button>
                   ) : null}
-
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      onDraftSocialFromSource({
-                        sourceType: entry.kind,
-                        sourceId: entry.item.id,
-                        title: entry.item.title,
-                        summary: summaryText,
-                        url: `${origin}${liveHref}`,
-                      })
-                    }
-                    className="px-3 text-xs"
-                  >
-                    <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Draft Socials
-                  </Button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      {/* In-Viewport Preview Modal / Mobile Bottom Sheet */}
+      {previewItem ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewItem.item.title}`}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-4"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="popover-enter flex max-h-[82dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-popover)] shadow-[var(--shadow-card-hover)]"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] p-4 sm:p-5">
+              <div className="min-w-0">
+                <span className="font-mono text-xs uppercase text-[var(--accent-text)]">
+                  In-Studio Preview · {previewItem.kind} ({previewItem.item.status})
+                </span>
+                <h3 className="mt-0.5 break-words text-lg font-bold text-[var(--text-primary)]">
+                  {previewItem.item.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close preview"
+                onClick={() => setPreviewItem(null)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-5 w-5" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm text-[var(--text-secondary)] sm:p-5 overscroll-contain">
+              {previewItem.kind === "insight" ? (
+                <>
+                  <p className="break-words font-medium text-[var(--text-primary)]">
+                    {previewItem.item.summary}
+                  </p>
+                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                    ~{estimateReadingTimeMinutes(previewItem.item.body)} min read ·{" "}
+                    {previewItem.item.tags.join(", ") || "No tags"}
+                  </p>
+                  <p className="break-words whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-4 text-sm leading-relaxed">
+                    {previewItem.item.body || "No full body yet."}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="break-words font-medium text-[var(--text-primary)]">
+                    {previewItem.item.summary}
+                  </p>
+                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                    Category: {previewItem.item.category} · Stack:{" "}
+                    {previewItem.item.technologies.join(", ")}
+                  </p>
+                  <div className="space-y-2 rounded-[var(--radius-control)] bg-[var(--bg-subtle)] p-4 text-xs leading-relaxed">
+                    <p>
+                      <strong className="text-[var(--text-primary)]">Problem:</strong>{" "}
+                      {previewItem.item.problem}
+                    </p>
+                    <p>
+                      <strong className="text-[var(--text-primary)]">Approach:</strong>{" "}
+                      {previewItem.item.approach}
+                    </p>
+                    <p>
+                      <strong className="text-[var(--text-primary)]">Results:</strong>{" "}
+                      {previewItem.item.results}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] p-4 sm:px-5">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  const target = previewItem;
+                  setPreviewItem(null);
+                  onEditItem?.(target.kind, target.item.id);
+                }}
+                className="px-3 text-xs"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Open in Editor
+              </Button>
+              {previewItem.item.status !== "published" ? (
+                <Button
+                  type="button"
+                  disabled={busyId === previewItem.item.id}
+                  onClick={async () => {
+                    const target = previewItem;
+                    await setEntryStatus(target, "published");
+                    setPreviewItem(null);
+                  }}
+                  className="px-3 text-xs"
+                >
+                  Publish Live
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setPreviewItem(null)}
+                className="px-3 text-xs"
+              >
+                Close Preview
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

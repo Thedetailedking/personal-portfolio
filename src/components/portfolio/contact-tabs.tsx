@@ -6,14 +6,14 @@ import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 const TAB_OPTIONS = [
   { value: "general", label: "General Contact" },
-  { value: "mentorship", label: "Personal Mentorship" },
+  { value: "mentorship", label: "1-on-1 Training" },
   { value: "organization", label: "Organizational Engagement" },
 ];
 
 const TAB_DESCRIPTIONS: Record<EnquiryFormType, string> = {
   general: "Reach out about engineering roles, collaborations, speaking, or general questions.",
   mentorship:
-    "Apply for 1-on-1 personal mentorship (₦100,000 per person, weekly live sessions, private group after payment confirmation).",
+    "Apply for result-based 1-on-1 personal training (₦100,000 per person, weekly live sessions aligned to your learning target).",
   organization:
     "Enquire for schools, companies, or teams regarding staff training, AI implementation, or software development.",
 };
@@ -39,7 +39,7 @@ export function ContactTabs({ initialTab = "general" }: { initialTab?: EnquiryFo
           type={activeTab}
           submitLabel={
             activeTab === "mentorship"
-              ? "Submit mentorship enquiry"
+              ? "Submit training enquiry"
               : activeTab === "organization"
                 ? "Submit organizational enquiry"
                 : "Send message"

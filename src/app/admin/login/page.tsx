@@ -43,7 +43,7 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
           Sign in
         </h1>
         <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-          Manage projects, insights, resources, mentorship enquiries, and private CV imports.
+          Manage projects, insights, resources, 1-on-1 training enquiries, and private CV imports.
         </p>
 
         <div className="mt-6">

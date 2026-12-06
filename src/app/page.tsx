@@ -4,15 +4,18 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Briefcase,
   Building2,
   FolderGit2,
+  GraduationCap,
   PlayCircle,
-  Quote,
   Users,
 } from "lucide-react";
+import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
+import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import { groupSkillsByCategory } from "@/lib/skill-groups";
+import { groupSkillsByCategory, summarizeSkillGroups } from "@/lib/skill-groups";
 import {
   getPublicSiteProfile,
   listPublicInsights,
@@ -41,6 +44,9 @@ export default async function HomePage() {
   ]);
 
   const groupedSkills = groupSkillsByCategory(skills);
+  const summarizedSkills = summarizeSkillGroups(groupedSkills, 6);
+  const experienceItems = (profile.experienceEntries ?? []).slice(0, 3);
+  const educationItems = (profile.educationEntries ?? []).slice(0, 2);
 
   return (
     <div className="min-w-0 space-y-16 md:space-y-20">
@@ -127,17 +133,7 @@ export default async function HomePage() {
               className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div className="min-w-0">
-                {project.coverImage ? (
-                  <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                    <Image
-                      src={project.coverImage}
-                      alt={project.title}
-                      fill
-                      unoptimized
-                      className="object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
-                    />
-                  </div>
-                ) : null}
+                <ProjectVisualStage project={project} className="mb-4" />
                 <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
                 <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
                   {project.title}
@@ -171,22 +167,33 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. Skills & Capabilities */}
+      {/* 3. Skills & Capabilities (Capped Preview + Dedicated /skills Route) */}
       <section className="space-y-6">
         <SectionHeader
           index="02"
           label="Capabilities"
           title="Skills & Technical Focus"
-          description="Core engineering capabilities across applied AI, automation, and full-stack product delivery."
+          description="Core highlights per discipline—open the dedicated Skills view to inspect the full stack."
+          action={
+            <Button href="/skills" variant="secondary">
+              <span>All Skills ({skills.length})</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+          }
         />
 
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          {groupedSkills.map((group) => (
+          {summarizedSkills.map((group) => (
             <div
               key={group.key}
               className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
             >
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
+                <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                  {group.totalCount}
+                </span>
+              </div>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {group.items.map((skill) => (
                   <li
@@ -196,16 +203,102 @@ export default async function HomePage() {
                     {skill.name}
                   </li>
                 ))}
+                {group.overflowCount > 0 ? (
+                  <li>
+                    <Link
+                      href="/skills"
+                      className="inline-flex rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-text)] hover:underline"
+                    >
+                      +{group.overflowCount} more
+                    </Link>
+                  </li>
+                ) : null}
               </ul>
             </div>
           ))}
         </div>
       </section>
 
+      {/* 3B. Experience & Education */}
+      {experienceItems.length > 0 || educationItems.length > 0 ? (
+        <section className="space-y-6">
+          <SectionHeader
+            index="03"
+            label="Background"
+            title="Experience & Education"
+            description="Practical engineering delivery paired with continuous technical research and growth."
+            action={
+              <Button href="/about" variant="secondary">
+                <span>Full Journey & Bio</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            }
+          />
+
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <div className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">
+              <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--accent-text)]">
+                <Briefcase className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Experience</span>
+              </div>
+              <div className="space-y-4">
+                {experienceItems.map((exp, idx) => (
+                  <div
+                    key={`${exp.role}-${idx}`}
+                    className="border-t border-[var(--border-subtle)] pt-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{exp.role}</h3>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{exp.period}</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--accent-text)]">
+                      {exp.organization}
+                    </p>
+                    <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
+                      {exp.summary}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">
+              <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--accent-text)]">
+                <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Education & Credentials</span>
+              </div>
+              <div className="space-y-4">
+                {educationItems.map((edu, idx) => (
+                  <div
+                    key={`${edu.credential}-${idx}`}
+                    className="border-t border-[var(--border-subtle)] pt-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        {edu.credential}
+                      </h3>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{edu.period}</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--accent-text)]">
+                      {edu.institution}
+                    </p>
+                    {edu.details ? (
+                      <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
+                        {edu.details}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {/* 4. Latest Insights */}
       <section className="space-y-6">
         <SectionHeader
-          index="03"
+          index="04"
           label="Insights"
           title="Latest Articles, Notes & Videos"
           description="Lessons from building and evaluating real-world AI systems."
@@ -276,7 +369,7 @@ export default async function HomePage() {
       {/* 5. Free Resources */}
       <section className="space-y-6">
         <SectionHeader
-          index="04"
+          index="05"
           label="Resources"
           title="Free Tools, Code & Guides"
           description="Open repositories, walkthroughs, and checklists—accessible immediately with no signup gate."
@@ -339,13 +432,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Mentorship & Organizational Engagements */}
+      {/* 6. 1-on-1 Personal Training & Organizational Engagements */}
       <section className="space-y-6">
         <SectionHeader
-          index="05"
+          index="06"
           label="Engagements"
-          title="Mentorship & Organizational Work"
-          description="Structured 1-on-1 guidance for individuals and practical AI delivery for organizations."
+          title="1-on-1 Training & Organizational Work"
+          description="Result-based personal training aligned with your learning target, plus practical AI delivery for organizations."
         />
 
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
@@ -354,24 +447,22 @@ export default async function HomePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                   <Users className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Personal Mentorship</span>
+                  <span>1-on-1 Personal Training</span>
                 </span>
                 <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
                   {profile.mentorshipFeeNgn}
                 </span>
               </div>
               <h3 className="mt-3 text-xl font-semibold text-[var(--text-primary)]">
-                1-on-1 Weekly Live Mentorship
+                Result-Based Personal Training
               </h3>
               <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                Tailored guidance for your field and engineering goals, weekly live teaching and
-                mentorship meetings, plus access to the private communication group after payment
-                confirmation.
+                Direct 1-on-1 training aligned around what you want to learn and build, with weekly live teaching sessions and private group support after payment confirmation.
               </p>
             </div>
             <div className="mt-6">
-              <Button href="/mentorship" className="w-full sm:w-auto">
-                <span>View Mentorship Details</span>
+              <Button href="/training" className="w-full sm:w-auto">
+                <span>View Training Program</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Button>
             </div>
@@ -410,72 +501,31 @@ export default async function HomePage() {
       {/* 7. Testimonials */}
       <section className="space-y-6">
         <SectionHeader
-          index="06"
+          index="07"
           label="Testimonials"
-          title="What Teams & Mentees Say"
+          title="What Teams & Learners Say"
         />
-
-        <div className="grid min-w-0 gap-4 md:grid-cols-3">
-          {testimonials.map((item) => (
-            <figure
-              key={item.id}
-              className="card-surface flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-            >
-              <div className="min-w-0">
-                <Quote
-                  className="h-5 w-5 text-[var(--accent-text)]"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                <blockquote className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  “{item.quote}”
-                </blockquote>
-              </div>
-              <figcaption className="mt-5 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-3">
-                {item.avatarUrl ? (
-                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                    <Image
-                      src={item.avatarUrl}
-                      alt={item.authorName}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </div>
-                ) : null}
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {item.authorName}
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {item.role} · {item.organization}
-                  </p>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+        <TestimonialsShowcase testimonials={testimonials} />
       </section>
 
       {/* 8. Contact Invitation */}
       <section className="card-surface rounded-[var(--radius-card)] p-6 sm:p-8">
         <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-text)]">
-          07 / CONTACT
+          08 / CONTACT
         </p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Have a role, AI project, or mentorship goal in mind?
+          Have a role, AI project, or 1-on-1 training goal in mind?
         </h2>
         <p className="mt-2 max-w-2xl text-base leading-6 text-[var(--text-secondary)]">
-          Choose the dedicated enquiry form that fits your request—general contact, personal
-          mentorship, or organizational engagement.
+          Choose the dedicated enquiry form that fits your request—general contact, 1-on-1 personal training, or organizational engagement.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Button href="/contact" className="w-full sm:w-auto">
             <span>Go to Contact Forms</span>
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Button>
-          <Button href="/mentorship" variant="secondary" className="w-full sm:w-auto">
-            <span>Mentorship Program</span>
+          <Button href="/training" variant="secondary" className="w-full sm:w-auto">
+            <span>1-on-1 Training Program</span>
           </Button>
         </div>
       </section>

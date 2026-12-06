@@ -5,7 +5,7 @@ import type { EnquiryFormType } from "@/components/ui/enquiry-form";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Contact Augustine Ezekiel for engineering roles, 1-on-1 mentorship, or organizational AI engagements.",
+    "Contact Augustine Ezekiel for engineering roles, 1-on-1 personal training, or organizational AI engagements.",
 };
 
 interface ContactPageProps {
@@ -15,7 +15,11 @@ interface ContactPageProps {
 export default async function ContactPage({ searchParams }: ContactPageProps) {
   const { tab } = await searchParams;
   const initialTab: EnquiryFormType =
-    tab === "mentorship" || tab === "organization" || tab === "general" ? tab : "general";
+    tab === "training" || tab === "mentorship"
+      ? "mentorship"
+      : tab === "organization" || tab === "general"
+        ? tab
+        : "general";
 
   return (
     <div className="space-y-8">

@@ -6,6 +6,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CategoryPicker } from "@/components/ui/category-picker";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { CareerJourneyShowcase } from "@/components/portfolio/career-journey";
+import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
+import { SkillsDirectory } from "@/components/portfolio/skills-directory";
+import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { DEFAULT_SKILL_CATEGORIES } from "@/lib/schemas/content";
 import { AdminDashboard } from "../admin-dashboard";
 import { AnalyticsStudioPanel } from "../analytics-studio-panel";
@@ -148,6 +152,8 @@ describe("Studio v2 reworked panels and UI controls", () => {
 
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     const onJumpToSection = vi.fn();
+    const onEditItem = vi.fn();
+    const onAskDelete = vi.fn();
     const onDraftSocialFromSource = vi.fn();
     const onNotify = vi.fn();
     const onError = vi.fn();
@@ -169,6 +175,8 @@ describe("Studio v2 reworked panels and UI controls", () => {
         ]}
         onRefresh={onRefresh}
         onJumpToSection={onJumpToSection}
+        onEditItem={onEditItem}
+        onAskDelete={onAskDelete}
         onDraftSocialFromSource={onDraftSocialFromSource}
         onNotify={onNotify}
         onError={onError}
@@ -180,7 +188,20 @@ describe("Studio v2 reworked panels and UI controls", () => {
     expect(noteTextarea.rows).toBe(4);
 
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByText(/In-Studio Preview/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close Preview" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(onEditItem).toHaveBeenCalledWith("insight", "ins-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onAskDelete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "/api/admin/insights/ins-1",
+      }),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Draft Socials/i }));
     expect(onDraftSocialFromSource).toHaveBeenCalledWith(
@@ -441,7 +462,7 @@ describe("Studio v2 reworked panels and UI controls", () => {
       expect(screen.getByText(/Needs Your Attention/i)).toBeTruthy();
     });
     expect(screen.queryByText(/00 \/ CREATOR & PORTFOLIO STUDIO/i)).toBeNull();
-    expect(screen.getByText(/New mentorship enquiry from Ada Lovelace/i)).toBeTruthy();
+    expect(screen.getByText(/New 1-on-1 training enquiry from Ada Lovelace/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Content Planner/i }));
     expect(screen.getByText(/saves privately as Draft/i)).toBeTruthy();
@@ -577,6 +598,73 @@ describe("Studio v2 reworked panels and UI controls", () => {
     expect(payload.approach.length).toBeGreaterThanOrEqual(10);
     expect(payload.implementation.length).toBeGreaterThanOrEqual(10);
     expect(payload.results.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("renders TestimonialsShowcase slider (>3), CareerJourneyShowcase interactive stages, ProjectVisualStage code_preview & SkillsDirectory", () => {
+    const fourTestimonials = [1, 2, 3, 4].map((num) => ({
+      id: `t-${num}`,
+      authorName: `Client ${num}`,
+      role: "Engineering Lead",
+      organization: `Team ${num}`,
+      quote: `Great structured AI engineering delivery and coaching (${num}).`,
+      status: "published" as const,
+    }));
+    render(<TestimonialsShowcase testimonials={fourTestimonials} />);
+    expect(screen.getByText("Client 1")).toBeTruthy();
+    expect(screen.queryByText("Client 4")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Next testimonials/i }));
+    expect(screen.getByText("Client 4")).toBeTruthy();
+
+    render(
+      <CareerJourneyShowcase
+        stages={[
+          {
+            year: "2020",
+            stage: "Stage 01",
+            title: "Web Foundations (HTML & CSS)",
+            summary: "Started with HTML & CSS layouts.",
+            tools: ["HTML5", "CSS3"],
+          },
+          {
+            year: "2024",
+            stage: "Stage 02",
+            title: "Applied AI Engineering",
+            summary: "Shipped structured LLM workflows.",
+            tools: ["Next.js", "Convex"],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Stage 1 of 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Next Stage/i }));
+    expect(screen.getByText("Stage 2 of 2")).toBeTruthy();
+
+    render(
+      <ProjectVisualStage
+        project={{
+          title: "Eval Suite",
+          technologies: ["TypeScript", "Next.js"],
+          visualMode: "code_preview",
+          visualPreset: "eval_matrix",
+        }}
+      />,
+    );
+    expect(screen.getByText("Evaluation Harness")).toBeTruthy();
+
+    render(
+      <SkillsDirectory
+        groups={[
+          {
+            key: "ai_engineering",
+            label: "AI Engineering",
+            items: [
+              { id: "sk-1", name: "LangGraph", category: "ai_engineering", sortOrder: 1, isVisible: true },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("LangGraph")).toBeTruthy();
   });
 
   it("enforces UI hygiene across src/components (no native selects, date/datetime pickers, transition-all, or undefined tokens)", () => {

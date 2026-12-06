@@ -7,10 +7,12 @@ const KNOWN_SKILL_LABELS = new Map<string, string>(
 const ROUTE_LABEL_MAP: Record<string, string> = {
   "/": "Home Page",
   "/about": "About",
+  "/skills": "Skills & Capabilities",
   "/work": "Work Case Studies",
   "/insights": "Insights & Videos",
   "/resources": "Free Resources",
-  "/mentorship": "Mentorship",
+  "/training": "1-on-1 Personal Training",
+  "/mentorship": "1-on-1 Personal Training",
   "/contact": "Contact & Enquiries",
   "/search": "Search",
 };
@@ -68,6 +70,31 @@ export function groupSkillsByCategory(skills: Skill[]): GroupedSkillSection[] {
   }
 
   return Array.from(buckets.values()).filter((group) => group.items.length > 0);
+}
+
+export interface SummarizedSkillSection {
+  key: string;
+  label: string;
+  items: Skill[];
+  totalCount: number;
+  overflowCount: number;
+}
+
+export function summarizeSkillGroups(
+  groups: GroupedSkillSection[],
+  previewLimit: number = 6,
+): SummarizedSkillSection[] {
+  const limit = Math.max(1, previewLimit);
+  return groups.map((group) => {
+    const items = group.items.slice(0, limit);
+    return {
+      key: group.key,
+      label: group.label,
+      items,
+      totalCount: group.items.length,
+      overflowCount: Math.max(0, group.items.length - items.length),
+    };
+  });
 }
 
 /**

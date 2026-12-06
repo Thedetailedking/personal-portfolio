@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryPicker } from "@/components/ui/category-picker";
@@ -91,12 +91,30 @@ const PROJECT_STATUS_OPTIONS = [
   { value: "archived", label: "Archived" },
 ];
 
+const PROJECT_VISUAL_MODE_OPTIONS = [
+  { value: "auto", label: "Auto (Cover Image if set)" },
+  { value: "image", label: "Cover Screenshot" },
+  { value: "code_preview", label: "Animated Code / System Visual" },
+  { value: "none", label: "Minimal (No Visual)" },
+];
+
+const PROJECT_VISUAL_PRESET_OPTIONS = [
+  { value: "pipeline_flow", label: "AI Pipeline Architecture" },
+  { value: "eval_matrix", label: "Evaluation Harness Matrix" },
+  { value: "automation_grid", label: "Workflow Automation Engine" },
+  { value: "product_ui", label: "Full-Stack Product UI" },
+];
+
 export function ProjectsAdminPanel({
   items,
   callbacks,
+  initialEditId,
+  onConsumeInitialEdit,
 }: {
   items: Project[];
   callbacks: PanelCallbacks;
+  initialEditId?: string | null;
+  onConsumeInitialEdit?: () => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -117,6 +135,9 @@ export function ProjectsAdminPanel({
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [featured, setFeatured] = useState(false);
+  const [visualMode, setVisualMode] = useState<NonNullable<Project["visualMode"]>>("auto");
+  const [visualPreset, setVisualPreset] =
+    useState<NonNullable<Project["visualPreset"]>>("pipeline_flow");
   const [status, setStatus] = useState<Project["status"]>("draft");
 
   function openCreate() {
@@ -137,6 +158,8 @@ export function ProjectsAdminPanel({
     setSeoTitle("");
     setSeoDescription("");
     setFeatured(false);
+    setVisualMode("auto");
+    setVisualPreset("pipeline_flow");
     setStatus("draft");
   }
 
@@ -158,8 +181,24 @@ export function ProjectsAdminPanel({
     setSeoTitle(item.seoTitle ?? "");
     setSeoDescription(item.seoDescription ?? "");
     setFeatured(item.featured);
+    setVisualMode(item.visualMode ?? "auto");
+    setVisualPreset(item.visualPreset ?? "pipeline_flow");
     setStatus(item.status);
   }
+
+  useEffect(() => {
+    if (!initialEditId) return;
+    const match = items.find((item) => item.id === initialEditId);
+    if (!match) return;
+    const timer = window.setTimeout(() => {
+      openEdit(match);
+      onConsumeInitialEdit?.();
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialEditId, items, onConsumeInitialEdit]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -184,6 +223,8 @@ export function ProjectsAdminPanel({
         seoTitle: seoTitle.trim() || undefined,
         seoDescription: seoDescription.trim() || undefined,
         featured,
+        visualMode,
+        visualPreset,
         status,
       };
       if (editingId) {
@@ -426,6 +467,21 @@ export function ProjectsAdminPanel({
             onError={callbacks.onError}
           />
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CustomSelect
+              label="Card Visual Mode"
+              value={visualMode}
+              options={PROJECT_VISUAL_MODE_OPTIONS}
+              onChange={(val) => setVisualMode(val as NonNullable<Project["visualMode"]>)}
+            />
+            <CustomSelect
+              label="Animated Code Visual Style"
+              value={visualPreset}
+              options={PROJECT_VISUAL_PRESET_OPTIONS}
+              onChange={(val) => setVisualPreset(val as NonNullable<Project["visualPreset"]>)}
+            />
+          </div>
+
           <ScreenshotsListField
             urls={screenshots}
             onChange={setScreenshots}
@@ -551,9 +607,13 @@ const INSIGHT_STATUS_OPTIONS = [
 export function InsightsAdminPanel({
   items,
   callbacks,
+  initialEditId,
+  onConsumeInitialEdit,
 }: {
   items: Insight[];
   callbacks: PanelCallbacks;
+  initialEditId?: string | null;
+  onConsumeInitialEdit?: () => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -602,6 +662,20 @@ export function InsightsAdminPanel({
     setStatus(item.status);
     setPublishedAt(item.publishedAt ?? "");
   }
+
+  useEffect(() => {
+    if (!initialEditId) return;
+    const match = items.find((item) => item.id === initialEditId);
+    if (!match) return;
+    const timer = window.setTimeout(() => {
+      openEdit(match);
+      onConsumeInitialEdit?.();
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialEditId, items, onConsumeInitialEdit]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -1483,7 +1557,7 @@ export function TestimonialsAdminPanel({
         <div>
           <h2 className="text-xl font-bold text-[var(--text-primary)]">Testimonials</h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Curate client, collaborator, and mentee endorsements.
+            Curate client, collaborator, and 1-on-1 learner endorsements.
           </p>
         </div>
         <Button onClick={openCreate}>

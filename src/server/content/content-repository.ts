@@ -345,6 +345,16 @@ export class InMemoryContentRepository implements ContentRepository {
       ...this.siteProfile,
       aboutStory: [...this.siteProfile.aboutStory],
       highlights: this.siteProfile.highlights.map((h) => ({ ...h })),
+      mentorshipIncludes: this.siteProfile.mentorshipIncludes
+        ? [...this.siteProfile.mentorshipIncludes]
+        : undefined,
+      mentorshipSteps: this.siteProfile.mentorshipSteps?.map((s) => ({ ...s })),
+      experienceEntries: this.siteProfile.experienceEntries?.map((e) => ({ ...e })),
+      educationEntries: this.siteProfile.educationEntries?.map((e) => ({ ...e })),
+      careerJourney: this.siteProfile.careerJourney?.map((j) => ({
+        ...j,
+        tools: [...j.tools],
+      })),
       socialLinks: this.siteProfile.socialLinks.map((s) => ({ ...s })),
     };
   }
@@ -355,6 +365,14 @@ export class InMemoryContentRepository implements ContentRepository {
       portraitPath: "/images/augustine-ezekiel.jpg",
       aboutStory: [...profile.aboutStory],
       highlights: profile.highlights.map((h) => ({ ...h })),
+      mentorshipIncludes: profile.mentorshipIncludes ? [...profile.mentorshipIncludes] : undefined,
+      mentorshipSteps: profile.mentorshipSteps?.map((s) => ({ ...s })),
+      experienceEntries: profile.experienceEntries?.map((e) => ({ ...e })),
+      educationEntries: profile.educationEntries?.map((e) => ({ ...e })),
+      careerJourney: profile.careerJourney?.map((j) => ({
+        ...j,
+        tools: [...j.tools],
+      })),
       socialLinks: profile.socialLinks.map((s) => ({ ...s })),
     };
     return (await this.getSiteProfile())!;

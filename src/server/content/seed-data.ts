@@ -233,9 +233,9 @@ export const SEED_TESTIMONIALS: Testimonial[] = [
     id: "test-3",
     authorName: "Daniel Osei",
     role: "Software Developer",
-    organization: "1-on-1 Mentorship Cohort",
+    organization: "1-on-1 Training Learner",
     quote:
-      "The weekly mentorship sessions gave me a structured roadmap to move from basic web apps to shipping real AI-powered tools. Practical, direct, and tailored to my goals.",
+      "The weekly 1-on-1 training sessions gave me a clear roadmap to move from basic web apps to shipping real AI-powered tools. Practical, direct, and aligned with my target.",
     status: "published",
   },
 ];

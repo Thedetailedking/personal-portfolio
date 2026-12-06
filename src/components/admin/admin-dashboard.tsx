@@ -78,16 +78,16 @@ const STUDIO_NAV_GROUPS: NavGroup[] = [
       { value: "insights", label: "Insights", description: "Articles, notes & videos", icon: BookOpen },
       { value: "resources", label: "Resources", description: "Repos, downloads & tools", icon: Briefcase },
       { value: "skills", label: "Skills", description: "Capabilities & custom groups", icon: Cpu },
-      { value: "testimonials", label: "Testimonials", description: "Client & mentee quotes", icon: MessageSquareQuote },
+      { value: "testimonials", label: "Testimonials", description: "Client & learner quotes", icon: MessageSquareQuote },
     ],
   },
   {
     group: "Audience & Identity",
     items: [
-      { value: "enquiries", label: "Enquiries", description: "Mentorship & client leads", icon: Inbox },
+      { value: "enquiries", label: "Enquiries", description: "Training & client leads", icon: Inbox },
       { value: "newsletter", label: "Newsletter", description: "Subscribers & broadcasts", icon: Mail },
       { value: "cv", label: "CV Import", description: "PDF upload & Groq AI parse", icon: FileUp },
-      { value: "profile", label: "Site, Bio & Mentorship", description: "Hero, portrait & fee tiers", icon: UserCheck },
+      { value: "profile", label: "Site, Bio & Training", description: "Bio, experience, journey & fees", icon: UserCheck },
       { value: "settings", label: "Settings & AI Keys", description: "Groq, Deepgram & starter pack", icon: Settings },
     ],
   },
@@ -110,6 +110,10 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
   const [signingOut, setSigningOut] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [socialPrefill, setSocialPrefill] = useState<SocialSourcePrefill | null>(null);
+  const [editingTarget, setEditingTarget] = useState<{
+    section: "projects" | "insights";
+    id: string;
+  } | null>(null);
 
   const [pendingDelete, setPendingDelete] = useState<{
     title: string;
@@ -616,7 +620,8 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                 >
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-                                      New {enquiry.type} enquiry from {enquiry.fullName}
+                                      New {enquiry.type === "mentorship" ? "1-on-1 training" : enquiry.type} enquiry from{" "}
+                                      {enquiry.fullName}
                                     </p>
                                     <p className="truncate text-xs text-[var(--text-muted)]">
                                       {enquiry.email}
@@ -881,6 +886,12 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                     insights={data.insights}
                     onRefresh={loadOverview}
                     onJumpToSection={(target) => selectSection(target)}
+                    onEditItem={(kind, id) => {
+                      const targetSection = kind === "project" ? "projects" : "insights";
+                      setEditingTarget({ section: targetSection, id });
+                      selectSection(targetSection);
+                    }}
+                    onAskDelete={handleAskDelete}
                     onDraftSocialFromSource={(source) => {
                       setSocialPrefill(source);
                       selectSection("social");
@@ -900,10 +911,20 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                 ) : null}
 
                 {section === "projects" ? (
-                  <ProjectsAdminPanel items={data.projects} callbacks={callbacks} />
+                  <ProjectsAdminPanel
+                    items={data.projects}
+                    callbacks={callbacks}
+                    initialEditId={editingTarget?.section === "projects" ? editingTarget.id : null}
+                    onConsumeInitialEdit={() => setEditingTarget(null)}
+                  />
                 ) : null}
                 {section === "insights" ? (
-                  <InsightsAdminPanel items={data.insights} callbacks={callbacks} />
+                  <InsightsAdminPanel
+                    items={data.insights}
+                    callbacks={callbacks}
+                    initialEditId={editingTarget?.section === "insights" ? editingTarget.id : null}
+                    onConsumeInitialEdit={() => setEditingTarget(null)}
+                  />
                 ) : null}
                 {section === "resources" ? (
                   <ResourcesAdminPanel items={data.resources} callbacks={callbacks} />

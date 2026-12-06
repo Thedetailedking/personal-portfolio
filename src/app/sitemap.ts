@@ -14,10 +14,11 @@ export function buildSitemapEntries(
   const baseRoutes = [
     { path: "/", priority: 1, changeFrequency: "weekly" as const },
     { path: "/about", priority: 0.8, changeFrequency: "monthly" as const },
+    { path: "/skills", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/work", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/insights", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/resources", priority: 0.8, changeFrequency: "weekly" as const },
-    { path: "/mentorship", priority: 0.8, changeFrequency: "monthly" as const },
+    { path: "/training", priority: 0.8, changeFrequency: "monthly" as const },
     { path: "/contact", priority: 0.7, changeFrequency: "monthly" as const },
     { path: "/search", priority: 0.5, changeFrequency: "weekly" as const },
   ];

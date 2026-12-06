@@ -78,3 +78,9 @@
 - **Evidence:** User feedback flagged retired/risky Groq models, horizontal grid overflow around Settings keys & dropdowns on mobile, and oversized `82dvh` mobile drawers.
 - **Structural Guard:** `src/lib/__tests__/studio-ai-and-secrets.test.ts` asserts model fallback recovery and retired-model mapping; `src/components/admin/__tests__/studio-ui.test.tsx` verifies `Remove Groq Key` visibility and `max-h-[60dvh]` on mobile drawers.
 - **Applies To:** `src/lib/ai-cv.ts`, `src/lib/schemas/studio.ts`, `src/components/ui/custom-select.tsx`, `src/components/admin/site-settings-panel.tsx`, `src/components/admin/admin-dashboard.tsx`, `src/components/layout/site-shell.tsx`
+
+### Normalize Automated CV Sync Entries to Satisfy Target Schema Rules
+- **Rule:** Whenever an automated workflow (`approveCvUploadAsAdmin`) writes extracted strings into another validated schema (`siteProfileInputSchema.experienceEntries` / `educationEntries`), filter and normalize minimum field lengths (`>= 4` char summary, `>= 2` char role title) so re-saving the target entity later never rejects auto-imported entries.
+- **Evidence:** Portfolio Evolution v3 independent `/review` spotted that `cvApproveInputSchema` allows `3`-character highlights or 1-character dash prefixes (`"A — ..."`), which `profileExperienceSchema` rejects (`min 2` role / `min 4` summary) if written unmodified into `SiteProfile`.
+- **Structural Guard:** `src/server/content/__tests__/studio-v2-service.test.ts` approves a CV with short/single-char-prefix highlights and immediately re-saves the resulting profile through `updateSiteProfileAsAdmin()`.
+- **Applies To:** `src/server/content/content-service.ts`, `src/lib/schemas/admin.ts`, `src/server/content/content-repository.ts`

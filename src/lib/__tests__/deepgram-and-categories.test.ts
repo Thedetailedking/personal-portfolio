@@ -7,6 +7,7 @@ import {
   formatRouteDisplay,
   groupSkillsByCategory,
   normalizeAnalyticsPath,
+  summarizeSkillGroups,
 } from "../skill-groups";
 
 describe("Deepgram speech-to-text adapter", () => {
@@ -123,6 +124,20 @@ describe("Dynamic skill categories and analytics route formatting", () => {
       "LLM Evaluation",
     ]);
     expect(formatCategoryLabel("custom_cloud_ops")).toBe("Custom Cloud Ops");
+
+    const overflowGroup = groupSkillsByCategory([
+      { id: "1", name: "S1", category: "ai_engineering", sortOrder: 1, isVisible: true },
+      { id: "2", name: "S2", category: "ai_engineering", sortOrder: 2, isVisible: true },
+      { id: "3", name: "S3", category: "ai_engineering", sortOrder: 3, isVisible: true },
+      { id: "4", name: "S4", category: "ai_engineering", sortOrder: 4, isVisible: true },
+      { id: "5", name: "S5", category: "ai_engineering", sortOrder: 5, isVisible: true },
+      { id: "6", name: "S6", category: "ai_engineering", sortOrder: 6, isVisible: true },
+      { id: "7", name: "S7", category: "ai_engineering", sortOrder: 7, isVisible: true },
+    ]);
+    const summarized = summarizeSkillGroups(overflowGroup, 6);
+    expect(summarized[0]?.items).toHaveLength(6);
+    expect(summarized[0]?.overflowCount).toBe(1);
+    expect(summarized[0]?.totalCount).toBe(7);
   });
 
   it("normalizes analytics paths and labels home/root cleanly", () => {
@@ -130,6 +145,14 @@ describe("Dynamic skill categories and analytics route formatting", () => {
     expect(normalizeAnalyticsPath("/")).toBe("/");
     expect(normalizeAnalyticsPath("/work/?utm_source=x#top")).toBe("/work");
     expect(formatRouteDisplay("/")).toEqual({ path: "/", label: "Home Page" });
+    expect(formatRouteDisplay("/skills")).toEqual({
+      path: "/skills",
+      label: "Skills & Capabilities",
+    });
+    expect(formatRouteDisplay("/training")).toEqual({
+      path: "/training",
+      label: "1-on-1 Personal Training",
+    });
     expect(formatRouteDisplay("/work/triage-ai/")).toEqual({
       path: "/work/triage-ai",
       label: "Project Case Study",

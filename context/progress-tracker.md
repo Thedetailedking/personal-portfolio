@@ -10,6 +10,19 @@
 
 ## Current Status
 
+- **Portfolio & Studio Evolution v3 — Content Planner Overhaul, /skills, Testimonial Slider, Experience & Education, Animated Journey, Project Code Visuals, 1-on-1 Training & AE Favicon (Complete & Verified 2026-12-06):**
+  - **Implemented Scope (`convex/{schema,content}.ts`, `src/lib/{site-profile,skill-groups,email,schemas/{content,admin}}.ts`, `src/server/content/{content-repository,content-service,seed-data}.ts`, `src/components/portfolio/{testimonials-showcase,career-journey,project-visual-stage,skills-directory,work-gallery,contact-tabs}.tsx`, `src/components/admin/{content-planner-panel,admin-content-panels,admin-operations-panels,admin-dashboard,analytics-studio-panel}.tsx`, `src/components/layout/site-shell.tsx`, `src/components/ui/enquiry-form.tsx`, `src/app/{icon.svg,apple-icon.tsx,page.tsx,about/page.tsx,skills/page.tsx,training/page.tsx,mentorship/page.tsx,contact/page.tsx,admin/login/page.tsx,sitemap.ts}`):**
+    - Overhauled `ContentPlannerPanel` with uniform mobile (`grid-cols-2`) and desktop action bars (`Edit`, `Preview`, `Publish Live`/`View Live`, `Schedule`, `Draft Socials`, `Delete`), direct `initialEditId` handoff into Project/Insight editors, `ConfirmDialog` deletion, and an in-viewport Preview modal (Escape/backdrop dismissible, zero scroll-to-top hunting).
+    - Capped Home Page (`02 / Capabilities`) category boxes at `6` preview skills with `+N more` pills and an `All Skills` link to a new dedicated `/skills` page (`SkillsDirectory` with `SegmentedTabs` category filters).
+    - Upgraded public testimonials to `TestimonialsShowcase`: crisp 3-col grid when `<= 3` and accessible prev/next + page dots slider when `> 3`.
+    - Added structured `experienceEntries`, `educationEntries`, and `careerJourney` to `SiteProfile` (optional Convex/Zod schemas, defaulted safely for legacy rows, synced automatically during `approveCvUploadAsAdmin`, fully editable in `ProfileAdminPanel`, and displayed across `/` and `/about`).
+    - Built lightweight interactive CSS-animated `CareerJourneyShowcase` on `/about` (`2020 · Web Foundations (HTML & CSS)` -> `UI/UX Design` -> `Digital Marketing` -> `Workflow Automation` -> `AI Engineering` -> `Full-Stack AI Products & Training`) and added per-project `visualMode` (`auto` | `image` | `code_preview` | `none`) + `visualPreset` (`ProjectVisualStage`) across `/` and `/work`.
+    - Updated all visible UI/email/seed copy from "Mentorship" to **"1-on-1 Personal Training"** / **"Training"** with new `/training` route and `/mentorship` redirect while keeping DB enquiry/field keys backwards-compatible, and added crisp emerald `AE` favicons (`src/app/icon.svg`, `src/app/apple-icon.tsx`).
+  - **Verification Evidence (Confirmed):**
+    - Convex schema & functions deployed (`pnpm exec convex dev --once` -> `Convex functions ready! (3.13s)` on `third-capybara-505`).
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test:coverage`: 21 test files, 95/95 passed (`86.32%` stmts, `85.09%` funcs, `88.25%` lines); `pnpm build`: Next.js 16.5.0 compiled cleanly across 36/36 routes; `graphify update .`: `1,825` nodes, `4,531` edges, `113` communities; independent `/review` findings repaired and re-verified (`PASS`).
+    - Run record: `.graph/runs/portfolio-evolution-v3.md`.
+
 - **Dark Mode Surface Contrast Step-Up (Complete & Verified 2026-12-05):**
   - **Implemented Scope (`src/app/globals.css`, `context/ui-tokens.md`):**
     - Deepened `.dark` `--bg-canvas` to `#090b0a` and lifted `--bg-surface` (`#161b18`), `--bg-subtle` (`#1f2622`), and `--bg-popover` (`#1d2420`) while keeping the crisp hairline borders intact so cards separate clearly above the dark background without washing out.

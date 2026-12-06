@@ -7,7 +7,7 @@ This document owns durable product meaning, roles, business rules, observable wo
 ---
 
 ## 1. Product Purpose
-A responsive web portfolio showcasing projects, insights, resources, and mentorship offers with a private admin dashboard.
+A responsive web portfolio showcasing projects, skills, interactive journey, experience & education, insights, resources, and result-based 1-on-1 personal training offers with a private admin studio.
 
 ## 2. Problem Statement
 Need a credible, self‑managed site to display expertise, collect enquiries, and manage content without custom code.

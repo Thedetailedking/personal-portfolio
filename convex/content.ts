@@ -182,6 +182,8 @@ export const createProject = mutationGeneric({
     screenshots: v.array(v.string()),
     liveUrl: v.optional(v.string()),
     featured: v.boolean(),
+    visualMode: v.optional(v.string()),
+    visualPreset: v.optional(v.string()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
     publishedAt: v.optional(v.string()),
     seoTitle: v.optional(v.string()),
@@ -213,6 +215,8 @@ export const updateProject = mutationGeneric({
     screenshots: v.optional(v.array(v.string())),
     liveUrl: v.optional(v.string()),
     featured: v.optional(v.boolean()),
+    visualMode: v.optional(v.string()),
+    visualPreset: v.optional(v.string()),
     status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("archived"))),
     publishedAt: v.optional(v.string()),
     seoTitle: v.optional(v.string()),
@@ -568,6 +572,37 @@ export const upsertSiteProfile = mutationGeneric({
           step: v.string(),
           title: v.string(),
           text: v.string(),
+        }),
+      ),
+    ),
+    experienceEntries: v.optional(
+      v.array(
+        v.object({
+          role: v.string(),
+          organization: v.string(),
+          period: v.string(),
+          summary: v.string(),
+        }),
+      ),
+    ),
+    educationEntries: v.optional(
+      v.array(
+        v.object({
+          credential: v.string(),
+          institution: v.string(),
+          period: v.string(),
+          details: v.optional(v.string()),
+        }),
+      ),
+    ),
+    careerJourney: v.optional(
+      v.array(
+        v.object({
+          year: v.string(),
+          stage: v.string(),
+          title: v.string(),
+          summary: v.string(),
+          tools: v.array(v.string()),
         }),
       ),
     ),

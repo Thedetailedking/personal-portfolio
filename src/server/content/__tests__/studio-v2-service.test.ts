@@ -2,13 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import type { AuthProvider } from "@/lib/convex";
 import { InMemoryContentRepository } from "../content-repository";
 import {
+  approveCvUploadAsAdmin,
   createSkillAsAdmin,
   getAnalyticsSummaryAsAdmin,
   getIntegrationSettingsAsAdmin,
+  getPublicSiteProfile,
   listPublicSkills,
   trackPublicAnalyticsEvent,
   transcribeAudioAsAdmin,
   updateIntegrationSettingsAsAdmin,
+  updateSiteProfileAsAdmin,
+  uploadCvAsAdmin,
 } from "../content-service";
 
 function createAdminAuthStub(): AuthProvider {
@@ -146,5 +150,49 @@ describe("Studio v2 domain services (Deepgram voice, custom skills, enriched ana
       { path: "/", label: "Home Page", views: 1 },
     ]);
     expect(summary.pagesPerSession).toBe(1.5);
+  });
+
+  it("imports CV experience and education highlights directly into SiteProfile on approval", async () => {
+    const repository = new InMemoryContentRepository();
+    const authProvider = createAdminAuthStub();
+    const deps = { repository, authProvider };
+
+    const uploaded = await uploadCvAsAdmin(
+      "valid-admin-token",
+      {
+        fileName: "resume.txt",
+        mimeType: "text/plain",
+        bytes: new TextEncoder().encode("Senior AI Engineer — Built production eval pipelines."),
+      },
+      deps,
+    );
+
+    await approveCvUploadAsAdmin(
+      "valid-admin-token",
+      uploaded.id,
+      {
+        skills: [{ name: "Evals", category: "LLM Evaluation" }],
+        projectDrafts: [],
+        experienceHighlights: [
+          "Lead AI Systems Engineer — Shipped real-time triage platform.",
+          "A — Short role prefix fallback test",
+          "abc",
+        ],
+        educationHighlights: ["B.Sc. Computer Engineering — First Class Honours"],
+      },
+      deps,
+    );
+
+    const profile = await getPublicSiteProfile(deps);
+    expect(profile.experienceEntries?.some((e) => e.role.includes("Lead AI Systems Engineer"))).toBe(
+      true,
+    );
+    expect(profile.experienceEntries?.some((e) => e.summary === "abc")).toBe(false);
+    expect(
+      profile.educationEntries?.some((e) => e.credential.includes("B.Sc. Computer Engineering")),
+    ).toBe(true);
+
+    const resaved = await updateSiteProfileAsAdmin("valid-admin-token", profile, deps);
+    expect(resaved.experienceEntries?.length).toBeGreaterThanOrEqual(4);
   });
 });

@@ -149,17 +149,17 @@ function parseOrThrow<T>(schema: z.ZodType<T>, raw: unknown, message: string): T
 }
 
 export const DEFAULT_MENTORSHIP_INCLUDES = [
-  "1-on-1 personal guidance tailored to your field and development goals",
-  "Weekly live teaching and mentorship meetings",
-  "Practical code, architecture, and portfolio project reviews",
-  "Access to a private communication group after payment confirmation",
+  "1-on-1 personal training structured around your exact learning target and real outcomes",
+  "Weekly live teaching, guided build sessions, and clear milestone check-ins",
+  "Practical code, architecture, and portfolio deliverable reviews",
+  "Access to the private communication group after payment confirmation",
 ];
 
 export const DEFAULT_MENTORSHIP_STEPS = [
-  { step: "01", title: "Submit enquiry", text: "Share your current background and learning goals below." },
-  { step: "02", title: "Review & reply", text: "Augustine reviews your submission and reaches out directly." },
-  { step: "03", title: "Confirm payment", text: "Schedule details and the ₦100,000 fee are discussed and confirmed." },
-  { step: "04", title: "Onboarding", text: "You join the private communication group and begin weekly sessions." },
+  { step: "01", title: "Submit enquiry", text: "Share your current background and the exact target you want to achieve." },
+  { step: "02", title: "Review & reply", text: "Augustine reviews your goal and aligns a result-based training roadmap." },
+  { step: "03", title: "Confirm payment", text: "Session schedule and the ₦100,000 training fee are confirmed." },
+  { step: "04", title: "Start training", text: "Join the private communication group and begin target-focused weekly sessions." },
 ];
 
 export function getDefaultSiteProfile(): SiteProfile {
@@ -175,7 +175,26 @@ export function getDefaultSiteProfile(): SiteProfile {
     highlights: OWNER_PROFILE.highlights.map((item) => ({ ...item })),
     mentorshipIncludes: [...DEFAULT_MENTORSHIP_INCLUDES],
     mentorshipSteps: DEFAULT_MENTORSHIP_STEPS.map((item) => ({ ...item })),
+    experienceEntries: OWNER_PROFILE.experienceEntries.map((item) => ({ ...item })),
+    educationEntries: OWNER_PROFILE.educationEntries.map((item) => ({ ...item })),
+    careerJourney: OWNER_PROFILE.careerJourney.map((item) => ({
+      ...item,
+      tools: [...item.tools],
+    })),
     socialLinks: OWNER_PROFILE.socialLinks.map((item) => ({ ...item })),
+  };
+}
+
+function hydrateSiteProfileDefaults(stored: SiteProfile | null): SiteProfile {
+  const defaults = getDefaultSiteProfile();
+  if (!stored) return defaults;
+  return {
+    ...stored,
+    mentorshipIncludes: stored.mentorshipIncludes ?? defaults.mentorshipIncludes,
+    mentorshipSteps: stored.mentorshipSteps ?? defaults.mentorshipSteps,
+    experienceEntries: stored.experienceEntries ?? defaults.experienceEntries,
+    educationEntries: stored.educationEntries ?? defaults.educationEntries,
+    careerJourney: stored.careerJourney ?? defaults.careerJourney,
   };
 }
 
@@ -192,7 +211,7 @@ function isInsightPubliclyVisible(insight: Insight, now: Date): boolean {
 export async function getPublicSiteProfile(deps?: ContentServiceDeps): Promise<SiteProfile> {
   try {
     const stored = await resolveRepo(deps).getSiteProfile();
-    return stored ?? getDefaultSiteProfile();
+    return hydrateSiteProfileDefaults(stored);
   } catch {
     return getDefaultSiteProfile();
   }
@@ -675,7 +694,7 @@ export async function getSiteProfileAsAdmin(
 ): Promise<SiteProfile> {
   await requireAdminSession(accessToken, deps);
   const stored = await resolveRepo(deps).getSiteProfile();
-  return stored ?? getDefaultSiteProfile();
+  return hydrateSiteProfileDefaults(stored);
 }
 
 export async function updateSiteProfileAsAdmin(
@@ -848,27 +867,91 @@ export async function approveCvUploadAsAdmin(
     }
   }
 
-  if (parsed.aboutHighlight) {
-    const currentProfile = (await repo.getSiteProfile()) ?? getDefaultSiteProfile();
-    if (!currentProfile.aboutStory.includes(parsed.aboutHighlight)) {
-      const updatedStory = [...currentProfile.aboutStory, parsed.aboutHighlight].slice(0, 8);
-      await repo.upsertSiteProfile({
-        name: currentProfile.name,
-        role: currentProfile.role,
-        tagline: currentProfile.tagline,
-        availabilityLabel: currentProfile.availabilityLabel,
-        location: currentProfile.location,
-        mentorshipFeeNgn: currentProfile.mentorshipFeeNgn,
-        portraitUrl: currentProfile.portraitUrl,
-        defaultSeoDescription: currentProfile.defaultSeoDescription,
-        aboutStory: updatedStory,
-        highlights: currentProfile.highlights,
-        mentorshipIncludes: currentProfile.mentorshipIncludes,
-        mentorshipSteps: currentProfile.mentorshipSteps,
-        socialLinks: currentProfile.socialLinks,
-        updatedAt: resolveNow(deps).toISOString(),
+  const hasProfileAdditions =
+    Boolean(parsed.aboutHighlight) ||
+    (parsed.experienceHighlights?.length ?? 0) > 0 ||
+    (parsed.educationHighlights?.length ?? 0) > 0;
+
+  if (hasProfileAdditions) {
+    const currentProfile = hydrateSiteProfileDefaults(await repo.getSiteProfile());
+    const updatedStory =
+      parsed.aboutHighlight && !currentProfile.aboutStory.includes(parsed.aboutHighlight)
+        ? [...currentProfile.aboutStory, parsed.aboutHighlight].slice(0, 8)
+        : currentProfile.aboutStory;
+
+    const existingExpKeys = new Set(
+      (currentProfile.experienceEntries ?? []).map((item) =>
+        `${item.role.toLowerCase()}::${item.organization.toLowerCase()}`,
+      ),
+    );
+    const incomingExperience = (parsed.experienceHighlights ?? [])
+      .map((line) => line.trim())
+      .filter((line) => line.length >= 4)
+      .map((line) => {
+        const dashSplit = line.split(/\s+[—–-]\s+/);
+        const rawHeadline = dashSplit[0]?.trim() ?? "";
+        const rolePart = (rawHeadline.length >= 2 ? rawHeadline : line).slice(0, 110);
+        return {
+          role: rolePart,
+          organization: "CV Import",
+          period: "Verified from CV",
+          summary: line.slice(0, 390),
+        };
+      })
+      .filter((entry) => {
+        const key = `${entry.role.toLowerCase()}::${entry.organization.toLowerCase()}`;
+        if (existingExpKeys.has(key)) return false;
+        existingExpKeys.add(key);
+        return true;
       });
-    }
+
+    const existingEduKeys = new Set(
+      (currentProfile.educationEntries ?? []).map((item) => item.credential.toLowerCase()),
+    );
+    const incomingEducation = (parsed.educationHighlights ?? [])
+      .map((line) => line.trim())
+      .filter((line) => line.length >= 3)
+      .map((line) => ({
+        credential: line.slice(0, 130),
+        institution: "CV Import",
+        period: "Academic / Certification",
+        details: line.length > 130 ? line.slice(0, 280) : undefined,
+      }))
+      .filter((entry) => {
+        const key = entry.credential.toLowerCase();
+        if (existingEduKeys.has(key)) return false;
+        existingEduKeys.add(key);
+        return true;
+      });
+
+    const updatedExperience = [
+      ...(currentProfile.experienceEntries ?? []),
+      ...incomingExperience,
+    ].slice(0, 12);
+    const updatedEducation = [
+      ...(currentProfile.educationEntries ?? []),
+      ...incomingEducation,
+    ].slice(0, 10);
+
+    await repo.upsertSiteProfile({
+      name: currentProfile.name,
+      role: currentProfile.role,
+      tagline: currentProfile.tagline,
+      availabilityLabel: currentProfile.availabilityLabel,
+      location: currentProfile.location,
+      mentorshipFeeNgn: currentProfile.mentorshipFeeNgn,
+      portraitUrl: currentProfile.portraitUrl,
+      defaultSeoDescription: currentProfile.defaultSeoDescription,
+      aboutStory: updatedStory,
+      highlights: currentProfile.highlights,
+      mentorshipIncludes: currentProfile.mentorshipIncludes,
+      mentorshipSteps: currentProfile.mentorshipSteps,
+      experienceEntries: updatedExperience,
+      educationEntries: updatedEducation,
+      careerJourney: currentProfile.careerJourney,
+      socialLinks: currentProfile.socialLinks,
+      updatedAt: resolveNow(deps).toISOString(),
+    });
   }
 
   const updatedUpload = await repo.updateCvUpload(id, {

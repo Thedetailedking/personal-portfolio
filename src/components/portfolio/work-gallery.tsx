@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -8,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { Project } from "@/lib/schemas/content";
+import { ProjectVisualStage } from "./project-visual-stage";
 
 export function WorkGallery({ projects }: { projects: Project[] }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -59,17 +59,7 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
               className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6"
             >
               <div className="min-w-0">
-                {project.coverImage ? (
-                  <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                    <Image
-                      src={project.coverImage}
-                      alt={project.title}
-                      fill
-                      unoptimized
-                      className="object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
-                    />
-                  </div>
-                ) : null}
+                <ProjectVisualStage project={project} className="mb-4" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[var(--accent-text)]">
                     {project.category}

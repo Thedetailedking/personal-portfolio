@@ -296,7 +296,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             {summary?.enquiryBreakdown.total ?? 0}
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)] tabular-nums">
-            {summary?.enquiryBreakdown.byType.mentorship ?? 0} mentorship ·{" "}
+            {summary?.enquiryBreakdown.byType.mentorship ?? 0} 1-on-1 training ·{" "}
             {summary?.enquiryBreakdown.byType.organization ?? 0} org ·{" "}
             {summary?.enquiryBreakdown.byType.general ?? 0} general
           </p>

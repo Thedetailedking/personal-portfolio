@@ -66,7 +66,7 @@ export function EnquiriesAdminPanel({
       <div>
         <h2 className="text-xl font-bold text-[var(--text-primary)]">Enquiries Inbox</h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Track mentorship, organizational engagement, and general contact enquiries.
+          Track 1-on-1 training, organizational engagement, and general contact enquiries.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export function EnquiriesAdminPanel({
             { value: "all", label: "All Types", count: items.length },
             {
               value: "mentorship",
-              label: "Mentorship",
+              label: "1-on-1 Training",
               count: items.filter((i) => i.type === "mentorship").length,
             },
             {
@@ -123,7 +123,7 @@ export function EnquiriesAdminPanel({
       {filtered.length === 0 ? (
         <EmptyState
           title="No enquiries in this view"
-          description="Incoming mentorship, organization, and contact submissions appear here and trigger Resend alerts."
+          description="Incoming 1-on-1 training, organization, and contact submissions appear here and trigger Resend alerts."
           action={
             typeFilter !== "all" || statusFilter !== "all" ? (
               <Button
@@ -149,7 +149,7 @@ export function EnquiriesAdminPanel({
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
-                      {item.type}
+                      {item.type === "mentorship" ? "1-on-1 training" : item.type}
                     </span>
                     <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                       {new Date(item.createdAt).toLocaleDateString()}
@@ -303,6 +303,8 @@ export function CvImportAdminPanel({
         body: JSON.stringify({
           skills: draft.skills,
           projectDrafts: draft.projectDrafts,
+          experienceHighlights: draft.experienceHighlights,
+          educationHighlights: draft.educationHighlights,
           aboutHighlight: aboutHighlight[item.id]?.trim() || undefined,
         }),
       });
@@ -312,7 +314,7 @@ export function CvImportAdminPanel({
       }
       const result = (await res.json()) as { addedSkills: number; addedProjects: number };
       callbacks.onNotify(
-        `CV approved: added ${result.addedSkills} skill(s) and ${result.addedProjects} draft project(s).`,
+        `CV approved: added ${result.addedSkills} skill(s), ${result.addedProjects} draft project(s), and synced experience/education to Profile.`,
       );
       await callbacks.onRefresh();
     } catch (error) {
@@ -580,6 +582,9 @@ export function ProfileAdminPanel({
     (profile.mentorshipIncludes ?? []).join("\n"),
   );
   const [mentorshipSteps, setMentorshipSteps] = useState(profile.mentorshipSteps ?? []);
+  const [experienceEntries, setExperienceEntries] = useState(profile.experienceEntries ?? []);
+  const [educationEntries, setEducationEntries] = useState(profile.educationEntries ?? []);
+  const [careerJourney, setCareerJourney] = useState(profile.careerJourney ?? []);
   const [socialLinks, setSocialLinks] = useState(profile.socialLinks);
   const [saving, setSaving] = useState(false);
 
@@ -598,6 +603,31 @@ export function ProfileAdminPanel({
           text: item.text.trim(),
         }))
         .filter((item) => item.step && item.title && item.text);
+      const cleanedExperience = experienceEntries
+        .map((item) => ({
+          role: item.role.trim(),
+          organization: item.organization.trim(),
+          period: item.period.trim(),
+          summary: item.summary.trim(),
+        }))
+        .filter((item) => item.role && item.organization && item.period && item.summary);
+      const cleanedEducation = educationEntries
+        .map((item) => ({
+          credential: item.credential.trim(),
+          institution: item.institution.trim(),
+          period: item.period.trim(),
+          details: item.details?.trim() || undefined,
+        }))
+        .filter((item) => item.credential && item.institution && item.period);
+      const cleanedJourney = careerJourney
+        .map((item) => ({
+          year: item.year.trim(),
+          stage: item.stage.trim(),
+          title: item.title.trim(),
+          summary: item.summary.trim(),
+          tools: item.tools.map((t) => t.trim()).filter(Boolean),
+        }))
+        .filter((item) => item.year && item.stage && item.title && item.summary);
 
       const payload = {
         name: name.trim(),
@@ -617,6 +647,9 @@ export function ProfileAdminPanel({
           .filter((h) => h.label && h.value),
         mentorshipIncludes: cleanedIncludes.length > 0 ? cleanedIncludes : undefined,
         mentorshipSteps: cleanedSteps.length > 0 ? cleanedSteps : undefined,
+        experienceEntries: cleanedExperience,
+        educationEntries: cleanedEducation,
+        careerJourney: cleanedJourney,
         socialLinks: socialLinks
           .map((item) => ({ label: item.label.trim(), href: item.href.trim() }))
           .filter((item) => item.label && item.href),
@@ -640,11 +673,13 @@ export function ProfileAdminPanel({
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form onSubmit={handleSave} className="min-w-0 space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-[var(--text-primary)]">Profile & Social Links</h2>
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">
+          Site, Bio, Experience & 1-on-1 Training
+        </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Update public positioning, availability status, mentorship fee display, and social URLs.
+          Update public positioning, experience, education, career journey stages, 1-on-1 training program, and social links.
         </p>
       </div>
 
@@ -707,7 +742,7 @@ export function ProfileAdminPanel({
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Mentorship Fee
+              1-on-1 Training Fee
             </label>
             <input
               required
@@ -734,7 +769,7 @@ export function ProfileAdminPanel({
           <input
             value={defaultSeoDescription}
             onChange={(e) => setDefaultSeoDescription(e.target.value)}
-            placeholder="Portfolio, AI engineering case studies, free resources, and practical mentorship by Augustine Ezekiel."
+            placeholder="Portfolio, AI engineering case studies, free resources, and 1-on-1 personal training by Augustine Ezekiel."
             className={INPUT_CLASSES}
           />
         </div>
@@ -806,12 +841,12 @@ export function ProfileAdminPanel({
           </div>
         </div>
 
-        {/* Mentorship Includes & Onboarding Steps */}
+        {/* Training Deliverables & Onboarding Steps */}
         <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Mentorship Deliverables (one per line, shown on /mentorship)
+                1-on-1 Training Deliverables (one per line, shown on /training)
               </label>
               <VoiceDictationButton
                 label="Dictate"
@@ -831,7 +866,7 @@ export function ProfileAdminPanel({
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="font-mono text-xs text-[var(--text-muted)]">MENTORSHIP ONBOARDING STEPS</p>
+              <p className="font-mono text-xs text-[var(--text-muted)]">TRAINING ONBOARDING STEPS</p>
               <Button
                 type="button"
                 variant="secondary"
@@ -888,6 +923,296 @@ export function ProfileAdminPanel({
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        {/* Experience Entries */}
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-xs text-[var(--text-muted)]">EXPERIENCE TIMELINE</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Displayed on Home & About (also auto-populated when approving a CV).
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setExperienceEntries((prev) => [
+                  ...prev,
+                  { role: "", organization: "", period: "", summary: "" },
+                ])
+              }
+            >
+              Add Experience
+            </Button>
+          </div>
+          <div className="grid gap-3">
+            {experienceEntries.map((exp, idx) => (
+              <div
+                key={idx}
+                className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+              >
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <input
+                    value={exp.role}
+                    onChange={(e) =>
+                      setExperienceEntries((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, role: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Role (e.g. AI Engineer)"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={exp.organization}
+                    onChange={(e) =>
+                      setExperienceEntries((prev) =>
+                        prev.map((row, i) =>
+                          i === idx ? { ...row, organization: e.target.value } : row,
+                        ),
+                      )
+                    }
+                    placeholder="Company / Organization"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={exp.period}
+                    onChange={(e) =>
+                      setExperienceEntries((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, period: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="2024 – Present"
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <textarea
+                    rows={2}
+                    value={exp.summary}
+                    onChange={(e) =>
+                      setExperienceEntries((prev) =>
+                        prev.map((row, i) =>
+                          i === idx ? { ...row, summary: e.target.value } : row,
+                        ),
+                      )
+                    }
+                    placeholder="Key responsibilities & outcomes..."
+                    className={TEXTAREA_CLASSES}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() =>
+                      setExperienceEntries((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="shrink-0 text-xs text-[var(--status-danger)]"
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Education Entries */}
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-xs text-[var(--text-muted)]">EDUCATION & CREDENTIALS</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setEducationEntries((prev) => [
+                  ...prev,
+                  { credential: "", institution: "", period: "", details: "" },
+                ])
+              }
+            >
+              Add Education
+            </Button>
+          </div>
+          <div className="grid gap-3">
+            {educationEntries.map((edu, idx) => (
+              <div
+                key={idx}
+                className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+              >
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <input
+                    value={edu.credential}
+                    onChange={(e) =>
+                      setEducationEntries((prev) =>
+                        prev.map((row, i) =>
+                          i === idx ? { ...row, credential: e.target.value } : row,
+                        ),
+                      )
+                    }
+                    placeholder="Degree / Certification"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={edu.institution}
+                    onChange={(e) =>
+                      setEducationEntries((prev) =>
+                        prev.map((row, i) =>
+                          i === idx ? { ...row, institution: e.target.value } : row,
+                        ),
+                      )
+                    }
+                    placeholder="School / Institution"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={edu.period}
+                    onChange={(e) =>
+                      setEducationEntries((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, period: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="2020 – 2024"
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    value={edu.details ?? ""}
+                    onChange={(e) =>
+                      setEducationEntries((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, details: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Focus areas or distinction (optional)"
+                    className={INPUT_CLASSES}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setEducationEntries((prev) => prev.filter((_, i) => i !== idx))}
+                    className="shrink-0 text-xs text-[var(--status-danger)]"
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Career Journey Milestones */}
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-xs text-[var(--text-muted)]">
+                INTERACTIVE CAREER JOURNEY (/about)
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Powers the animated step-by-step progression timeline on your About page.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setCareerJourney((prev) => [
+                  ...prev,
+                  {
+                    year: "",
+                    stage: `Stage 0${prev.length + 1}`,
+                    title: "",
+                    summary: "",
+                    tools: [],
+                  },
+                ])
+              }
+            >
+              Add Stage
+            </Button>
+          </div>
+          <div className="grid gap-3">
+            {careerJourney.map((step, idx) => (
+              <div
+                key={idx}
+                className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+              >
+                <div className="grid gap-2 sm:grid-cols-[100px_130px_1fr]">
+                  <input
+                    value={step.year}
+                    onChange={(e) =>
+                      setCareerJourney((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, year: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="2020"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={step.stage}
+                    onChange={(e) =>
+                      setCareerJourney((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, stage: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Stage 01"
+                    className={INPUT_CLASSES}
+                  />
+                  <input
+                    value={step.title}
+                    onChange={(e) =>
+                      setCareerJourney((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, title: e.target.value } : row)),
+                      )
+                    }
+                    placeholder="Web Foundations (HTML & CSS)"
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={step.summary}
+                  onChange={(e) =>
+                    setCareerJourney((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, summary: e.target.value } : row)),
+                    )
+                  }
+                  placeholder="What changed at this stage..."
+                  className={TEXTAREA_CLASSES}
+                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    value={step.tools.join(", ")}
+                    onChange={(e) =>
+                      setCareerJourney((prev) =>
+                        prev.map((row, i) =>
+                          i === idx
+                            ? {
+                                ...row,
+                                tools: e.target.value
+                                  .split(",")
+                                  .map((t) => t.trim())
+                                  .filter(Boolean),
+                              }
+                            : row,
+                        ),
+                      )
+                    }
+                    placeholder="Tools (comma-separated: HTML5, CSS3, Figma)"
+                    className={INPUT_CLASSES}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setCareerJourney((prev) => prev.filter((_, i) => i !== idx))}
+                    className="shrink-0 text-xs text-[var(--status-danger)]"
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

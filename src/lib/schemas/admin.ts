@@ -5,6 +5,8 @@ import {
   insightStatusSchema,
   projectInputSchema,
   projectStatusSchema,
+  projectVisualModeSchema,
+  projectVisualPresetSchema,
   resourceInputSchema,
   resourceStatusSchema,
   safeHttpUrlSchema,
@@ -37,6 +39,8 @@ export const projectUpdateSchema = projectInputSchema
   .extend({
     screenshots: z.array(z.string().trim().max(500)).max(12),
     featured: z.boolean(),
+    visualMode: projectVisualModeSchema,
+    visualPreset: projectVisualPresetSchema,
     status: projectStatusSchema,
   })
   .partial()
@@ -100,19 +104,44 @@ export const mentorshipStepSchema = z.object({
   text: singleLineText(4, 240, "Step description"),
 });
 
+export const profileExperienceSchema = z.object({
+  role: singleLineText(2, 120, "Role title"),
+  organization: singleLineText(1, 120, "Organization"),
+  period: singleLineText(2, 60, "Time period"),
+  summary: z.string().trim().min(4, "Summary is required").max(400),
+});
+
+export const profileEducationSchema = z.object({
+  credential: singleLineText(2, 140, "Degree or credential"),
+  institution: singleLineText(2, 140, "Institution"),
+  period: singleLineText(2, 60, "Time period"),
+  details: z.string().trim().max(300).optional(),
+});
+
+export const careerJourneyStageSchema = z.object({
+  year: singleLineText(2, 30, "Year or timeframe"),
+  stage: singleLineText(2, 40, "Stage tag"),
+  title: singleLineText(2, 120, "Stage title"),
+  summary: z.string().trim().min(6, "Stage summary is required").max(400),
+  tools: z.array(singleLineText(1, 40, "Tool")).max(8).default([]),
+});
+
 export const siteProfileInputSchema = z.object({
   name: singleLineText(2, 100, "Name"),
   role: singleLineText(2, 120, "Role"),
   tagline: z.string().trim().min(10, "Tagline must be at least 10 characters").max(400),
   availabilityLabel: singleLineText(2, 140, "Availability label"),
   location: singleLineText(2, 100, "Location"),
-  mentorshipFeeNgn: singleLineText(1, 40, "Mentorship fee"),
+  mentorshipFeeNgn: singleLineText(1, 40, "Training fee"),
   portraitUrl: z.string().trim().max(500).optional(),
   defaultSeoDescription: z.string().trim().max(320).optional(),
   aboutStory: z.array(z.string().trim().min(10).max(2000)).min(1).max(8),
   highlights: z.array(profileHighlightSchema).min(1).max(6),
-  mentorshipIncludes: z.array(singleLineText(3, 240, "Mentorship item")).min(1).max(8).optional(),
+  mentorshipIncludes: z.array(singleLineText(3, 240, "Training item")).min(1).max(8).optional(),
   mentorshipSteps: z.array(mentorshipStepSchema).min(1).max(6).optional(),
+  experienceEntries: z.array(profileExperienceSchema).max(12).optional(),
+  educationEntries: z.array(profileEducationSchema).max(10).optional(),
+  careerJourney: z.array(careerJourneyStageSchema).max(8).optional(),
   socialLinks: z.array(profileSocialLinkSchema).max(10),
 });
 
@@ -162,6 +191,8 @@ export const cvApproveInputSchema = z.object({
     .max(40)
     .default([]),
   projectDrafts: z.array(cvExtractedProjectDraftSchema).max(10).default([]),
+  experienceHighlights: z.array(z.string().trim().min(3).max(400)).max(20).optional(),
+  educationHighlights: z.array(z.string().trim().min(3).max(400)).max(10).optional(),
   aboutHighlight: z.string().trim().min(10).max(2000).optional(),
 });
 

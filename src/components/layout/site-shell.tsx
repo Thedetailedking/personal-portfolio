@@ -30,7 +30,7 @@ const DESKTOP_NAV = [
   { href: "/work", label: "Work" },
   { href: "/insights", label: "Insights" },
   { href: "/resources", label: "Resources" },
-  { href: "/mentorship", label: "Mentorship" },
+  { href: "/training", label: "Training" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -42,17 +42,18 @@ const MOBILE_PRIMARY_NAV = [
 ];
 
 const MOBILE_MORE_NAV = [
-  { href: "/about", label: "About", description: "Background, approach & capabilities", icon: User },
+  { href: "/about", label: "About", description: "Story, journey, experience & education", icon: User },
+  { href: "/skills", label: "Skills", description: "All grouped capabilities & tools", icon: Briefcase },
   {
-    href: "/mentorship",
-    label: "Mentorship",
-    description: "1-on-1 weekly guidance & org engagements",
+    href: "/training",
+    label: "Training",
+    description: "Result-based 1-on-1 training & org engagements",
     icon: Users,
   },
   {
     href: "/contact",
     label: "Contact",
-    description: "General, mentorship & business enquiries",
+    description: "General, 1-on-1 training & business enquiries",
     icon: Mail,
   },
 ];

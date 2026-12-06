@@ -73,6 +73,13 @@ export interface Skill extends z.infer<typeof skillInputSchema> {
 }
 
 export const projectStatusSchema = z.enum(["draft", "published", "archived"]);
+export const projectVisualModeSchema = z.enum(["auto", "image", "code_preview", "none"]);
+export const projectVisualPresetSchema = z.enum([
+  "pipeline_flow",
+  "eval_matrix",
+  "automation_grid",
+  "product_ui",
+]);
 
 export const projectInputSchema = z.object({
   slug: slugSchema,
@@ -88,6 +95,8 @@ export const projectInputSchema = z.object({
   screenshots: z.array(z.string().trim().max(500)).max(12).default([]),
   liveUrl: optionalSafeUrlSchema,
   featured: z.boolean().default(false),
+  visualMode: projectVisualModeSchema.optional(),
+  visualPreset: projectVisualPresetSchema.optional(),
   status: projectStatusSchema.default("draft"),
   publishedAt: z.string().datetime().optional(),
   seoTitle: z.string().trim().max(120).optional(),

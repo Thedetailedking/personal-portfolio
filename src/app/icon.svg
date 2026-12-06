@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#15803d" />
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+  <text
+    x="50%"
+    y="53%"
+    dominant-baseline="middle"
+    text-anchor="middle"
+    fill="#ffffff"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    font-weight="700"
+    font-size="27"
+    letter-spacing="-1"
+  >
+    AE
+  </text>
+</svg>

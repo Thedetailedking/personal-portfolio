@@ -24,7 +24,7 @@ const ROLE_PLACEHOLDERS: Record<EnquiryFormType, string> = {
 
 const MESSAGE_PLACEHOLDERS: Record<EnquiryFormType, string> = {
   mentorship:
-    "Share your current background, what you want to build or learn, and your target timeline.",
+    "Share your current background, the exact skills or project target you want to achieve, and your timeline.",
   organization:
     "Tell me about your team, the problem you want to solve, and any timeline or goals.",
   general: "Share how I can help and the best way to reach you.",
