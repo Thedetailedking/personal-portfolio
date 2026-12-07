@@ -10,6 +10,8 @@ import {
   resourceInputSchema,
   resourceStatusSchema,
   safeHttpUrlSchema,
+  safeMediaUrlSchema,
+  optionalSafeMediaUrlSchema,
   skillCategorySchema,
   skillInputSchema,
   slugSchema,
@@ -37,7 +39,7 @@ export const skillUpdateSchema = skillInputSchema
 
 export const projectUpdateSchema = projectInputSchema
   .extend({
-    screenshots: z.array(z.string().trim().max(500)).max(12),
+    screenshots: z.array(safeMediaUrlSchema).max(12),
     featured: z.boolean(),
     visualMode: projectVisualModeSchema,
     visualPreset: projectVisualPresetSchema,
@@ -133,7 +135,7 @@ export const siteProfileInputSchema = z.object({
   availabilityLabel: singleLineText(2, 140, "Availability label"),
   location: singleLineText(2, 100, "Location"),
   mentorshipFeeNgn: singleLineText(1, 40, "Training fee"),
-  portraitUrl: z.string().trim().max(500).optional(),
+  portraitUrl: optionalSafeMediaUrlSchema,
   defaultSeoDescription: z.string().trim().max(320).optional(),
   aboutStory: z.array(z.string().trim().min(10).max(2000)).min(1).max(8),
   highlights: z.array(profileHighlightSchema).min(1).max(6),

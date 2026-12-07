@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ContactTabs } from "@/components/portfolio/contact-tabs";
 import type { EnquiryFormType } from "@/components/ui/enquiry-form";
+import { getPublicSiteProfile } from "@/server/content/content-service";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -13,7 +16,7 @@ interface ContactPageProps {
 }
 
 export default async function ContactPage({ searchParams }: ContactPageProps) {
-  const { tab } = await searchParams;
+  const [{ tab }, profile] = await Promise.all([searchParams, getPublicSiteProfile()]);
   const initialTab: EnquiryFormType =
     tab === "training" || tab === "mentorship"
       ? "mentorship"
@@ -35,7 +38,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         </p>
       </header>
 
-      <ContactTabs initialTab={initialTab} />
+      <ContactTabs initialTab={initialTab} mentorshipFeeNgn={profile.mentorshipFeeNgn} />
     </div>
   );
 }

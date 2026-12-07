@@ -107,15 +107,16 @@ Owner managing content, enquiries, and settings.
 - **Trigger:** Visitor enters email on subscription form
 - **Steps:**
   1. Validate email format
-  2. Add to Resend subscriber list
-  3. Send double‑opt‑in if configured
+  2. Store subscriber record in Convex (`newsletterSubscribers` table)
+  3. Send welcome/broadcast emails via Resend with signed unsubscribe token
 - **Expected Outcome:** Subscriber receives future newsletters
 - **Observable Edge & Failure Cases:**
   - Duplicate email ignored
   - Invalid email shows error
+  - Unsubscribe endpoint enforces per-IP rate limiting (`429` on flood)
 - **Testable Acceptance Checks:**
-  - [ ] Subscriber appears in Resend dashboard
-  - [ ] Unsubscribe link works
+  - [ ] Subscriber appears in `/dashboard` Newsletter panel
+  - [ ] Unsubscribe link works and updates status in Convex
 
 ## 5. Domain & Business Rules
 - Only authenticated admin can mutate any data.
@@ -132,17 +133,15 @@ Owner managing content, enquiries, and settings.
 
 ## 7. Scope Boundaries
 
-### In Scope (v1)
-- Home, About, Work, Insights, Resources, Mentorship, Contact pages
-- Admin dashboard with content CRUD
-- CV upload and approval workflow
-- Convex‑backed data models, built-in file storage, and search API
-- Email notifications via Resend
-- Newsletter management
+### In Scope (v1 + Approved Studio Evolutions)
+- Home, About, Skills (`/skills`), Work, Insights, Resources, 1-on-1 Personal Training (`/training` with `/mentorship` redirect), Search (`/search`), Newsletter Unsubscribe, and Contact pages
+- Admin Studio (`/dashboard`) with Content Planner, CV upload + Groq AI extraction, Deepgram voice dictation (`POST /api/admin/transcribe`), Social Studio (manual handoff + SSRF-hardened webhook dispatch), Analytics & Video Metrics, and Content CRUD
+- Convex‑backed data models, built-in file storage, persistent login rate limiting (`loginRateLimits`), and search indexes
+- Email notifications and broadcasts via Resend
 - Global search across all public entities
-- SEO fields and sitemap generation
-- Vercel Analytics integration
-- Responsive design using shadcn/ui
+- SEO fields, dynamic `sitemap.xml`, `robots.txt`, and baseline security headers (`next.config.ts`)
+- Vercel Analytics + cookie-free first-party telemetry integration
+- Responsive light/dark custom design system (`context/ui-tokens.md`) with zero native browser selects/pickers/alerts
 
 ### Explicit Non-Goals (Out of Scope for v1)
 - Public user accounts or login

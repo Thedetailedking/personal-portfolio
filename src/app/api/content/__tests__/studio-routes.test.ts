@@ -26,6 +26,7 @@ import {
   handleTrackAnalyticsEvent,
 } from "@/server/content/api-handlers";
 import { InMemoryContentRepository } from "@/server/content/content-repository";
+import { LoginRateLimiter } from "@/server/auth/rate-limiter";
 import { POST as trackPost } from "@/app/api/analytics/track/route";
 import { POST as mediaPost } from "@/app/api/admin/media/route";
 import { POST as seedPost } from "@/app/api/admin/seed/route";
@@ -353,5 +354,46 @@ describe("Studio rework API routes (auth boundaries & handlers)", () => {
     expect((await transcribeRes.json()) as { transcript: string }).toMatchObject({
       transcript: "Route audio ok.",
     });
+  });
+
+  it("rate-limits /api/analytics/track before inspecting forged admin cookies", async () => {
+    let sessionLookups = 0;
+    const authProvider: AuthProvider = {
+      async signInWithPassword() {
+        return null;
+      },
+      async getSessionUser() {
+        sessionLookups += 1;
+        return null;
+      },
+      async signOut() {},
+    };
+    const analyticsRateLimiter = new LoginRateLimiter({ maxFailures: 1, lockoutMs: 60_000 });
+    const makeForgedTrackReq = () =>
+      new NextRequest("http://localhost:3000/api/analytics/track", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "198.51.100.88",
+          cookie: `${ADMIN_SESSION_COOKIE}=forged-cookie-flood`,
+        },
+        body: JSON.stringify({ eventType: "page_view", path: "/work", sessionKey: "sess_flood" }),
+      });
+
+    const first = await handleTrackAnalyticsEvent(makeForgedTrackReq(), {
+      repository: new InMemoryContentRepository(),
+      authProvider,
+      analyticsRateLimiter,
+    });
+    expect(first.status).toBe(201);
+    expect(sessionLookups).toBe(1);
+
+    const second = await handleTrackAnalyticsEvent(makeForgedTrackReq(), {
+      repository: new InMemoryContentRepository(),
+      authProvider,
+      analyticsRateLimiter,
+    });
+    expect(second.status).toBe(429);
+    expect(sessionLookups).toBe(1);
   });
 });

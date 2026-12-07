@@ -21,12 +21,12 @@
 | P2-T4 | Fail closed in `resolveEncryptionSecret` when `NODE_ENV === "production"` | `verified` | Throws `HttpError(503, "SERVER_CONFIG_ERROR", ...)` without `CONVEX_SERVER_SECRET` |
 | P2-T5 | Harden login rate limiter with FIFO eviction, per-email lockout & Convex `loginRateLimits` table (Option A) | `verified` | Deployed `loginRateLimits.by_key` via `convex dev --once`; FIFO + email rotation + persistence tested |
 
-### Phase 3 — Moderate Fixes (Pending)
+### Phase 3 — Moderate Fixes (Approved & Verified)
 | ID | Description | Status | Notes |
 |---|---|---|---|
-| P3-T1 | Media URL schemas, unsubscribe/analytics rate limits, HTTP security headers | `pending` | — |
-| P3-T2 | UI craft fixes (dynamic training fee, `scaleX` progress bar, `44px` tap targets, empty states, `CustomSelect` a11y/mobile) | `pending` | — |
-| P3-T3 | SSR auth guard & redirect tests; sync stale InsForge skill docs & drifted `context/` docs | `pending` | — |
+| P3-T1 | Media URL schemas, unsubscribe/analytics rate limits, HTTP security headers | `verified` | `safeMediaUrlSchema`, `/api/newsletter/unsubscribe` & `/api/analytics/track` pre-auth throttling, `next.config.ts` headers |
+| P3-T2 | UI craft fixes (dynamic training fee, `scaleX` progress bar, `44px` tap targets, empty states, `CustomSelect` a11y/mobile) | `verified` | Dynamic `mentorshipFeeNgn`, `scaleX` bar, `h-11` toggles/chips, Home & 3 Admin `<EmptyState>` blocks, `CustomSelect` `.popover-enter` + `ariaLabel` |
+| P3-T3 | SSR auth guard & redirect tests; sync stale InsForge skill docs & drifted `context/` docs | `verified` | Fixed swallowed `redirect()` bug in `AdminLoginPage`, `auth-guard.test.ts`, zero `insforge` hits across synced skills, populated `context/ui-registry.md` |
 
 ### Phase 4 — Minor Polish & Code Hygiene (Pending)
 | ID | Description | Status | Notes |

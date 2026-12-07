@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   enquirySubmissionSchema,
   insightInputSchema,
+  isSafeMediaUrl,
   projectInputSchema,
   resourceInputSchema,
   skillInputSchema,
@@ -120,5 +121,34 @@ describe("content Zod schemas", () => {
     if (valid.success) {
       expect(valid.data.email).toBe("ngozi@company.com");
     }
+  });
+
+  it("rejects javascript:, data:, and protocol-relative // media URLs while allowing safe /paths and http(s) URLs", () => {
+    expect(isSafeMediaUrl("/images/augustine-ezekiel.jpg")).toBe(true);
+    expect(isSafeMediaUrl("https://cdn.example.com/cover.png")).toBe(true);
+    expect(isSafeMediaUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeMediaUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeMediaUrl("//evil.example/payload.png")).toBe(false);
+
+    expect(
+      resourceInputSchema.safeParse({
+        title: "Eval Starter",
+        description: "Open-source evaluation starter template with automated scoring.",
+        category: "Starter Kit",
+        type: "repository",
+        accessUrl: "https://github.com/example/repo",
+        previewImage: "javascript:alert(1)",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      testimonialInputSchema.safeParse({
+        authorName: "Chidi Okafor",
+        role: "CTO",
+        organization: "Kora Labs",
+        quote: "Delivered high-impact automation for our operations workflow.",
+        avatarUrl: "//evil.com/avatar.png",
+      }).success,
+    ).toBe(false);
   });
 });

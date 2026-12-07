@@ -1195,46 +1195,54 @@ export function ResourcesAdminPanel({
         </form>
       ) : null}
 
-      <div className="grid gap-3">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
-          >
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
-                  {item.status}
-                </span>
-                <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
+      {items.length === 0 ? (
+        <EmptyState
+          title="No resources yet"
+          description="Share open repositories, downloads, or tools with visitors."
+          action={<Button onClick={openCreate}>New Resource</Button>}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                    {item.status}
+                  </span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
+                </div>
+                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                  {item.title}
+                </p>
+                <p className="break-all font-mono text-xs text-[var(--text-muted)]">{item.accessUrl}</p>
               </div>
-              <p className="truncate text-base font-semibold text-[var(--text-primary)]">
-                {item.title}
-              </p>
-              <p className="break-all font-mono text-xs text-[var(--text-muted)]">{item.accessUrl}</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="secondary" onClick={() => openEdit(item)}>
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    callbacks.onAskDelete({
+                      title: `Delete "${item.title}"?`,
+                      description: "This removes the resource from your library.",
+                      endpoint: `/api/admin/resources/${item.id}`,
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                  <span>Delete</span>
+                </Button>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button variant="secondary" onClick={() => openEdit(item)}>
-                <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Edit</span>
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  callbacks.onAskDelete({
-                    title: `Delete "${item.title}"?`,
-                    description: "This removes the resource from your library.",
-                    endpoint: `/api/admin/resources/${item.id}`,
-                  })
-                }
-              >
-                <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
-                <span>Delete</span>
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1380,91 +1388,98 @@ export function SkillsAdminPanel({
         </Button>
       </form>
 
-      <div className="grid gap-2.5">
-        {items.map((item) => (
-          <div key={item.id} className="card-surface rounded-[var(--radius-card)] p-3.5">
-            {editingId === item.id ? (
-              <form
-                onSubmit={(event) => void handleSaveEdit(event, item.id)}
-                className="grid gap-3 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
-              >
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                    Skill Name
-                  </label>
-                  <input
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className={INPUT_CLASSES}
+      {items.length === 0 ? (
+        <EmptyState
+          title="No skills yet"
+          description="Add your core engineering, AI, and product skills above."
+        />
+      ) : (
+        <div className="grid gap-2.5">
+          {items.map((item) => (
+            <div key={item.id} className="card-surface rounded-[var(--radius-card)] p-3.5">
+              {editingId === item.id ? (
+                <form
+                  onSubmit={(event) => void handleSaveEdit(event, item.id)}
+                  className="grid gap-3 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
+                >
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                      Skill Name
+                    </label>
+                    <input
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className={INPUT_CLASSES}
+                    />
+                  </div>
+                  <CategoryPicker
+                    label="Category"
+                    value={editCategory}
+                    presets={DEFAULT_SKILL_CATEGORIES}
+                    existingValues={items.map((row) => row.category)}
+                    onChange={setEditCategory}
+                    placeholder="e.g., LLM Evaluation"
                   />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                      Order
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={999}
+                      value={editSortOrder}
+                      onChange={(e) => setEditSortOrder(e.target.value)}
+                      className={INPUT_CLASSES}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" disabled={saving}>
+                      Save
+                    </Button>
+                    <Button variant="secondary" onClick={() => setEditingId(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-[var(--text-primary)]">{item.name}</p>
+                    <p className="font-mono text-xs text-[var(--text-muted)]">
+                      {formatCategoryLabel(item.category)} · order {item.sortOrder} ·{" "}
+                      {item.isVisible ? "visible" : "hidden"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="secondary" onClick={() => startEdit(item)}>
+                      <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Edit</span>
+                    </Button>
+                    <Button variant="secondary" onClick={() => void toggleVisibility(item)}>
+                      {item.isVisible ? "Hide" : "Show"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        callbacks.onAskDelete({
+                          title: `Delete "${item.name}"?`,
+                          description: "This permanently removes this skill entry.",
+                          endpoint: `/api/admin/skills/${item.id}`,
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                      <span>Delete</span>
+                    </Button>
+                  </div>
                 </div>
-                <CategoryPicker
-                  label="Category"
-                  value={editCategory}
-                  presets={DEFAULT_SKILL_CATEGORIES}
-                  existingValues={items.map((row) => row.category)}
-                  onChange={setEditCategory}
-                  placeholder="e.g., LLM Evaluation"
-                />
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                    Order
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={999}
-                    value={editSortOrder}
-                    onChange={(e) => setEditSortOrder(e.target.value)}
-                    className={INPUT_CLASSES}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button type="submit" disabled={saving}>
-                    Save
-                  </Button>
-                  <Button variant="secondary" onClick={() => setEditingId(null)}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-medium text-[var(--text-primary)]">{item.name}</p>
-                  <p className="font-mono text-xs text-[var(--text-muted)]">
-                    {formatCategoryLabel(item.category)} · order {item.sortOrder} ·{" "}
-                    {item.isVisible ? "visible" : "hidden"}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" onClick={() => startEdit(item)}>
-                    <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Edit</span>
-                  </Button>
-                  <Button variant="secondary" onClick={() => void toggleVisibility(item)}>
-                    {item.isVisible ? "Hide" : "Show"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      callbacks.onAskDelete({
-                        title: `Delete "${item.name}"?`,
-                        description: "This permanently removes this skill entry.",
-                        endpoint: `/api/admin/skills/${item.id}`,
-                      })
-                    }
-                  >
-                    <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
-                    <span>Delete</span>
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1656,48 +1671,56 @@ export function TestimonialsAdminPanel({
         </form>
       ) : null}
 
-      <div className="grid gap-3">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="card-surface flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
-          >
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
-                  {item.status}
-                </span>
-                <span className="break-words text-sm font-semibold text-[var(--text-primary)]">
-                  {item.authorName}
-                </span>
-                <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">
-                  {item.role} · {item.organization}
-                </span>
+      {items.length === 0 ? (
+        <EmptyState
+          title="No testimonials yet"
+          description="Add feedback from teams, organizations, or training learners."
+          action={<Button onClick={openCreate}>New Testimonial</Button>}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="card-surface flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
+                    {item.status}
+                  </span>
+                  <span className="break-words text-sm font-semibold text-[var(--text-primary)]">
+                    {item.authorName}
+                  </span>
+                  <span className="min-w-0 break-words text-xs text-[var(--text-muted)]">
+                    {item.role} · {item.organization}
+                  </span>
+                </div>
+                <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">“{item.quote}”</p>
               </div>
-              <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">“{item.quote}”</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="secondary" onClick={() => openEdit(item)}>
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    callbacks.onAskDelete({
+                      title: `Delete testimonial from ${item.authorName}?`,
+                      description: "This removes the testimonial permanently.",
+                      endpoint: `/api/admin/testimonials/${item.id}`,
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
+                  <span>Delete</span>
+                </Button>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button variant="secondary" onClick={() => openEdit(item)}>
-                <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Edit</span>
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  callbacks.onAskDelete({
-                    title: `Delete testimonial from ${item.authorName}?`,
-                    description: "This removes the testimonial permanently.",
-                    endpoint: `/api/admin/testimonials/${item.id}`,
-                  })
-                }
-              >
-                <Trash2 className="h-4 w-4 text-[var(--status-danger)]" strokeWidth={1.75} />
-                <span>Delete</span>
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

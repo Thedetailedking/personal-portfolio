@@ -10,6 +10,15 @@
 
 ## Current Status
 
+- **Full App Review Remediation — Phase 3: Moderate Security, UI Craft & Doc Sync (`P3-T1`–`P3-T3`) (Complete & Verified 2026-12-07):**
+  - **Implemented Scope (`next.config.ts`, `src/lib/schemas/{content,admin}.ts`, `src/server/content/{api-handlers,content-service}.ts`, `src/app/{page,contact/page,training/page,admin/login/page}.tsx`, `src/components/{layout/theme-toggle,portfolio/{contact-tabs,career-journey},ui/custom-select,admin/{admin-content-panels,content-planner-panel}}.tsx`, `src/app/dashboard/__tests__/auth-guard.test.ts`, `src/lib/schemas/__tests__/content.test.ts`, `src/app/api/content/__tests__/{phase4-routes,studio-routes}.test.ts`, `src/components/admin/__tests__/studio-ui.test.tsx`, `.agents/skills/{architect,review,verify}/**`, `.claude/skills/{architect,review,verify}/**`, `context/{architecture,library-docs,project-overview,ui-registry,lessons}.md`):**
+    - Added `isSafeMediaUrl` / `safeMediaUrlSchema` (blocking `javascript:`, `data:`, and `//`), rate-limited `/api/newsletter/unsubscribe`, moved `/api/analytics/track` IP throttling ahead of cookie session lookups, and added baseline HTTP security headers in `next.config.ts`.
+    - Wired dynamic `mentorshipFeeNgn` into `/contact` (`ContactTabs`) and `/training`, switched `CareerJourneyShowcase` progress bar to GPU `scaleX(...)`, enlarged `ThemeToggle` and Home `+N more` targets to `>= 44px`, added `EmptyState` across Home & 3 Admin panels, and updated `CustomSelect` (`ariaLabel`/`aria-label`, `.popover-enter`, mobile containment).
+    - Added SSR auth guard & redirect tests (catching and fixing a swallowed `redirect("/dashboard")` inside `try/catch` in `AdminLoginPage`), scrubbed stale InsForge references across synced `.agents/skills/` and `.claude/skills/`, and populated `context/ui-registry.md`.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test`: 22 test files, 108/108 passed; `pnpm build`: Next.js 16.5.0 compiled cleanly (`35/35` static pages); `graphify update .`: `1,900` nodes, `4,728` edges, `114` communities; independent Phase 3 `/review`: **PASS**.
+    - Run record: `.graph/runs/full-app-review-remediation.md`.
+
 - **Full App Review Remediation — Phase 2: Major Security & Studio UX Fixes (`P2-T1`–`P2-T5`, Option A) (Complete & Verified 2026-12-07):**
   - **Implemented Scope (`convex/{schema,auth}.ts`, `src/lib/{convex,schemas/{content,studio}}.ts`, `src/server/{auth/{auth-service,rate-limiter},content/content-service}.ts`, `src/components/admin/{admin-operations-panels,admin-newsletter-panel,admin-dashboard}.tsx`, `src/lib/__tests__/{convex,studio-ai-and-secrets}.test.ts`, `src/server/{auth/__tests__/auth-service,content/__tests__/studio-v2-service}.test.ts`, `src/components/{admin/__tests__/studio-ui,portfolio/__tests__/phase4-ui}.test.tsx`, `context/lessons.md`):**
     - Fixed `ProfileAdminPanel` Career Journey `Tools (comma-separated)` input (`toolsText` raw editing state + save-time split/trim) and synced `AdminNewsletterPanel` subscriber removal via `refreshVersion` from `AdminDashboard`.

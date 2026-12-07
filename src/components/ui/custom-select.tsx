@@ -11,6 +11,8 @@ export interface CustomSelectOption {
 interface CustomSelectProps {
   id?: string;
   label?: string;
+  ariaLabel?: string;
+  "aria-label"?: string;
   value: string;
   options: CustomSelectOption[];
   onChange: (value: string) => void;
@@ -21,6 +23,8 @@ interface CustomSelectProps {
 export function CustomSelect({
   id,
   label,
+  ariaLabel,
+  "aria-label": ariaLabelAttr,
   value,
   options,
   onChange,
@@ -30,6 +34,7 @@ export function CustomSelect({
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const listboxId = `${controlId}-listbox`;
+  const resolvedAriaLabel = ariaLabel ?? ariaLabelAttr;
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(() =>
     Math.max(
@@ -102,6 +107,7 @@ export function CustomSelect({
         id={controlId}
         type="button"
         disabled={disabled}
+        aria-label={!label ? resolvedAriaLabel : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
@@ -133,8 +139,8 @@ export function CustomSelect({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label={label ?? "Options"}
-          className="absolute left-0 right-0 z-40 mt-1.5 max-h-60 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-1 shadow-[var(--shadow-card-hover)] overscroll-contain"
+          aria-label={label ?? resolvedAriaLabel ?? "Options"}
+          className="popover-enter absolute left-0 right-0 top-full z-40 mt-1.5 max-h-[min(15rem,45dvh)] w-full min-w-0 max-w-full overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-1 shadow-[var(--shadow-card-hover)] overscroll-contain"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value;

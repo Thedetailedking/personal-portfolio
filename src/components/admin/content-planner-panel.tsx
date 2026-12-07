@@ -264,7 +264,7 @@ export function ContentPlannerPanel({
 
         <div className="grid gap-3 md:grid-cols-[200px_1fr]">
           <CustomSelect
-            aria-label="Draft content type"
+            ariaLabel="Draft content type"
             value={ideaKind}
             options={[
               { value: "insight", label: "Insight / Post" },

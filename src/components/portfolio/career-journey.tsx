@@ -26,8 +26,7 @@ export function CareerJourneyShowcase({
 
   const safeIndex = Math.min(activeIndex, stages.length - 1);
   const current = stages[safeIndex]!;
-  const progressPct =
-    stages.length > 1 ? Math.round(((safeIndex + 1) / stages.length) * 100) : 100;
+  const progressScale = (safeIndex + 1) / stages.length;
   const ActiveIcon = STAGE_ICONS[safeIndex % STAGE_ICONS.length]!;
 
   return (
@@ -46,11 +45,11 @@ export function CareerJourneyShowcase({
           </span>
         </div>
 
-        {/* Continuous Progress Track */}
+        {/* Continuous Progress Track (GPU-composited scaleX avoids layout reflow) */}
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
           <div
-            className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300 ease-[var(--ease-out-expo)]"
-            style={{ width: `${progressPct}%` }}
+            className="h-full w-full origin-left rounded-full bg-[var(--accent)] transition-transform duration-300 ease-[var(--ease-out-expo)]"
+            style={{ transform: `scaleX(${progressScale})` }}
           />
         </div>
       </div>

@@ -11,6 +11,8 @@ import {
   handleSearchPublic,
 } from "@/server/content/api-handlers";
 import { InMemoryContentRepository } from "@/server/content/content-repository";
+import { LoginRateLimiter } from "@/server/auth/rate-limiter";
+import nextConfig from "../../../../../next.config";
 import { GET as searchGet } from "@/app/api/search/route";
 import { POST as subscribePost } from "@/app/api/newsletter/subscribe/route";
 import { POST as unsubscribePost } from "@/app/api/newsletter/unsubscribe/route";
@@ -174,5 +176,33 @@ describe("Phase 4 search, newsletter, sitemap & robots routes", () => {
 
     const robotsConfig = robots();
     expect(robotsConfig.sitemap).toContain("/sitemap.xml");
+  });
+
+  it("rate-limits /api/newsletter/unsubscribe floods and configures HTTP security headers", async () => {
+    const repository = new InMemoryContentRepository();
+    const unsubscribeRateLimiter = new LoginRateLimiter({ maxFailures: 2, lockoutMs: 60_000 });
+    const req = () =>
+      new NextRequest("http://localhost:3000/api/newsletter/unsubscribe", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.77" },
+        body: JSON.stringify({ token: "missing_token_12345" }),
+      });
+
+    expect((await handleNewsletterUnsubscribe(req(), { repository, unsubscribeRateLimiter })).status).toBe(404);
+    expect((await handleNewsletterUnsubscribe(req(), { repository, unsubscribeRateLimiter })).status).toBe(404);
+    const throttled = await handleNewsletterUnsubscribe(req(), { repository, unsubscribeRateLimiter });
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get("Retry-After")).toBe("60");
+
+    const headerRules = await nextConfig.headers?.();
+    const allHeaders = headerRules?.flatMap((rule) => rule.headers) ?? [];
+    expect(allHeaders).toEqual(
+      expect.arrayContaining([
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+      ]),
+    );
   });
 });

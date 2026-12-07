@@ -5,7 +5,7 @@
 **Expected Outcome:** Secure access to private UI
 
 ## Sub-features & Journey Steps
-1. Validate credentials via InsForge auth
+1. Validate credentials against Convex admin store (`scrypt`)
 2. Issue session cookie
 3. Redirect to dashboard
 

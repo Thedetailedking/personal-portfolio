@@ -102,3 +102,15 @@
 - **Evidence:** Full App Review Phase 2 (`P2-T5` Option A) found in-memory-only lockouts reset across serverless cold starts and allowed attackers to rotate `X-Forwarded-For` IPs per email.
 - **Structural Guard:** `src/server/auth/__tests__/auth-service.test.ts` (FIFO eviction, IP rotation lockout, persistent provider flow) and `src/lib/__tests__/convex.test.ts` (`assertServerSecret` structural scan + provider wrapper tests).
 - **Applies To:** `convex/schema.ts`, `convex/auth.ts`, `src/lib/convex.ts`, `src/server/auth/rate-limiter.ts`, `src/server/auth/auth-service.ts`
+
+### Validate Relative/HTTP Media URLs & Rate-Limit Public Endpoints Before Cookie Checks
+- **Rule:** Validate all media/avatar/cover URL fields through `safeMediaUrlSchema` (allowing relative `/path` except `//`, or `http(s)://`, blocking `javascript:`/`data:`) and enforce IP rate limiting (`enforceAnalyticsRateLimit`, `unsubscribeNewsletter`) before inspecting session cookies or querying the DB.
+- **Evidence:** Full App Review Phase 3 (`P3-T1`) identified unvalidated string media fields, unthrottled `/api/newsletter/unsubscribe`, and `/api/analytics/track` calling `requireAdminSession` before checking IP rate limits.
+- **Structural Guard:** `src/lib/schemas/__tests__/content.test.ts`, `src/app/api/content/__tests__/phase4-routes.test.ts`, and `src/app/api/content/__tests__/studio-routes.test.ts`.
+- **Applies To:** `src/lib/schemas/content.ts`, `src/lib/schemas/admin.ts`, `src/server/content/content-service.ts`, `src/server/content/api-handlers.ts`, `next.config.ts`
+
+### Never Wrap Next.js `redirect()` Inside `try/catch` & Ban `transition-[width]`
+- **Rule:** In Next.js Server Components, call `redirect()` outside any `try/catch` block (because `redirect()` throws `NEXT_REDIRECT` internally), and animate progress indicators with GPU-composited `transform: scaleX(...)` rather than layout-reflowing `transition-[width]`.
+- **Evidence:** Phase 3 SSR auth tests (`src/app/dashboard/__tests__/auth-guard.test.ts`) caught `AdminLoginPage` swallowing its own `redirect("/dashboard")` inside `try/catch`, and UI audit caught `CareerJourneyShowcase` animating `width`.
+- **Structural Guard:** `src/app/dashboard/__tests__/auth-guard.test.ts` (`NEXT_REDIRECT` assertions) and `src/components/admin/__tests__/studio-ui.test.tsx` (banned `transition-[width]` regex across `src/components`).
+- **Applies To:** `src/app/admin/login/page.tsx`, `src/app/dashboard/auth-guard.ts`, `src/components/portfolio/career-journey.tsx`

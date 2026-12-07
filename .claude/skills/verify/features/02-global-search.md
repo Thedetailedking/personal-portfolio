@@ -5,7 +5,7 @@
 **Expected Outcome:** Visitor receives relevant results across all types
 
 ## Sub-features & Journey Steps
-1. Call InsForge search endpoint
+1. Call Convex search endpoint (`GET /api/search`)
 2. Render ranked results
 3. Link to content pages
 

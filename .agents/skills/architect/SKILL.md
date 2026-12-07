@@ -36,7 +36,7 @@ Design every feature so 95% of its behavior can be proven via fast local CLI che
 - **Authorization:** _Failure mode:_ Unauthenticated mutation → _Required check:_ Verify admin session token on every write endpoint
 - **Data Leakage:** _Failure mode:_ Public exposure of private CV → _Required check:_ Ensure CV files are stored with private ACL and never served publicly
 - **Email:** _Failure mode:_ Header injection via Resend → _Required check:_ Sanitize all user‑provided email fields before sending
-- **Search:** _Failure mode:_ Injection into search query → _Required check:_ Escape special characters before passing to InsForge search API
+- **Search:** _Failure mode:_ Injection into search query → _Required check:_ Sanitize and bound queries before passing to Convex search indexes (`convex/content.ts`)
 - Sequence tasks that touch shared contention paths (`context/architecture.md`) so parallel workers never collide.
 
 ## 3. Triage Decisions Proportionally & Evolve Context Beyond v1

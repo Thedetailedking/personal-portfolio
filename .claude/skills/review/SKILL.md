@@ -31,7 +31,7 @@ Check every applicable project-specific risk invariant:
 - **Authorization:** _Failure mode:_ Unauthenticated mutation → _Required check:_ Verify admin session token on every write endpoint
 - **Data Leakage:** _Failure mode:_ Public exposure of private CV → _Required check:_ Ensure CV files are stored with private ACL and never served publicly
 - **Email:** _Failure mode:_ Header injection via Resend → _Required check:_ Sanitize all user‑provided email fields before sending
-- **Search:** _Failure mode:_ Injection into search query → _Required check:_ Escape special characters before passing to InsForge search API
+- **Search:** _Failure mode:_ Injection into search query → _Required check:_ Sanitize and bound queries before passing to Convex search indexes (`convex/content.ts`)
 
 Also verify:
 - **Server-Side Auth & Tenant Scope (`context/architecture.md`):** Reject UI-only permission hiding or unscoped queries as **Critical**.

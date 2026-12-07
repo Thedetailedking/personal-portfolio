@@ -7,11 +7,13 @@ import { getPublicSiteProfile } from "@/server/content/content-service";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "1-on-1 Personal Training",
-  description:
-    "Result-based 1-on-1 personal AI & software engineering training (₦100,000) tailored directly to your learning target, plus organizational team training.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getPublicSiteProfile();
+  return {
+    title: "1-on-1 Personal Training",
+    description: `Result-based 1-on-1 personal AI & software engineering training (${profile.mentorshipFeeNgn}) tailored directly to your learning target, plus organizational team training.`,
+  };
+}
 
 const TRAINING_INCLUDES = [
   "1-on-1 personal training structured around your exact learning target and real project goals",
@@ -20,12 +22,14 @@ const TRAINING_INCLUDES = [
   "Direct access to the private communication group after payment confirmation",
 ];
 
-const ONBOARDING_STEPS = [
-  { step: "01", title: "Submit enquiry", text: "Share your current background and the exact target you want to reach." },
-  { step: "02", title: "Review & align", text: "Augustine reviews your request and outlines a result-based training roadmap." },
-  { step: "03", title: "Confirm payment", text: "Schedule details and the ₦100,000 fee are confirmed." },
-  { step: "04", title: "Start training", text: "You join the private communication group and begin target-focused weekly sessions." },
-];
+function buildDefaultOnboardingSteps(mentorshipFeeNgn: string) {
+  return [
+    { step: "01", title: "Submit enquiry", text: "Share your current background and the exact target you want to reach." },
+    { step: "02", title: "Review & align", text: "Augustine reviews your request and outlines a result-based training roadmap." },
+    { step: "03", title: "Confirm payment", text: `Schedule details and the ${mentorshipFeeNgn} fee are confirmed.` },
+    { step: "04", title: "Start training", text: "You join the private communication group and begin target-focused weekly sessions." },
+  ];
+}
 
 export default async function TrainingPage() {
   const profile = await getPublicSiteProfile();
@@ -36,7 +40,7 @@ export default async function TrainingPage() {
   const onboardingSteps =
     profile.mentorshipSteps && profile.mentorshipSteps.length > 0
       ? profile.mentorshipSteps
-      : ONBOARDING_STEPS;
+      : buildDefaultOnboardingSteps(profile.mentorshipFeeNgn);
 
   return (
     <div className="min-w-0 space-y-14">

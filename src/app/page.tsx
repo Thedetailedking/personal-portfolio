@@ -14,6 +14,7 @@ import {
 import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
 import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { groupSkillsByCategory, summarizeSkillGroups } from "@/lib/skill-groups";
 import {
@@ -125,46 +126,58 @@ export default async function HomePage() {
           }
         />
 
-        <div className="grid min-w-0 gap-4 md:grid-cols-3">
-          {projects.slice(0, 3).map((project) => (
-            <Link
-              key={project.id}
-              href={`/work/${project.slug}`}
-              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-            >
-              <div className="min-w-0">
-                <ProjectVisualStage project={project} className="mb-4" />
-                <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
-                <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
-                  {project.title}
-                </h3>
-                <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  {project.summary}
-                </p>
-              </div>
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {project.technologies.slice(0, 2).map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
+        {projects.length === 0 ? (
+          <EmptyState
+            title="Featured projects coming soon"
+            description="Selected case studies will appear here once published."
+            action={
+              <Button href="/work" variant="secondary">
+                Explore Work Archive
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid min-w-0 gap-4 md:grid-cols-3">
+            {projects.slice(0, 3).map((project) => (
+              <Link
+                key={project.id}
+                href={`/work/${project.slug}`}
+                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
+              >
+                <div className="min-w-0">
+                  <ProjectVisualStage project={project} className="mb-4" />
+                  <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
+                  <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
+                    {project.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
+                    {project.summary}
+                  </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
-                  <span>Case study</span>
-                  <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {project.technologies.slice(0, 2).map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
+                    <span>Case study</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 3. Skills & Capabilities (Capped Preview + Dedicated /skills Route) */}
@@ -182,41 +195,48 @@ export default async function HomePage() {
           }
         />
 
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          {summarizedSkills.map((group) => (
-            <div
-              key={group.key}
-              className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
-                <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                  {group.totalCount}
-                </span>
-              </div>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {group.items.map((skill) => (
-                  <li
-                    key={skill.id}
-                    className="rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                  >
-                    {skill.name}
-                  </li>
-                ))}
-                {group.overflowCount > 0 ? (
-                  <li>
-                    <Link
-                      href="/skills"
-                      className="inline-flex rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-text)] hover:underline"
+        {summarizedSkills.length === 0 ? (
+          <EmptyState
+            title="Skills catalog updating"
+            description="Capabilities will appear here as soon as skills are published."
+          />
+        ) : (
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            {summarizedSkills.map((group) => (
+              <div
+                key={group.key}
+                className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
+                  <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                    {group.totalCount}
+                  </span>
+                </div>
+                <ul className="mt-3 flex flex-wrap items-center gap-2">
+                  {group.items.map((skill) => (
+                    <li
+                      key={skill.id}
+                      className="rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
                     >
-                      +{group.overflowCount} more
-                    </Link>
-                  </li>
-                ) : null}
-              </ul>
-            </div>
-          ))}
-        </div>
+                      {skill.name}
+                    </li>
+                  ))}
+                  {group.overflowCount > 0 ? (
+                    <li>
+                      <Link
+                        href="/skills"
+                        className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 font-mono text-xs font-medium text-[var(--accent-text)] hover:underline"
+                      >
+                        +{group.overflowCount} more
+                      </Link>
+                    </li>
+                  ) : null}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 3B. Experience & Education */}
@@ -310,60 +330,67 @@ export default async function HomePage() {
           }
         />
 
-        <div className="card-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[var(--radius-card)]">
-          {insights.slice(0, 3).map((item) => {
-            const isVideo = item.type === "video" && item.externalUrl;
-            const inner = (
-              <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent-text)]">
-                    {isVideo ? (
-                      <PlayCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span>{INSIGHT_TYPE_LABELS[item.type]}</span>
-                    {item.platform ? <span>· {item.platform}</span> : null}
+        {insights.length === 0 ? (
+          <EmptyState
+            title="No published insights yet"
+            description="Technical notes, architecture breakdowns, and videos will appear here soon."
+          />
+        ) : (
+          <div className="card-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[var(--radius-card)]">
+            {insights.slice(0, 3).map((item) => {
+              const isVideo = item.type === "video" && item.externalUrl;
+              const inner = (
+                <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-mono text-xs text-[var(--accent-text)]">
+                      {isVideo ? (
+                        <PlayCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>{INSIGHT_TYPE_LABELS[item.type]}</span>
+                      {item.platform ? <span>· {item.platform}</span> : null}
+                    </div>
+                    <h3 className="mt-1.5 text-base font-semibold text-[var(--text-primary)]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-[var(--text-secondary)]">
+                      {item.summary}
+                    </p>
                   </div>
-                  <h3 className="mt-1.5 text-base font-semibold text-[var(--text-primary)]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-[var(--text-secondary)]">
-                    {item.summary}
-                  </p>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--accent-text)]">
+                    <span>{isVideo ? "Watch" : "Read"}</span>
+                    {isVideo ? (
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--accent-text)]">
-                  <span>{isVideo ? "Watch" : "Read"}</span>
-                  {isVideo ? (
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                </span>
-              </div>
-            );
+              );
 
-            return isVideo ? (
-              <a
-                key={item.id}
-                href={item.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-              >
-                {inner}
-              </a>
-            ) : (
-              <Link
-                key={item.id}
-                href={`/insights/${item.slug}`}
-                className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-              >
-                {inner}
-              </Link>
-            );
-          })}
-        </div>
+              return isVideo ? (
+                <a
+                  key={item.id}
+                  href={item.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                >
+                  {inner}
+                </a>
+              ) : (
+                <Link
+                  key={item.id}
+                  href={`/insights/${item.slug}`}
+                  className="block transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                >
+                  {inner}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* 5. Free Resources */}
@@ -381,55 +408,62 @@ export default async function HomePage() {
           }
         />
 
-        <div className="grid min-w-0 gap-4 md:grid-cols-3">
-          {resources.slice(0, 3).map((resource) => (
-            <a
-              key={resource.id}
-              href={resource.accessUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-            >
-              <div className="min-w-0">
-                {resource.previewImage ? (
-                  <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                    <Image
-                      src={resource.previewImage}
-                      alt={resource.title}
-                      fill
-                      unoptimized
-                      className="object-cover"
+        {resources.length === 0 ? (
+          <EmptyState
+            title="Resources library coming soon"
+            description="Starter templates, checklists, and open repositories will be shared here."
+          />
+        ) : (
+          <div className="grid min-w-0 gap-4 md:grid-cols-3">
+            {resources.slice(0, 3).map((resource) => (
+              <a
+                key={resource.id}
+                href={resource.accessUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
+              >
+                <div className="min-w-0">
+                  {resource.previewImage ? (
+                    <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                      <Image
+                        src={resource.previewImage}
+                        alt={resource.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-[var(--accent-text)]">
+                      {resource.category}
+                    </span>
+                    <FolderGit2
+                      className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
                     />
                   </div>
-                ) : null}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-[var(--accent-text)]">
-                    {resource.category}
-                  </span>
-                  <FolderGit2
-                    className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
+                  <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
+                    {resource.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
+                    {resource.description}
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
+                  <span>Open resource</span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                </div>
-                <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
-                  {resource.title}
-                </h3>
-                <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  {resource.description}
-                </p>
-              </div>
-              <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
-                <span>Open resource</span>
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-              </span>
-            </a>
-          ))}
-        </div>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 6. 1-on-1 Personal Training & Organizational Engagements */}
@@ -505,7 +539,14 @@ export default async function HomePage() {
           label="Testimonials"
           title="What Teams & Learners Say"
         />
-        <TestimonialsShowcase testimonials={testimonials} />
+        {testimonials.length === 0 ? (
+          <EmptyState
+            title="Testimonials coming soon"
+            description="Client and learner feedback will appear here once published."
+          />
+        ) : (
+          <TestimonialsShowcase testimonials={testimonials} />
+        )}
       </section>
 
       {/* 8. Contact Invitation */}

@@ -8,8 +8,8 @@ Answers what external libraries and providers **Personal Portfolio Platform** us
 
 | Package | Role in Project | Documentation Reference |
 |---|---|---|
-| `next` (`16.5.x`) | Full-stack React 19 framework with App Router & `src/proxy.ts` | https://nextjs.org/docs |
-| `convex` (`1.51.x`) | Convex backend database, built-in file storage, search indexes & server functions (`src/lib/convex.ts`, `convex/`) | https://docs.convex.dev |
+| `next` (`16.5.x`) | Full-stack React 19 framework with App Router, security headers (`next.config.ts`) & `src/proxy.ts` | https://nextjs.org/docs |
+| `convex` (`1.51.x`) | Convex backend database (`loginRateLimits`, content tables), built-in file storage, search indexes & server functions (`src/lib/convex.ts`, `convex/`) | https://docs.convex.dev |
 | `zod` (`4.6.x`) | Runtime schema validation at every API and form boundary | https://zod.dev |
 | `tailwindcss` (`4.3.x`) + `@tailwindcss/postcss` | CSS-first utility styling (`@import "tailwindcss";`) | https://tailwindcss.com/docs |
 | `lucide-react` (`1.87.x`) | Consistent 1.75px line-icon set (zero raw emojis as UI icons) | https://lucide.dev |

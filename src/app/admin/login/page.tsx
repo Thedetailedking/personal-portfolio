@@ -22,11 +22,16 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
 
   if (token) {
+    let validSession = false;
     try {
       await requireAdminSession(token);
-      redirect("/dashboard");
+      validSession = true;
     } catch {
       // Invalid or expired session continues to login screen.
+    }
+    // Call redirect() outside try/catch so Next.js NEXT_REDIRECT error is never swallowed.
+    if (validSession) {
+      redirect("/dashboard");
     }
   }
 

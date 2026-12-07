@@ -6,7 +6,7 @@
 
 ## Sub-features & Journey Steps
 1. Render page via Next.js
-2. Fetch data from InsForge APIs
+2. Fetch data from Convex backend via server services
 3. Apply SEO metadata
 
 ## Seed & Preconditions (Isolated State)

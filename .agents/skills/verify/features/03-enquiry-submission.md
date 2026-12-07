@@ -6,7 +6,7 @@
 
 ## Sub-features & Journey Steps
 1. Validate input
-2. Store record in InsForge
+2. Store record in Convex
 3. Send notification via Resend
 
 ## Seed & Preconditions (Isolated State)

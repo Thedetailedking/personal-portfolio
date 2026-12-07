@@ -24,6 +24,7 @@ import {
   deleteVideoMetricAsAdmin,
   dispatchSocialPostAsAdmin,
   draftSocialPostsAsAdmin,
+  enforceAnalyticsRateLimit,
   getAnalyticsSummaryAsAdmin,
   getIntegrationSettingsAsAdmin,
   getSiteProfileAsAdmin,
@@ -643,8 +644,9 @@ export async function handleNewsletterUnsubscribe(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const clientIp = extractClientIp(request.headers);
     const body = await parseJsonBody(request);
-    const result = await unsubscribeNewsletter(body, deps);
+    const result = await unsubscribeNewsletter(body, { ...deps, clientIp });
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
@@ -907,6 +909,10 @@ export async function handleTrackAnalyticsEvent(
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
+    const clientIp = extractClientIp(request.headers);
+    // Rate limit before checking session cookies so forged-cookie floods cannot hit Convex auth queries.
+    enforceAnalyticsRateLimit(clientIp, deps);
+
     const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
     if (adminToken) {
       try {
@@ -917,8 +923,10 @@ export async function handleTrackAnalyticsEvent(
       }
     }
     const body = await parseJsonBody(request);
-    const clientIp = extractClientIp(request.headers);
-    const result = await trackPublicAnalyticsEvent(body, clientIp, deps);
+    const result = await trackPublicAnalyticsEvent(body, clientIp, {
+      ...deps,
+      analyticsRateLimitChecked: true,
+    });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     return toErrorResponse(error);

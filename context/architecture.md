@@ -59,10 +59,10 @@ Single admin role with email/password; all other users are unauthenticated visit
 - **Forbidden Dependencies:** frontend direct SMTP
 
 ## 5. Core Data Model & Ownership
-### AdminUser
-- **Purpose:** Single administrator account
-- **Key Fields:** `email`
-- **Ownership & Access Rule:** Self‑owned
+### AdminUser & LoginRateLimit
+- **Purpose:** Single administrator account (`adminUsers`, `adminSessions`) plus brute-force attempt tracking (`loginRateLimits`)
+- **Key Fields:** `email`, `tokenHash`, `key` (`ip:email` & `email:`), `failures`, `lockedUntil`
+- **Ownership & Access Rule:** Self‑owned; all Convex queries/mutations require `CONVEX_SERVER_SECRET` (`assertServerSecret`)
 
 ### Skill
 - **Purpose:** Editable skill with preset or custom category label and sort order (dynamically grouped via `src/lib/skill-groups.ts`)
@@ -120,10 +120,13 @@ Single admin role with email/password; all other users are unauthenticated visit
 - **Ownership & Access Rule:** Public write-only `POST /api/analytics/track`; admin-only read & video ledger CRUD
 
 ## 6. Security & Data Integrity Invariants
+### Authentication & Security Boundaries (`next.config.ts`, `src/lib/schemas/content.ts`)
 - All mutating endpoints require valid admin session token (except rate-limited public forms and write-only `/api/analytics/track`)
-- Uploaded CV files remain strictly private in Convex File Storage; public images use dedicated media upload routes
-- Encrypted API keys and social webhooks use AES-256-GCM (`src/lib/secret-box.ts`) and never leave the server unmasked
-- Rate limiting applied to public form endpoints
+- Uploaded CV files remain strictly private in Convex File Storage; public images use dedicated media upload routes (`safeMediaUrlSchema` rejects `javascript:`, `data:`, and `//` protocol-relative paths)
+- Outbound social webhook dispatch (`dispatchSocialPostAsAdmin`) enforces public `https://` SSRF validation (`isSafePublicWebhookUrl`), `redirect: "error"`, and `AbortSignal.timeout(8000)`
+- Encrypted API keys and social webhooks use AES-256-GCM (`src/lib/secret-box.ts`), fail closed in production without `CONVEX_SERVER_SECRET`, and never leave the server unmasked
+- Rate limiting applied to public form endpoints, `/api/newsletter/unsubscribe`, `/api/analytics/track` (before cookie session lookups), and admin login attempts (persisted in Convex `loginRateLimits`)
+- Baseline HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) enforced via `next.config.ts`
 
 ## 7. External Provider Boundaries
 - **Resend** → Transactional email and newsletter delivery _(Isolated behind adapter: `src/lib/email.ts`)_

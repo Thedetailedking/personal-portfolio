@@ -6,7 +6,7 @@
 
 ## Sub-features & Journey Steps
 1. Validate fields with Zod
-2. Store version in InsForge
+2. Store version in Convex
 3. Trigger optional publish webhook
 
 ## Seed & Preconditions (Isolated State)

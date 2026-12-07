@@ -30,6 +30,31 @@ export const optionalSafeUrlSchema = z.preprocess(
   safeHttpUrlSchema.optional(),
 );
 
+export function isSafeMediaUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /[\r\n\t]/.test(trimmed)) return false;
+  // Allow same-origin relative paths like /images/avatar.jpg, while blocking protocol-relative //host paths.
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//");
+  }
+  return safeHttpUrlSchema.safeParse(trimmed).success;
+}
+
+export const safeMediaUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "Media URL is required")
+  .max(500, "Media URL must be 500 characters or fewer")
+  .refine(
+    isSafeMediaUrl,
+    "Media URL must be a relative /path or start with http:// or https://",
+  );
+
+export const optionalSafeMediaUrlSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  safeMediaUrlSchema.optional(),
+);
+
 function isBlockedIpv4Tuple(octets: readonly [number, number, number, number]): boolean {
   const [a, b] = octets;
   if (a === 0 || a === 10 || a === 127) return true;
@@ -186,13 +211,13 @@ export const projectInputSchema = z.object({
   title: singleLineString(2, 140, "Project title"),
   summary: z.string().trim().min(10, "Summary must be at least 10 characters").max(400),
   category: singleLineString(2, 60, "Category"),
-  coverImage: z.string().trim().max(500).optional(),
+  coverImage: optionalSafeMediaUrlSchema,
   problem: z.string().trim().min(10, "Problem statement is required").max(4000),
   approach: z.string().trim().min(10, "Approach is required").max(4000),
   technologies: z.array(singleLineString(1, 50, "Technology")).min(1).max(20),
   implementation: z.string().trim().min(10, "Implementation details are required").max(6000),
   results: z.string().trim().min(10, "Results are required").max(4000),
-  screenshots: z.array(z.string().trim().max(500)).max(12).default([]),
+  screenshots: z.array(safeMediaUrlSchema).max(12).default([]),
   liveUrl: optionalSafeUrlSchema,
   featured: z.boolean().default(false),
   visualMode: projectVisualModeSchema.optional(),
@@ -217,7 +242,7 @@ export const insightBaseObjectSchema = z.object({
   summary: z.string().trim().min(10, "Summary must be at least 10 characters").max(400),
   body: z.string().trim().max(25000).optional(),
   externalUrl: optionalSafeUrlSchema,
-  thumbnailUrl: z.string().trim().max(500).optional(),
+  thumbnailUrl: optionalSafeMediaUrlSchema,
   platform: z.string().trim().max(40).optional(),
   tags: z.array(singleLineString(1, 40, "Tag")).max(10).default([]),
   status: insightStatusSchema.default("draft"),
@@ -253,7 +278,7 @@ export const resourceInputSchema = z.object({
   description: z.string().trim().min(10, "Description must be at least 10 characters").max(500),
   category: singleLineString(2, 60, "Category"),
   type: resourceTypeSchema,
-  previewImage: z.string().trim().max(500).optional(),
+  previewImage: optionalSafeMediaUrlSchema,
   accessUrl: safeHttpUrlSchema,
   instructions: z.string().trim().max(1500).optional(),
   status: resourceStatusSchema.default("draft"),
@@ -270,7 +295,7 @@ export const testimonialInputSchema = z.object({
   role: singleLineString(2, 100, "Role"),
   organization: singleLineString(2, 120, "Organization"),
   quote: z.string().trim().min(10, "Quote must be at least 10 characters").max(1200),
-  avatarUrl: z.string().trim().max(500).optional(),
+  avatarUrl: optionalSafeMediaUrlSchema,
   status: testimonialStatusSchema.default("draft"),
 });
 

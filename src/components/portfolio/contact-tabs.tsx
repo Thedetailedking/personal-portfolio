@@ -18,8 +18,18 @@ const TAB_DESCRIPTIONS: Record<EnquiryFormType, string> = {
     "Enquire for schools, companies, or teams regarding staff training, AI implementation, or software development.",
 };
 
-export function ContactTabs({ initialTab = "general" }: { initialTab?: EnquiryFormType }) {
+export function ContactTabs({
+  initialTab = "general",
+  mentorshipFeeNgn = "₦100,000",
+}: {
+  initialTab?: EnquiryFormType;
+  mentorshipFeeNgn?: string;
+}) {
   const [activeTab, setActiveTab] = useState<EnquiryFormType>(initialTab);
+  const tabDescription =
+    activeTab === "mentorship"
+      ? `Apply for result-based 1-on-1 personal training (${mentorshipFeeNgn} per person, weekly live sessions aligned to your learning target).`
+      : TAB_DESCRIPTIONS[activeTab];
 
   return (
     <div className="min-w-0 space-y-6">
@@ -32,7 +42,7 @@ export function ContactTabs({ initialTab = "general" }: { initialTab?: EnquiryFo
 
       <div className="card-surface max-w-2xl rounded-[var(--radius-card)] p-6">
         <p className="mb-5 text-sm leading-6 text-[var(--text-secondary)]">
-          {TAB_DESCRIPTIONS[activeTab]}
+          {tabDescription}
         </p>
         <EnquiryForm
           key={activeTab}

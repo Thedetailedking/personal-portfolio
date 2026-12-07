@@ -7,10 +7,19 @@ import { CategoryPicker } from "@/components/ui/category-picker";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { CareerJourneyShowcase } from "@/components/portfolio/career-journey";
+import { ContactTabs } from "@/components/portfolio/contact-tabs";
 import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
 import { SkillsDirectory } from "@/components/portfolio/skills-directory";
 import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { ThemeProvider } from "@/components/layout/theme-provider";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { DEFAULT_SKILL_CATEGORIES } from "@/lib/schemas/content";
+import {
+  ResourcesAdminPanel,
+  SkillsAdminPanel,
+  TestimonialsAdminPanel,
+} from "../admin-content-panels";
 import { AdminDashboard } from "../admin-dashboard";
 import { ProfileAdminPanel } from "../admin-operations-panels";
 import { AnalyticsStudioPanel } from "../analytics-studio-panel";
@@ -583,7 +592,7 @@ describe("Studio v2 reworked panels and UI controls", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Insight \/ Post/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft content type" }));
     fireEvent.click(screen.getByRole("button", { name: "Case Study / Project" }));
     fireEvent.change(screen.getByPlaceholderText(/Working title or topic idea/i), {
       target: { value: "Agentic Eval Suite" },
@@ -722,6 +731,54 @@ describe("Studio v2 reworked panels and UI controls", () => {
     expect(savedPayload.careerJourney[0]?.tools).toEqual(["HTML5", "CSS3", "Next.js"]);
   });
 
+  it("renders dynamic training fee, accessible CustomSelect popover, admin empty states, scaleX journey bar & 44px ThemeToggle", () => {
+    render(<ContactTabs initialTab="mentorship" mentorshipFeeNgn="₦250,000" />);
+    expect(screen.getByText(/₦250,000 per person/i)).toBeTruthy();
+
+    const onSelectChange = vi.fn();
+    render(
+      <CustomSelect
+        ariaLabel="Draft content type"
+        value="insight"
+        options={[
+          { value: "insight", label: "Insight / Post" },
+          { value: "project", label: "Case Study" },
+        ]}
+        onChange={onSelectChange}
+      />,
+    );
+    const selectTrigger = screen.getByRole("button", { name: "Draft content type" });
+    fireEvent.click(selectTrigger);
+    expect(screen.getByRole("listbox", { name: "Draft content type" }).className).toContain(
+      "popover-enter",
+    );
+
+    const noopCallbacks = {
+      onRefresh: vi.fn().mockResolvedValue(undefined),
+      onAskDelete: vi.fn(),
+      onNotify: vi.fn(),
+      onError: vi.fn(),
+    };
+    render(
+      <>
+        <ResourcesAdminPanel items={[]} callbacks={noopCallbacks} />
+        <SkillsAdminPanel items={[]} callbacks={noopCallbacks} />
+        <TestimonialsAdminPanel items={[]} callbacks={noopCallbacks} />
+      </>,
+    );
+    expect(screen.getByText("No resources yet")).toBeTruthy();
+    expect(screen.getByText("No skills yet")).toBeTruthy();
+    expect(screen.getByText("No testimonials yet")).toBeTruthy();
+
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("radio", { name: "Light mode" }).className).toContain("h-11 w-11");
+    expect(screen.getByRole("radio", { name: "Dark mode" }).className).toContain("h-11 w-11");
+  });
+
   it("enforces UI hygiene across src/components (no native selects, date/datetime pickers, transition-all, or undefined tokens)", () => {
     function collectFiles(dir: string): string[] {
       const entries = readdirSync(dir);
@@ -743,6 +800,7 @@ describe("Studio v2 reworked panels and UI controls", () => {
     for (const filePath of componentFiles) {
       const content = readFileSync(filePath, "utf8");
       expect(content).not.toMatch(/\btransition-all\b/);
+      expect(content).not.toMatch(/transition-\[width\]/);
       expect(content).not.toMatch(/<select\b/);
       expect(content).not.toMatch(/type="date"/);
       expect(content).not.toMatch(/type="datetime-local"/);

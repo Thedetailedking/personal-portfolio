@@ -96,7 +96,10 @@ export interface ContentServiceDeps extends AuthServiceDeps {
   enquiryRateLimiter?: LoginRateLimiter;
   searchRateLimiter?: LoginRateLimiter;
   newsletterRateLimiter?: LoginRateLimiter;
+  unsubscribeRateLimiter?: LoginRateLimiter;
   analyticsRateLimiter?: LoginRateLimiter;
+  analyticsRateLimitChecked?: boolean;
+  clientIp?: string;
   now?: () => Date;
   secretKey?: string;
   fetchImpl?: typeof fetch;
@@ -123,10 +126,22 @@ const defaultNewsletterRateLimiter = new LoginRateLimiter({
   lockoutMs: 15 * 60 * 1000,
 });
 
+const defaultUnsubscribeRateLimiter = new LoginRateLimiter({
+  maxFailures: 10,
+  lockoutMs: 15 * 60 * 1000,
+});
+
 const defaultAnalyticsRateLimiter = new LoginRateLimiter({
   maxFailures: 60,
   lockoutMs: 60 * 1000,
 });
+
+export function enforceAnalyticsRateLimit(clientIp: string, deps?: ContentServiceDeps): void {
+  const rateLimiter = deps?.analyticsRateLimiter ?? defaultAnalyticsRateLimiter;
+  const rateKey = `analytics:${clientIp.trim().toLowerCase()}`;
+  rateLimiter.assertAllowed(rateKey);
+  rateLimiter.recordFailure(rateKey);
+}
 
 function resolveRepo(deps?: ContentServiceDeps): ContentRepository {
   return deps?.repository ?? getDefaultContentRepository();
@@ -1120,6 +1135,11 @@ export async function unsubscribeNewsletter(
   rawInput: unknown,
   deps?: ContentServiceDeps,
 ): Promise<{ unsubscribed: boolean }> {
+  const rateLimiter = deps?.unsubscribeRateLimiter ?? defaultUnsubscribeRateLimiter;
+  const rateKey = `unsubscribe:${(deps?.clientIp ?? "unknown").trim().toLowerCase()}`;
+  rateLimiter.assertAllowed(rateKey);
+  rateLimiter.recordFailure(rateKey);
+
   const parsed = parseOrThrow(
     newsletterUnsubscribeSchema,
     rawInput,
@@ -1536,10 +1556,9 @@ export async function trackPublicAnalyticsEvent(
   clientIp: string,
   deps?: ContentServiceDeps,
 ): Promise<{ tracked: boolean }> {
-  const rateLimiter = deps?.analyticsRateLimiter ?? defaultAnalyticsRateLimiter;
-  const rateKey = `analytics:${clientIp.trim().toLowerCase()}`;
-  rateLimiter.assertAllowed(rateKey);
-  rateLimiter.recordFailure(rateKey);
+  if (!deps?.analyticsRateLimitChecked) {
+    enforceAnalyticsRateLimit(clientIp, deps);
+  }
 
   const parsed = parseOrThrow(analyticsEventInputSchema, rawInput, "Invalid analytics event");
   await resolveRepo(deps).recordAnalyticsEvent({
