@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { isStudioOrAdminPath, LAYOUT_INIT_SCRIPT } from "@/lib/intro-gate";
 import { AdminDashboard } from "../admin-dashboard";
+import { AdminEditorModal } from "../admin-editor-modal";
 import { AdminLoginForm } from "../admin-login-form";
 
 const pushMock = vi.fn();
@@ -314,5 +315,21 @@ describe("Custom non-native controls & Admin UI", () => {
       expect(screen.getByText("7-Day Visits")).toBeTruthy();
     });
     expect(overviewAttempts).toBe(2);
+  });
+
+  it("keeps AdminEditorModal open on backdrop click and closes only on explicit Close", () => {
+    const onClose = vi.fn();
+    render(
+      <AdminEditorModal open title="Edit Project" onClose={onClose}>
+        <div>Form fields</div>
+      </AdminEditorModal>,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Edit Project" });
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close editor" }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

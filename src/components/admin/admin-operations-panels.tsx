@@ -139,7 +139,7 @@ export function EnquiriesAdminPanel({
           }
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {filtered.map((item) => (
             <div
               key={item.id}
@@ -434,7 +434,7 @@ export function CvImportAdminPanel({
                   </div>
                 ) : null}
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid min-w-0 gap-4 md:grid-cols-2">
                   <div>
                     <p className="mb-1.5 font-mono text-xs text-[var(--text-muted)]">
                       EXTRACTED SKILLS ({draft.skills.length})
@@ -864,7 +864,7 @@ export function ProfileAdminPanel({
               Add Highlight
             </Button>
           </div>
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             {highlights.map((item, idx) => (
               <div key={idx} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
                 <input
@@ -942,7 +942,7 @@ export function ProfileAdminPanel({
                 Add Step
               </Button>
             </div>
-            <div className="grid gap-3">
+            <div className="grid min-w-0 gap-3">
               {mentorshipSteps.map((stepRow, idx) => (
                 <div key={idx} className="grid gap-2 sm:grid-cols-[80px_200px_1fr_auto]">
                   <input
@@ -1010,7 +1010,7 @@ export function ProfileAdminPanel({
               Add Experience
             </Button>
           </div>
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             {experienceEntries.map((exp, idx) => (
               <div
                 key={idx}
@@ -1097,7 +1097,7 @@ export function ProfileAdminPanel({
               Add Education
             </Button>
           </div>
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             {educationEntries.map((edu, idx) => (
               <div
                 key={idx}
@@ -1195,7 +1195,7 @@ export function ProfileAdminPanel({
               Add Stage
             </Button>
           </div>
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             {careerJourney.map((step, idx) => (
               <div
                 key={idx}
@@ -1284,7 +1284,7 @@ export function ProfileAdminPanel({
               Add Link
             </Button>
           </div>
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             {socialLinks.map((social, idx) => (
               <div key={idx} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
                 <input

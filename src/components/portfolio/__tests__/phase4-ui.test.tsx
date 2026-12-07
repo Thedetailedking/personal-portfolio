@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminNewsletterPanel } from "@/components/admin/admin-newsletter-panel";
+import { FeaturedProjectsShowcase, ResourcesShowcase } from "../home-showcases";
 import { NewsletterSignup } from "../newsletter-signup";
 import { NewsletterUnsubscribeCard } from "../newsletter-unsubscribe-card";
 import { SearchDialog, SearchExperience } from "../search-dialog";
@@ -168,5 +169,47 @@ describe("Phase 4 Search, Newsletter & Admin Newsletter UI", () => {
     await waitFor(() => {
       expect(screen.queryByText("reader@example.com")).toBeNull();
     });
+  });
+
+  it("paginates FeaturedProjectsShowcase and ResourcesShowcase when more than 3 items exist", () => {
+    const sampleProjects = Array.from({ length: 4 }).map((_, i) => ({
+      id: `p-${i + 1}`,
+      slug: `project-${i + 1}`,
+      title: `Project ${i + 1}`,
+      summary: "A concise project summary with enough characters.",
+      category: "AI Engineering",
+      problem: "Problem statement with enough characters.",
+      approach: "Approach statement with enough characters.",
+      technologies: ["Next.js", "TypeScript"],
+      implementation: "Implementation details with enough characters.",
+      results: "Results summary with enough characters.",
+      screenshots: [],
+      featured: true,
+      status: "published" as const,
+    }));
+
+    render(<FeaturedProjectsShowcase projects={sampleProjects} />);
+    expect(screen.getByText("Project 1")).toBeTruthy();
+    expect(screen.queryByText("Project 4")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next featured projects" }));
+    expect(screen.getByText("Project 4")).toBeTruthy();
+
+    const sampleResources = Array.from({ length: 4 }).map((_, i) => ({
+      id: `r-${i + 1}`,
+      title: `Resource ${i + 1}`,
+      description: "Resource description with enough characters to pass.",
+      category: "AI Workflow",
+      type: "download" as const,
+      accessUrl: `/downloads/n8n/file-${i + 1}.json`,
+      status: "published" as const,
+    }));
+
+    render(<ResourcesShowcase resources={sampleResources} />);
+    expect(screen.getByRole("heading", { name: "Resource 1" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Resource 4" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next free resources" }));
+    expect(screen.getByRole("heading", { name: "Resource 4" })).toBeTruthy();
   });
 });

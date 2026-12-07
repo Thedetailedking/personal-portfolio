@@ -125,7 +125,7 @@ export function AdminNewsletterPanel({
         <h3 className="text-base font-semibold text-[var(--text-primary)]">
           Send Newsletter Update
         </h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="nl-subject"
@@ -191,7 +191,7 @@ export function AdminNewsletterPanel({
           description="Subscribers who sign up from the site footer appear here."
         />
       ) : (
-        <div className="grid gap-2.5">
+        <div className="grid min-w-0 gap-2.5">
           {subscribers.map((sub) => (
             <div
               key={sub.id}

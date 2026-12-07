@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Check, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryPicker } from "@/components/ui/category-picker";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/schemas/content";
 import { formatCategoryLabel } from "@/lib/skill-groups";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
+import { AdminEditorModal } from "./admin-editor-modal";
 import { MediaUploadField, ScreenshotsListField } from "./media-upload-field";
 import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
 
@@ -265,28 +266,15 @@ export function ProjectsAdminPanel({
         </Button>
       </div>
 
-      {creating || editingId ? (
-        <form
-          onSubmit={handleSubmit}
-          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              {editingId ? "Edit Project" : "Create Project"}
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                setCreating(false);
-                setEditingId(null);
-              }}
-              aria-label="Close form"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
+      <AdminEditorModal
+        open={Boolean(creating || editingId)}
+        title={editingId ? "Edit Project" : "Create Project"}
+        onClose={() => {
+          setCreating(false);
+          setEditingId(null);
+        }}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -575,7 +563,7 @@ export function ProjectsAdminPanel({
             </div>
           </div>
         </form>
-      ) : null}
+      </AdminEditorModal>
 
       {items.length === 0 ? (
         <EmptyState
@@ -584,13 +572,13 @@ export function ProjectsAdminPanel({
           action={<Button onClick={openCreate}>New Project</Button>}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {items.map((item, idx) => (
             <div
               key={item.id}
-              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+              className="card-surface flex min-w-0 w-full flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                     {item.status}
@@ -602,12 +590,12 @@ export function ProjectsAdminPanel({
                     </span>
                   ) : null}
                 </div>
-                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                <p className="break-words text-base font-semibold text-[var(--text-primary)]">
                   {item.title}
                 </p>
-                <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
+                <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">{item.summary}</p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={`Move ${item.title} up`}
@@ -830,28 +818,15 @@ export function InsightsAdminPanel({
         </Button>
       </div>
 
-      {creating || editingId ? (
-        <form
-          onSubmit={handleSubmit}
-          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              {editingId ? "Edit Insight" : "Create Insight"}
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                setCreating(false);
-                setEditingId(null);
-              }}
-              aria-label="Close form"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
+      <AdminEditorModal
+        open={Boolean(creating || editingId)}
+        title={editingId ? "Edit Insight" : "Create Insight"}
+        onClose={() => {
+          setCreating(false);
+          setEditingId(null);
+        }}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <CustomSelect
               label="Format"
@@ -1042,7 +1017,7 @@ export function InsightsAdminPanel({
             </Button>
           </div>
         </form>
-      ) : null}
+      </AdminEditorModal>
 
       {items.length === 0 ? (
         <EmptyState
@@ -1051,25 +1026,25 @@ export function InsightsAdminPanel({
           action={<Button onClick={openCreate}>New Insight</Button>}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {items.map((item, idx) => (
             <div
               key={item.id}
-              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+              className="card-surface flex min-w-0 w-full flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                     {item.status}
                   </span>
                   <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
                 </div>
-                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                <p className="break-words text-base font-semibold text-[var(--text-primary)]">
                   {item.title}
                 </p>
-                <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
+                <p className="line-clamp-2 break-words text-sm text-[var(--text-secondary)]">{item.summary}</p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={`Move ${item.title} up`}
@@ -1258,11 +1233,15 @@ export function ResourcesAdminPanel({
         </Button>
       </div>
 
-      {creating || editingId ? (
-        <form
-          onSubmit={handleSubmit}
-          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
-        >
+      <AdminEditorModal
+        open={Boolean(creating || editingId)}
+        title={editingId ? "Edit Resource" : "Create Resource"}
+        onClose={() => {
+          setCreating(false);
+          setEditingId(null);
+        }}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -1388,7 +1367,7 @@ export function ResourcesAdminPanel({
             </Button>
           </div>
         </form>
-      ) : null}
+      </AdminEditorModal>
 
       {items.length === 0 ? (
         <EmptyState
@@ -1397,25 +1376,25 @@ export function ResourcesAdminPanel({
           action={<Button onClick={openCreate}>New Resource</Button>}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {items.map((item, idx) => (
             <div
               key={item.id}
-              className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+              className="card-surface flex min-w-0 w-full flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                     {item.status}
                   </span>
                   <span className="font-mono text-xs text-[var(--text-muted)]">{item.type}</span>
                 </div>
-                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                <p className="break-words text-base font-semibold text-[var(--text-primary)]">
                   {item.title}
                 </p>
                 <p className="break-all font-mono text-xs text-[var(--text-muted)]">{item.accessUrl}</p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={`Move ${item.title} up`}
@@ -1647,9 +1626,9 @@ export function SkillsAdminPanel({
           description="Add your core engineering, AI, and product skills above."
         />
       ) : (
-        <div className="grid gap-2.5">
+        <div className="grid min-w-0 gap-2.5">
           {items.map((item) => (
-            <div key={item.id} className="card-surface rounded-[var(--radius-card)] p-3.5">
+            <div key={item.id} className="card-surface min-w-0 overflow-hidden rounded-[var(--radius-card)] p-3.5">
               {editingId === item.id ? (
                 <form
                   onSubmit={(event) => void handleSaveEdit(event, item.id)}
@@ -1895,11 +1874,15 @@ export function TestimonialsAdminPanel({
         </div>
       ) : null}
 
-      {creating || editingId ? (
-        <form
-          onSubmit={handleSubmit}
-          className="card-surface space-y-4 rounded-[var(--radius-card)] p-5"
-        >
+      <AdminEditorModal
+        open={Boolean(creating || editingId)}
+        title={editingId ? "Edit Testimonial" : "Create Testimonial"}
+        onClose={() => {
+          setCreating(false);
+          setEditingId(null);
+        }}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -2001,7 +1984,7 @@ export function TestimonialsAdminPanel({
             </Button>
           </div>
         </form>
-      ) : null}
+      </AdminEditorModal>
 
       {items.length === 0 ? (
         <EmptyState
@@ -2010,11 +1993,11 @@ export function TestimonialsAdminPanel({
           action={<Button onClick={openCreate}>New Testimonial</Button>}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {items.map((item) => (
             <div
               key={item.id}
-              className="card-surface flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
+              className="card-surface flex min-w-0 w-full flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

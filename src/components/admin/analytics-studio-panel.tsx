@@ -252,7 +252,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
       </div>
 
       {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
@@ -320,7 +320,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
       </div>
 
       {/* Traffic chart + Top pages */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -648,7 +648,7 @@ export function AnalyticsStudioPanel({ onNotify, onError }: AnalyticsStudioPanel
             description="Track reach across YouTube, LinkedIn, X, TikTok, or Instagram so every video result sits alongside your website analytics."
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {videoMetrics.map((metric) => (
               <div
                 key={metric.id}

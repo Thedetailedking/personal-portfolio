@@ -6,15 +6,14 @@ import {
   BookOpen,
   Briefcase,
   Building2,
-  Download,
-  FolderGit2,
   GraduationCap,
   PlayCircle,
   Users,
-  Wrench,
 } from "lucide-react";
-import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
-import { ResourceVisualStage } from "@/components/portfolio/resource-visual-stage";
+import {
+  FeaturedProjectsShowcase,
+  ResourcesShowcase,
+} from "@/components/portfolio/home-showcases";
 import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -143,46 +142,7 @@ export default async function HomePage() {
             }
           />
         ) : (
-          <div className="grid min-w-0 gap-4 md:grid-cols-3">
-            {projects.slice(0, 3).map((project) => (
-              <Link
-                key={project.id}
-                href={`/work/${project.slug}`}
-                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-              >
-                <div className="min-w-0">
-                  <ProjectVisualStage project={project} className="mb-4" />
-                  <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
-                  <h3 className="mt-2 text-base font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
-                    {project.title}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
-                    {project.summary}
-                  </p>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.technologies.slice(0, 2).map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
-                    <span>Case study</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <FeaturedProjectsShowcase projects={projects} />
         )}
       </section>
 
@@ -436,69 +396,7 @@ export default async function HomePage() {
             description="Starter templates, checklists, and open repositories will be shared here."
           />
         ) : (
-          <div className="grid min-w-0 gap-4 md:grid-cols-3">
-            {resources.slice(0, 3).map((resource) => {
-              const isLocalDownload = resource.accessUrl.startsWith("/downloads/");
-              const ResourceIcon =
-                resource.type === "video"
-                  ? PlayCircle
-                  : resource.type === "download"
-                    ? Download
-                    : resource.type === "tool"
-                      ? Wrench
-                      : FolderGit2;
-              const ctaText = isLocalDownload
-                ? "Download file"
-                : resource.type === "video"
-                  ? "Watch video"
-                  : resource.type === "tool"
-                    ? "Open tool"
-                    : "Open resource";
-
-              return (
-                <a
-                  key={resource.id}
-                  href={resource.accessUrl}
-                  target={isLocalDownload ? undefined : "_blank"}
-                  rel={isLocalDownload ? undefined : "noopener noreferrer"}
-                  download={isLocalDownload ? true : undefined}
-                  className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-                >
-                  <div className="min-w-0">
-                    <ResourceVisualStage resource={resource} className="mb-3.5" />
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs text-[var(--accent-text)]">
-                        {resource.category}
-                      </span>
-                      <ResourceIcon
-                        className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <h3 className="mt-2 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
-                      {resource.title}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
-                      {resource.description}
-                    </p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 border-t border-[var(--border-subtle)] pt-3 text-xs font-medium text-[var(--accent-text)]">
-                    <span>{ctaText}</span>
-                    {isLocalDownload ? (
-                      <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
-                </a>
-              );
-            })}
-          </div>
+          <ResourcesShowcase resources={resources} />
         )}
       </section>
 

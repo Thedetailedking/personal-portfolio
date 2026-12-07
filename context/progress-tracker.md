@@ -10,6 +10,16 @@
 
 ## Current Status
 
+- **Admin Edit Modals, Mobile Responsiveness, Home Sliders & Updated Insights (Complete & Verified 2026-12-07):**
+  - **Implemented Scope (`src/components/admin/{admin-editor-modal,admin-content-panels,admin-operations-panels,admin-newsletter-panel,analytics-studio-panel,social-studio-panel}.tsx`, `src/components/portfolio/home-showcases.tsx`, `src/app/page.tsx`, `src/server/content/seed-data.ts`, `src/components/admin/__tests__/admin-ui.test.tsx`, `src/components/portfolio/__tests__/phase4-ui.test.tsx`):**
+    - Built `AdminEditorModal` (in-viewport modal/sheet that ignores backdrop clicks to protect unsaved edits and closes only via Save, Cancel, or Close) and wired it into Projects, Insights, Resources, and Testimonials in `/dashboard`.
+    - Fixed mobile CSS Grid overflow (`min-w-0`, `overflow-hidden`, `break-words`) across Projects, Insights, Resources, Skills, Testimonials, Newsletter, Enquiries, CV Import, Analytics, and Social Studio panels.
+    - Added `FeaturedProjectsShowcase` and `ResourcesShowcase` manual 3-card sliders (`←`/`→` arrows + page dots when `> 3` items) on `/`.
+    - Updated all 3 Insights in `seed-data.ts` and live Convex (YouTube n8n-to-Custom-AI-App video with thumbnail, self-healing agent loops short post, and personal deterministic-checks article referencing Regi Church, GraphFlow, and Trajectory).
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0 (0 warnings); `pnpm test`: 22 test files, 114/114 passed; `pnpm build`: Next.js 16.5.0 compiled cleanly (35/35 routes); `graphify update .`: `1,942` nodes, `4,873` edges, `127` communities.
+    - Run record: `.graph/runs/admin-modal-mobile-and-home-sliders.md`.
+
 - **Portfolio Visual Polish, Uniform Media Cards & Admin Ordering (`T1`–`T5`) (Complete & Verified 2026-12-07):**
   - **Implemented Scope (`convex/{schema,content}.ts`, `src/lib/schemas/{content,admin}.ts`, `src/server/content/{content-service,seed-data}.ts`, `public/images/covers/**`, `src/components/layout/theme-toggle.tsx`, `src/components/portfolio/{newsletter-signup,project-visual-stage,resource-visual-stage,work-gallery,resources-library,insights-feed}.tsx`, `src/app/page.tsx`, `src/components/admin/{admin-content-panels,admin-operations-panels,admin-dashboard}.tsx`, `src/server/content/__tests__/content-service.test.ts`):**
     - Added optional `sortOrder` to `projects`, `insights`, and `resources` plus `showTestimonialsOnHome` to `siteProfile` across Convex schema/functions, Zod schemas, and `sortByDisplayOrder()` in `content-service.ts` (deployed via `convex dev --once`).
