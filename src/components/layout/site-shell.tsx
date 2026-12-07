@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { SiteProfile } from "@/lib/schemas/admin";
+import { isStudioOrAdminPath } from "@/lib/intro-gate";
 import { OWNER_PROFILE } from "@/lib/site-profile";
 import { NewsletterSignup } from "@/components/portfolio/newsletter-signup";
 import { AnalyticsTracker } from "@/components/portfolio/analytics-tracker";
@@ -74,9 +75,15 @@ export function SiteShell({
 }) {
   const activeProfile = profile ?? OWNER_PROFILE;
   const pathname = usePathname();
-  const isStudioOrAdminRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+  const isStudioOrAdminRoute = isStudioOrAdminPath(pathname);
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (isStudioOrAdminRoute && typeof document !== "undefined") {
+      delete document.documentElement.dataset.introPending;
+    }
+  }, [isStudioOrAdminRoute]);
 
   useEffect(() => {
     if (isStudioOrAdminRoute) return;

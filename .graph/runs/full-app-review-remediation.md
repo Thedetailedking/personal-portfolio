@@ -1,0 +1,36 @@
+# Run State — Full App Review Remediation
+
+**Blueprint:** `context/blueprints/full-app-review-remediation.md`
+**Branch:** `main`
+**Rate Limiter Choice (Open Decision #1):** Option A — Persist login lockouts in Convex `loginRateLimits` table (Phase 2 `P2-T5`)
+**Started:** 2026-12-07T01:24:00+01:00
+
+## Task Status
+
+### Phase 1 — Critical Fix
+| ID | Description | Status | Notes |
+|---|---|---|---|
+| P1-T1 | Fix fresh-session scroll lock on `/admin/*` and `/dashboard/*` (`src/app/layout.tsx`, `src/components/layout/site-shell.tsx`, `src/lib/intro-gate.ts`, regression test in `src/components/admin/__tests__/admin-ui.test.tsx`) | `verified` | Independent Phase 1 `/review` **PASS** (`21` files / `96` tests, `tsc`, `lint`, `next build` `36/36`, `graphify update .` `1,851` nodes) |
+
+### Phase 2 — Major Fixes (Pending Approval After Phase 1)
+| ID | Description | Status | Notes |
+|---|---|---|---|
+| P2-T1 | Fix Career Journey comma-separated `Tools` input state | `pending` | — |
+| P2-T2 | Sync `AdminNewsletterPanel` subscriber list immediately after delete | `pending` | — |
+| P2-T3 | Add SSRF, HTTPS-only, redirect-block & timeout guards to social webhook dispatch | `pending` | — |
+| P2-T4 | Fail closed in `resolveEncryptionSecret` when `NODE_ENV === "production"` | `pending` | — |
+| P2-T5 | Harden login rate limiter with FIFO eviction, per-email lockout & Convex `loginRateLimits` table (Option A) | `pending` | Option A selected |
+
+### Phase 3 — Moderate Fixes (Pending)
+| ID | Description | Status | Notes |
+|---|---|---|---|
+| P3-T1 | Media URL schemas, unsubscribe/analytics rate limits, HTTP security headers | `pending` | — |
+| P3-T2 | UI craft fixes (dynamic training fee, `scaleX` progress bar, `44px` tap targets, empty states, `CustomSelect` a11y/mobile) | `pending` | — |
+| P3-T3 | SSR auth guard & redirect tests; sync stale InsForge skill docs & drifted `context/` docs | `pending` | — |
+
+### Phase 4 — Minor Polish & Code Hygiene (Pending)
+| ID | Description | Status | Notes |
+|---|---|---|---|
+| P4-T1 | Backend & perf polish (upload size pre-check, single overview auth check, constant-time compare, prod Convex URL check, repo ref cleanup) | `pending` | — |
+| P4-T2 | UI resilience & a11y polish (`try/catch` storage, `<label htmlFor>`, focus rings, animations, error retry, semantic tokens) | `pending` | — |
+| P4-T3 | Dead code & dependency cleanup (`@testing-library/jest-dom`, `@vitejs/plugin-react`, `SkeletonCard`, shared `createAdminAuthStub`) | `pending` | — |

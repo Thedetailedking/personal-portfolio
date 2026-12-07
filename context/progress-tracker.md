@@ -10,6 +10,14 @@
 
 ## Current Status
 
+- **Full App Review Remediation — Phase 1: Critical Scroll-Lock Fix (`P1-T1`) (Complete & Verified 2026-12-07):**
+  - **Implemented Scope (`src/lib/intro-gate.ts`, `src/app/layout.tsx`, `src/components/layout/site-shell.tsx`, `src/components/admin/__tests__/admin-ui.test.tsx`, `context/lessons.md`):**
+    - Extracted shared `isStudioOrAdminPath()` and `LAYOUT_INIT_SCRIPT` (`/^(dashboard|admin)(\/|$)/`) so direct fresh-tab visits to `/dashboard` or `/admin/login` never set `data-intro-pending="1"` (`overflow: hidden`) when `<IntroReveal />` is omitted, while keeping theme restoration synchronous and keeping public first-visit intro reveal active.
+    - Added defensive `SiteShell` effect cleanup clearing any stale `data-intro-pending` attribute whenever studio/admin routes mount.
+  - **Verification Evidence (Confirmed):**
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test`: 21 test files, 96/96 passed (including 4/4 in `admin-ui.test.tsx`); `pnpm build`: Next.js 16.5.0 compiled cleanly across 36/36 routes; `graphify update .`: `1,851` nodes, `4,588` edges, `124` communities; independent Phase 1 `/review`: **PASS**.
+    - Run record: `.graph/runs/full-app-review-remediation.md` (with Open Decision #1 Option A selected for Phase 2).
+
 - **Portfolio & Studio Evolution v3 — Content Planner Overhaul, /skills, Testimonial Slider, Experience & Education, Animated Journey, Project Code Visuals, 1-on-1 Training & AE Favicon (Complete & Verified 2026-12-06):**
   - **Implemented Scope (`convex/{schema,content}.ts`, `src/lib/{site-profile,skill-groups,email,schemas/{content,admin}}.ts`, `src/server/content/{content-repository,content-service,seed-data}.ts`, `src/components/portfolio/{testimonials-showcase,career-journey,project-visual-stage,skills-directory,work-gallery,contact-tabs}.tsx`, `src/components/admin/{content-planner-panel,admin-content-panels,admin-operations-panels,admin-dashboard,analytics-studio-panel}.tsx`, `src/components/layout/site-shell.tsx`, `src/components/ui/enquiry-form.tsx`, `src/app/{icon.svg,apple-icon.tsx,page.tsx,about/page.tsx,skills/page.tsx,training/page.tsx,mentorship/page.tsx,contact/page.tsx,admin/login/page.tsx,sitemap.ts}`):**
     - Overhauled `ContentPlannerPanel` with uniform mobile (`grid-cols-2`) and desktop action bars (`Edit`, `Preview`, `Publish Live`/`View Live`, `Schedule`, `Draft Socials`, `Delete`), direct `initialEditId` handoff into Project/Insight editors, `ConfirmDialog` deletion, and an in-viewport Preview modal (Escape/backdrop dismissible, zero scroll-to-top hunting).

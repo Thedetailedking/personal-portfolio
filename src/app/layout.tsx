@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { getSiteUrl } from "@/lib/env";
+import { LAYOUT_INIT_SCRIPT } from "@/lib/intro-gate";
 import { getPublicSiteProfile } from "@/server/content/content-service";
 import "./globals.css";
 
@@ -67,23 +68,6 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Synchronously apply stored/OS theme and first-visit intro guard before hydration to prevent flicker.
-const INIT_SCRIPT = `
-(function(){
-  try {
-    var saved = localStorage.getItem('ae_theme_preference');
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || (!saved && prefersDark)) {
-      document.documentElement.classList.add('dark');
-    }
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced && sessionStorage.getItem('ae_intro_revealed') !== '1') {
-      document.documentElement.dataset.introPending = '1';
-    }
-  } catch (e) {}
-})();
-`;
-
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const profile = await getPublicSiteProfile();
 
@@ -94,7 +78,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LAYOUT_INIT_SCRIPT }} />
       </head>
       <body className="antialiased">
         <ThemeProvider>

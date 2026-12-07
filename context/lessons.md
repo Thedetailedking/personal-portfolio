@@ -84,3 +84,9 @@
 - **Evidence:** Portfolio Evolution v3 independent `/review` spotted that `cvApproveInputSchema` allows `3`-character highlights or 1-character dash prefixes (`"A — ..."`), which `profileExperienceSchema` rejects (`min 2` role / `min 4` summary) if written unmodified into `SiteProfile`.
 - **Structural Guard:** `src/server/content/__tests__/studio-v2-service.test.ts` approves a CV with short/single-char-prefix highlights and immediately re-saves the resulting profile through `updateSiteProfileAsAdmin()`.
 - **Applies To:** `src/server/content/content-service.ts`, `src/lib/schemas/admin.ts`, `src/server/content/content-repository.ts`
+
+### Exempt Studio & Admin Routes From Pre-Hydration Scroll Locks
+- **Rule:** Any pre-hydration inline script setting `document.documentElement.dataset.introPending = "1"` (which locks `body { overflow: hidden }`) must skip studio/admin paths (`/dashboard`, `/admin/*`) matching `SiteShell`, and `SiteShell` must clear stale `data-intro-pending` whenever it suppresses `<IntroReveal />`.
+- **Evidence:** Full App Review caught `INIT_SCRIPT` in `src/app/layout.tsx` setting `data-intro-pending="1"` on fresh-tab visits to `/dashboard` and `/admin/login` while `SiteShell` omitted `<IntroReveal />`, permanently trapping vertical scroll.
+- **Structural Guard:** `src/components/admin/__tests__/admin-ui.test.tsx` executes `LAYOUT_INIT_SCRIPT` across `/dashboard`, `/admin/login`, and `/` with empty `sessionStorage` and verifies `SiteShell` cleanup on admin routes.
+- **Applies To:** `src/lib/intro-gate.ts`, `src/app/layout.tsx`, `src/components/layout/site-shell.tsx`

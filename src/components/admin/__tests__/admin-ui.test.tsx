@@ -1,24 +1,31 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SiteShell } from "@/components/layout/site-shell";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { isStudioOrAdminPath, LAYOUT_INIT_SCRIPT } from "@/lib/intro-gate";
 import { AdminDashboard } from "../admin-dashboard";
 import { AdminLoginForm } from "../admin-login-form";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
+let mockedPathname = "/dashboard";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
     refresh: refreshMock,
   }),
+  usePathname: () => mockedPathname,
 }));
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  delete document.documentElement.dataset.introPending;
+  window.sessionStorage.clear();
+  mockedPathname = "/dashboard";
   pushMock.mockReset();
   refreshMock.mockReset();
 });
@@ -182,5 +189,48 @@ describe("Custom non-native controls & Admin UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "CV Import" }));
     expect(screen.getByText("Private CV Import")).toBeTruthy();
+  });
+
+  it("never locks scrolling on /dashboard or /admin/login in fresh sessions", () => {
+    expect(isStudioOrAdminPath("/dashboard")).toBe(true);
+    expect(isStudioOrAdminPath("/admin/login")).toBe(true);
+    expect(isStudioOrAdminPath("/")).toBe(false);
+    expect(isStudioOrAdminPath("/administrators-note")).toBe(false);
+
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    const runInitAtPath = (targetPath: string) => {
+      delete document.documentElement.dataset.introPending;
+      window.sessionStorage.clear();
+      window.history.replaceState({}, "", targetPath);
+      new Function(LAYOUT_INIT_SCRIPT)();
+    };
+
+    runInitAtPath("/dashboard");
+    expect(document.documentElement.dataset.introPending).toBeUndefined();
+
+    runInitAtPath("/admin/login");
+    expect(document.documentElement.dataset.introPending).toBeUndefined();
+
+    runInitAtPath("/");
+    expect(document.documentElement.dataset.introPending).toBe("1");
+
+    // Verify SiteShell clears any stale introPending flag on studio/admin routes defensively.
+    mockedPathname = "/admin/login";
+    document.documentElement.dataset.introPending = "1";
+    render(
+      <SiteShell>
+        <div>Admin login body</div>
+      </SiteShell>,
+    );
+    expect(document.documentElement.dataset.introPending).toBeUndefined();
   });
 });
