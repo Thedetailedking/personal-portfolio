@@ -6,7 +6,12 @@ import {
   type AuthProvider,
   type AuthSignInResult,
 } from "@/lib/convex";
-import { LoginRateLimiter } from "./rate-limiter";
+import {
+  DEFAULT_LOCKOUT_MS,
+  DEFAULT_MAX_FAILURES,
+  LoginRateLimiter,
+  throwLoginLockoutError,
+} from "./rate-limiter";
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
@@ -18,6 +23,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export interface AuthServiceDeps {
   authProvider?: AuthProvider;
   rateLimiter?: LoginRateLimiter;
+  clockMs?: () => number;
 }
 
 export const defaultLoginRateLimiter = new LoginRateLimiter();
@@ -32,6 +38,22 @@ function resolveRateLimiter(deps?: AuthServiceDeps): LoginRateLimiter {
 
 export function buildRateLimitKey(clientIp: string, normalizedEmail: string): string {
   return `${clientIp.trim().toLowerCase()}:${normalizedEmail.trim().toLowerCase()}`;
+}
+
+export function buildEmailRateLimitKey(normalizedEmail: string): string {
+  return `email:${normalizedEmail.trim().toLowerCase()}`;
+}
+
+function hasPersistentRateLimit(authProvider: AuthProvider): authProvider is AuthProvider & {
+  getLoginRateLimit: NonNullable<AuthProvider["getLoginRateLimit"]>;
+  recordLoginRateLimitFailure: NonNullable<AuthProvider["recordLoginRateLimitFailure"]>;
+  resetLoginRateLimit: NonNullable<AuthProvider["resetLoginRateLimit"]>;
+} {
+  return Boolean(
+    authProvider.getLoginRateLimit &&
+      authProvider.recordLoginRateLimitFailure &&
+      authProvider.resetLoginRateLimit,
+  );
 }
 
 export async function loginAdmin(
@@ -50,22 +72,55 @@ export async function loginAdmin(
   }
 
   const { email, password } = parsed.data;
-  const rateLimiter = resolveRateLimiter(deps);
-  const rateLimitKey = buildRateLimitKey(clientIp, email);
-
-  // Check lockout before hitting the auth provider so locked callers cannot brute-force credentials.
-  rateLimiter.assertAllowed(rateLimitKey);
-
   const authProvider = resolveAuthProvider(deps);
+  const usePersistentLimiter = !deps?.rateLimiter && hasPersistentRateLimit(authProvider);
+  const rateLimiter = resolveRateLimiter(deps);
+  const keys = [buildRateLimitKey(clientIp, email), buildEmailRateLimitKey(email)];
+  const nowMs = (deps?.clockMs ?? Date.now)();
+
+  // Check both per-IP:email and per-email lockouts so IP rotation cannot bypass brute-force limits.
+  if (usePersistentLimiter) {
+    for (const key of keys) {
+      const record = await authProvider.getLoginRateLimit(key);
+      if (record && record.lockedUntil !== null && nowMs < record.lockedUntil) {
+        throwLoginLockoutError(record.lockedUntil, nowMs);
+      }
+    }
+  } else {
+    for (const key of keys) {
+      rateLimiter.assertAllowed(key);
+    }
+  }
+
   const session = await authProvider.signInWithPassword(email, password);
 
   if (!session) {
-    rateLimiter.recordFailure(rateLimitKey);
+    if (usePersistentLimiter) {
+      await Promise.all(
+        keys.map((key) =>
+          authProvider.recordLoginRateLimitFailure(key, {
+            nowMs,
+            maxFailures: DEFAULT_MAX_FAILURES,
+            lockoutMs: DEFAULT_LOCKOUT_MS,
+          }),
+        ),
+      );
+    } else {
+      for (const key of keys) {
+        rateLimiter.recordFailure(key);
+      }
+    }
     // Generic message prevents attackers from enumerating valid admin email addresses.
     throw new HttpError(401, "INVALID_CREDENTIALS", "Invalid email or password");
   }
 
-  rateLimiter.reset(rateLimitKey);
+  if (usePersistentLimiter) {
+    await Promise.all(keys.map((key) => authProvider.resetLoginRateLimit(key)));
+  } else {
+    for (const key of keys) {
+      rateLimiter.reset(key);
+    }
+  }
   return session;
 }
 

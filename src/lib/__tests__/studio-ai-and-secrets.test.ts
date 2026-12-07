@@ -146,6 +146,45 @@ describe("SecretBox AES-GCM encryption, Groq AI helpers & studio schemas", () =>
       }).success,
     ).toBe(true);
 
+    // SSRF guard: only public https:// webhook URLs are accepted.
+    const blockedWebhookUrls = [
+      "http://hooks.example.com/webhook",
+      "https://localhost/hook",
+      "https://sub.localhost/hook",
+      "https://service.local/hook",
+      "https://metadata.internal/hook",
+      "https://127.0.0.1/hook",
+      "https://169.254.169.254/latest/meta-data",
+      "https://10.0.0.5/hook",
+      "https://172.16.0.1/hook",
+      "https://192.168.1.25/hook",
+      "https://100.64.0.1/hook",
+      "https://[::1]/hook",
+      "https://[::ffff:127.0.0.1]/hook",
+      "https://user:pass@hooks.example.com/hook",
+    ];
+    for (const badUrl of blockedWebhookUrls) {
+      expect(
+        socialAccountInputSchema.safeParse({
+          platform: "linkedin",
+          handle: "@augustineezekiel",
+          profileUrl: "https://linkedin.com/in/augustine",
+          automationMode: "webhook_bridge",
+          webhookUrl: badUrl,
+        }).success,
+      ).toBe(false);
+    }
+
+    expect(
+      socialAccountInputSchema.safeParse({
+        platform: "linkedin",
+        handle: "@augustineezekiel",
+        profileUrl: "https://linkedin.com/in/augustine",
+        automationMode: "webhook_bridge",
+        webhookUrl: "https://hooks.example.com/portfolio-dispatch",
+      }).success,
+    ).toBe(true);
+
     expect(
       videoMetricInputSchema.safeParse({
         title: "AI Eval Walkthrough",

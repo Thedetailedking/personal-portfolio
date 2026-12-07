@@ -118,3 +118,88 @@ export const upsertAdminUser = mutationGeneric({
     return { id: String(id), email: normalizedEmail, created: true };
   },
 });
+
+export const getLoginRateLimit = queryGeneric({
+  args: {
+    serverSecret: v.string(),
+    key: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const record = await ctx.db
+      .query("loginRateLimits")
+      .withIndex("by_key", (q) => q.eq("key", args.key))
+      .unique();
+
+    if (!record) {
+      return null;
+    }
+
+    return {
+      failures: record.failures,
+      lockedUntil: record.lockedUntil,
+      lastFailureAt: record.lastFailureAt,
+    };
+  },
+});
+
+export const recordLoginRateLimitFailure = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    key: v.string(),
+    nowMs: v.number(),
+    maxFailures: v.number(),
+    lockoutMs: v.number(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await ctx.db
+      .query("loginRateLimits")
+      .withIndex("by_key", (q) => q.eq("key", args.key))
+      .unique();
+
+    const shouldReset =
+      !existing ||
+      (existing.lockedUntil !== null && args.nowMs >= existing.lockedUntil) ||
+      (existing.lockedUntil === null && args.nowMs - existing.lastFailureAt >= args.lockoutMs);
+
+    const nextFailures = (shouldReset ? 0 : existing.failures) + 1;
+    const lockedUntil = nextFailures >= args.maxFailures ? args.nowMs + args.lockoutMs : null;
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        failures: nextFailures,
+        lockedUntil,
+        lastFailureAt: args.nowMs,
+      });
+    } else {
+      await ctx.db.insert("loginRateLimits", {
+        key: args.key,
+        failures: nextFailures,
+        lockedUntil,
+        lastFailureAt: args.nowMs,
+      });
+    }
+
+    return { failures: nextFailures, locked: lockedUntil !== null };
+  },
+});
+
+export const resetLoginRateLimit = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    key: v.string(),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.serverSecret);
+    const existing = await ctx.db
+      .query("loginRateLimits")
+      .withIndex("by_key", (q) => q.eq("key", args.key))
+      .unique();
+
+    if (existing) {
+      await ctx.db.delete(existing._id);
+    }
+    return { ok: true };
+  },
+});

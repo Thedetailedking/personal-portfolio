@@ -16,6 +16,13 @@ export default defineSchema({
     createdAt: v.string(),
   }).index("by_token_hash", ["tokenHash"]),
 
+  loginRateLimits: defineTable({
+    key: v.string(),
+    failures: v.number(),
+    lockedUntil: v.union(v.number(), v.null()),
+    lastFailureAt: v.number(),
+  }).index("by_key", ["key"]),
+
   skills: defineTable({
     externalId: v.string(),
     name: v.string(),

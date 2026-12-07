@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AuthProvider } from "@/lib/convex";
+import { encryptSecret } from "@/lib/secret-box";
 import { InMemoryContentRepository } from "../content-repository";
 import {
   approveCvUploadAsAdmin,
   createSkillAsAdmin,
+  createSocialPostAsAdmin,
+  dispatchSocialPostAsAdmin,
   getAnalyticsSummaryAsAdmin,
   getIntegrationSettingsAsAdmin,
   getPublicSiteProfile,
   listPublicSkills,
+  resolveEncryptionSecret,
   trackPublicAnalyticsEvent,
   transcribeAudioAsAdmin,
   updateIntegrationSettingsAsAdmin,
@@ -194,5 +198,92 @@ describe("Studio v2 domain services (Deepgram voice, custom skills, enriched ana
 
     const resaved = await updateSiteProfileAsAdmin("valid-admin-token", profile, deps);
     expect(resaved.experienceEntries?.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("blocks unsafe stored webhook URLs, enforces redirect:error + timeout, and fails closed in production without CONVEX_SERVER_SECRET", async () => {
+    const repository = new InMemoryContentRepository();
+    const authProvider = createAdminAuthStub();
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
+
+    await repository.upsertSocialAccount({
+      id: "soc-acc-linkedin",
+      platform: "linkedin",
+      handle: "@augustine",
+      profileUrl: "https://linkedin.com/in/augustine",
+      connected: true,
+      automationMode: "webhook_bridge",
+      webhookUrlEncrypted: encryptSecret("http://169.254.169.254/latest/meta-data", "secret-key"),
+      updatedAt: "2026-12-05T00:00:00.000Z",
+    });
+    const blockedPost = await createSocialPostAsAdmin(
+      "valid-admin-token",
+      {
+        platform: "linkedin",
+        content: "Blocked SSRF test post.",
+        status: "scheduled",
+        scheduledFor: "2026-12-10T10:00:00.000Z",
+      },
+      { repository, authProvider, secretKey: "secret-key", fetchImpl },
+    );
+    const blockedResult = await dispatchSocialPostAsAdmin("valid-admin-token", blockedPost.id, {
+      repository,
+      authProvider,
+      secretKey: "secret-key",
+      fetchImpl,
+    });
+    expect(blockedResult.status).toBe("failed");
+    expect(blockedResult.statusNote).toBe("Blocked unsafe webhook URL");
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    await repository.upsertSocialAccount({
+      id: "soc-acc-x",
+      platform: "x",
+      handle: "@augustine",
+      profileUrl: "https://x.com/augustine",
+      connected: true,
+      automationMode: "webhook_bridge",
+      webhookUrlEncrypted: encryptSecret("https://hooks.example.com/publish", "secret-key"),
+      updatedAt: "2026-12-05T00:00:00.000Z",
+    });
+    const safePost = await createSocialPostAsAdmin(
+      "valid-admin-token",
+      {
+        platform: "x",
+        content: "Safe public webhook post.",
+        status: "scheduled",
+        scheduledFor: "2026-12-10T10:00:00.000Z",
+      },
+      { repository, authProvider, secretKey: "secret-key", fetchImpl },
+    );
+    const safeResult = await dispatchSocialPostAsAdmin("valid-admin-token", safePost.id, {
+      repository,
+      authProvider,
+      secretKey: "secret-key",
+      fetchImpl,
+    });
+    expect(safeResult.status).toBe("published");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const callInit = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as RequestInit;
+    expect(callInit.redirect).toBe("error");
+    expect(callInit.signal).toBeInstanceOf(AbortSignal);
+
+    const prevSecret = process.env.CONVEX_SERVER_SECRET;
+    try {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.CONVEX_SERVER_SECRET;
+      expect(() => resolveEncryptionSecret({ repository, authProvider })).toThrowError(
+        expect.objectContaining({
+          status: 503,
+          code: "SERVER_CONFIG_ERROR",
+          message: "Server encryption key is not configured",
+        }),
+      );
+      expect(resolveEncryptionSecret({ repository, authProvider, secretKey: "explicit-secret" })).toBe(
+        "explicit-secret",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      if (prevSecret !== undefined) process.env.CONVEX_SERVER_SECRET = prevSecret;
+    }
   });
 });

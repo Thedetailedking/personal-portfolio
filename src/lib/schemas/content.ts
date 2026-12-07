@@ -30,6 +30,106 @@ export const optionalSafeUrlSchema = z.preprocess(
   safeHttpUrlSchema.optional(),
 );
 
+function isBlockedIpv4Tuple(octets: readonly [number, number, number, number]): boolean {
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function parseIpv4Octets(host: string): [number, number, number, number] | null {
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!match) return null;
+  const parts = [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4])];
+  if (parts.some((part) => Number.isNaN(part) || part < 0 || part > 255)) {
+    return null;
+  }
+  return [parts[0], parts[1], parts[2], parts[3]];
+}
+
+function isBlockedIpv6Host(rawHost: string): boolean {
+  const host = rawHost.replace(/^\[|\]$/g, "").toLowerCase();
+  if (host === "::" || host === "::1" || host === "0:0:0:0:0:0:0:1" || host === "0:0:0:0:0:0:0:0") {
+    return true;
+  }
+
+  // WHATWG URL normalizes ::ffff:127.0.0.1 to ::ffff:7f00:1, so inspect both dotted and hex forms.
+  if (host.startsWith("::ffff:")) {
+    const suffix = host.slice("::ffff:".length);
+    const dotted = parseIpv4Octets(suffix);
+    if (dotted) {
+      return isBlockedIpv4Tuple(dotted);
+    }
+    const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(suffix);
+    if (hexMatch) {
+      const hi = parseInt(hexMatch[1], 16);
+      const lo = parseInt(hexMatch[2], 16);
+      return isBlockedIpv4Tuple([(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff]);
+    }
+    return true;
+  }
+
+  const firstSegment = host.split(":")[0];
+  if (firstSegment) {
+    const firstWord = parseInt(firstSegment, 16);
+    if (!Number.isNaN(firstWord)) {
+      if ((firstWord & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+      if ((firstWord & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+      if ((firstWord & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    }
+  }
+
+  return false;
+}
+
+export function isSafePublicWebhookUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    if (!host) return false;
+
+    if (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+
+    if (host.startsWith("[") || host.includes(":")) {
+      return !isBlockedIpv6Host(host);
+    }
+
+    const ipv4 = parseIpv4Octets(host);
+    if (ipv4) {
+      return !isBlockedIpv4Tuple(ipv4);
+    }
+
+    // Require at least one dot to reject bare internal hostnames and integer literals.
+    return host.includes(".") && !/^\d+$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
+export const safePublicWebhookUrlSchema = safeHttpUrlSchema.refine(
+  isSafePublicWebhookUrl,
+  "Webhook URL must use https:// and target a public host",
+);
+
+export const optionalSafePublicWebhookUrlSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  safePublicWebhookUrlSchema.optional(),
+);
+
 export const slugSchema = z
   .string()
   .trim()

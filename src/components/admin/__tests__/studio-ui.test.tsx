@@ -12,6 +12,7 @@ import { SkillsDirectory } from "@/components/portfolio/skills-directory";
 import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { DEFAULT_SKILL_CATEGORIES } from "@/lib/schemas/content";
 import { AdminDashboard } from "../admin-dashboard";
+import { ProfileAdminPanel } from "../admin-operations-panels";
 import { AnalyticsStudioPanel } from "../analytics-studio-panel";
 import { ContentPlannerPanel } from "../content-planner-panel";
 import { SiteSettingsPanel } from "../site-settings-panel";
@@ -665,6 +666,60 @@ describe("Studio v2 reworked panels and UI controls", () => {
       />,
     );
     expect(screen.getByText("LangGraph")).toBeTruthy();
+  });
+
+  it("preserves raw commas and trailing spaces while editing Career Journey tools in ProfileAdminPanel", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ profile: {} }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const onNotify = vi.fn();
+    render(
+      <ProfileAdminPanel
+        profile={{
+          name: "Augustine Ezekiel",
+          role: "AI Engineer",
+          tagline: "Building practical AI systems and products.",
+          availabilityLabel: "Open",
+          portraitPath: "/images/augustine-ezekiel.jpg",
+          location: "Nigeria",
+          mentorshipFeeNgn: "₦100,000",
+          aboutStory: ["Builder story paragraph long enough."],
+          highlights: [{ label: "Focus", value: "AI Engineering" }],
+          careerJourney: [
+            {
+              year: "2020",
+              stage: "Stage 01",
+              title: "Web Foundations",
+              summary: "Started building websites.",
+              tools: ["HTML5"],
+            },
+          ],
+          socialLinks: [{ label: "GitHub", href: "https://github.com" }],
+        }}
+        callbacks={{
+          onRefresh: vi.fn().mockResolvedValue(undefined),
+          onAskDelete: vi.fn(),
+          onNotify,
+          onError: vi.fn(),
+        }}
+      />,
+    );
+
+    const toolsInput = screen.getByPlaceholderText(/Tools \(comma-separated:/i) as HTMLInputElement;
+    fireEvent.change(toolsInput, { target: { value: "HTML5, " } });
+    expect(toolsInput.value).toBe("HTML5, ");
+
+    fireEvent.change(toolsInput, { target: { value: "HTML5, CSS3, Next.js" } });
+    expect(toolsInput.value).toBe("HTML5, CSS3, Next.js");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Profile" }));
+    await waitFor(() => {
+      expect(onNotify).toHaveBeenCalledWith("Profile and social links saved.");
+    });
+    const savedPayload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(savedPayload.careerJourney[0]?.tools).toEqual(["HTML5", "CSS3", "Next.js"]);
   });
 
   it("enforces UI hygiene across src/components (no native selects, date/datetime pickers, transition-all, or undefined tokens)", () => {

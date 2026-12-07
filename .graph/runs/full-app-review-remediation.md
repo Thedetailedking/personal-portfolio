@@ -12,14 +12,14 @@
 |---|---|---|---|
 | P1-T1 | Fix fresh-session scroll lock on `/admin/*` and `/dashboard/*` (`src/app/layout.tsx`, `src/components/layout/site-shell.tsx`, `src/lib/intro-gate.ts`, regression test in `src/components/admin/__tests__/admin-ui.test.tsx`) | `verified` | Independent Phase 1 `/review` **PASS** (`21` files / `96` tests, `tsc`, `lint`, `next build` `36/36`, `graphify update .` `1,851` nodes) |
 
-### Phase 2 — Major Fixes (Pending Approval After Phase 1)
+### Phase 2 — Major Fixes (Approved & Verified)
 | ID | Description | Status | Notes |
 |---|---|---|---|
-| P2-T1 | Fix Career Journey comma-separated `Tools` input state | `pending` | — |
-| P2-T2 | Sync `AdminNewsletterPanel` subscriber list immediately after delete | `pending` | — |
-| P2-T3 | Add SSRF, HTTPS-only, redirect-block & timeout guards to social webhook dispatch | `pending` | — |
-| P2-T4 | Fail closed in `resolveEncryptionSecret` when `NODE_ENV === "production"` | `pending` | — |
-| P2-T5 | Harden login rate limiter with FIFO eviction, per-email lockout & Convex `loginRateLimits` table (Option A) | `pending` | Option A selected |
+| P2-T1 | Fix Career Journey comma-separated `Tools` input state | `verified` | Raw `toolsText` string while typing + split on save (`studio-ui.test.tsx`) |
+| P2-T2 | Sync `AdminNewsletterPanel` subscriber list immediately after delete | `verified` | `refreshVersion` prop incremented on confirmed delete (`phase4-ui.test.tsx`) |
+| P2-T3 | Add SSRF, HTTPS-only, redirect-block & timeout guards to social webhook dispatch | `verified` | `isSafePublicWebhookUrl` at schema + decrypt dispatch (`redirect: "error"`, `8s` timeout) |
+| P2-T4 | Fail closed in `resolveEncryptionSecret` when `NODE_ENV === "production"` | `verified` | Throws `HttpError(503, "SERVER_CONFIG_ERROR", ...)` without `CONVEX_SERVER_SECRET` |
+| P2-T5 | Harden login rate limiter with FIFO eviction, per-email lockout & Convex `loginRateLimits` table (Option A) | `verified` | Deployed `loginRateLimits.by_key` via `convex dev --once`; FIFO + email rotation + persistence tested |
 
 ### Phase 3 — Moderate Fixes (Pending)
 | ID | Description | Status | Notes |

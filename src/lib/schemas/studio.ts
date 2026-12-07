@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { optionalSafeUrlSchema, safeHttpUrlSchema } from "./content";
+import {
+  optionalSafePublicWebhookUrlSchema,
+  optionalSafeUrlSchema,
+  safeHttpUrlSchema,
+} from "./content";
 
 const singleLineText = (min: number, max: number, label: string) =>
   z
@@ -65,7 +69,7 @@ export const socialAccountInputSchema = z.object({
   profileUrl: safeHttpUrlSchema,
   connected: z.boolean().default(true),
   automationMode: socialAutomationModeSchema.default("manual_handoff"),
-  webhookUrl: optionalSafeUrlSchema,
+  webhookUrl: optionalSafePublicWebhookUrlSchema,
   clearWebhook: z.boolean().optional(),
   notes: z.string().trim().max(400).optional(),
 });

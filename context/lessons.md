@@ -90,3 +90,15 @@
 - **Evidence:** Full App Review caught `INIT_SCRIPT` in `src/app/layout.tsx` setting `data-intro-pending="1"` on fresh-tab visits to `/dashboard` and `/admin/login` while `SiteShell` omitted `<IntroReveal />`, permanently trapping vertical scroll.
 - **Structural Guard:** `src/components/admin/__tests__/admin-ui.test.tsx` executes `LAYOUT_INIT_SCRIPT` across `/dashboard`, `/admin/login`, and `/` with empty `sessionStorage` and verifies `SiteShell` cleanup on admin routes.
 - **Applies To:** `src/lib/intro-gate.ts`, `src/app/layout.tsx`, `src/components/layout/site-shell.tsx`
+
+### Guard Outbound Webhooks Against SSRF, Redirects, and Fallback Dev Secrets
+- **Rule:** Enforce public `https://` validation (blocking `localhost`, `.local`, `.internal`, RFC1918, loopback, CGNAT, link-local/metadata, and private/mapped IPv6) at both Zod schema input and server-side decrypt-before-fetch (`redirect: "error"`, `AbortSignal.timeout(8000)`), and fail closed (`503 SERVER_CONFIG_ERROR`) in `resolveEncryptionSecret` whenever `NODE_ENV === "production"` and `CONVEX_SERVER_SECRET` is unset.
+- **Evidence:** Full App Review Phase 2 (`P2-T3`, `P2-T4`) identified that stored/decrypted webhook URLs bypassed input-only checks if legacy/tampered and `resolveEncryptionSecret` previously fell back to a static dev string in production.
+- **Structural Guard:** `src/lib/__tests__/studio-ai-and-secrets.test.ts` (SSRF corpus) and `src/server/content/__tests__/studio-v2-service.test.ts` (blocked runtime dispatch, `redirect: "error"`, `AbortSignal`, production `503`).
+- **Applies To:** `src/lib/schemas/content.ts`, `src/lib/schemas/studio.ts`, `src/server/content/content-service.ts`
+
+### Persist Brute-Force Login Lockouts Across Serverless Restarts & IP Rotation
+- **Rule:** Track failed login attempts on both per-`ip:email` and per-`email:` keys, keep in-memory limiters bounded via FIFO eviction when full, and persist production lockouts in Convex `loginRateLimits` guarded by `assertServerSecret(args.serverSecret)`.
+- **Evidence:** Full App Review Phase 2 (`P2-T5` Option A) found in-memory-only lockouts reset across serverless cold starts and allowed attackers to rotate `X-Forwarded-For` IPs per email.
+- **Structural Guard:** `src/server/auth/__tests__/auth-service.test.ts` (FIFO eviction, IP rotation lockout, persistent provider flow) and `src/lib/__tests__/convex.test.ts` (`assertServerSecret` structural scan + provider wrapper tests).
+- **Applies To:** `convex/schema.ts`, `convex/auth.ts`, `src/lib/convex.ts`, `src/server/auth/rate-limiter.ts`, `src/server/auth/auth-service.ts`

@@ -176,4 +176,97 @@ describe("admin auth service", () => {
     expect(result).toEqual({ failures: 1, locked: false });
     expect(() => rateLimiter.assertAllowed("ip-1:a@example.com")).not.toThrow();
   });
+
+  it("evicts oldest active keys FIFO when maxTrackedKeys is full and tracks per-email lockouts across IP rotation", async () => {
+    const currentTime = 50_000;
+    const rateLimiter = new LoginRateLimiter({
+      maxFailures: 2,
+      lockoutMs: 60_000,
+      maxTrackedKeys: 2,
+      now: () => currentTime,
+    });
+
+    // Lock both slots while neither is expired.
+    rateLimiter.recordFailure("ip-1:a@example.com");
+    rateLimiter.recordFailure("ip-1:a@example.com");
+    rateLimiter.recordFailure("ip-2:b@example.com");
+    rateLimiter.recordFailure("ip-2:b@example.com");
+
+    // Adding a third active key must evict the oldest key FIFO rather than growing unboundedly.
+    rateLimiter.recordFailure("ip-3:c@example.com");
+    expect(() => rateLimiter.assertAllowed("ip-1:a@example.com")).not.toThrow();
+    expect(() => rateLimiter.assertAllowed("ip-2:b@example.com")).toThrowError(/Too many failed/);
+
+    const authProvider = createInMemoryAuthProvider();
+    const sharedLimiter = new LoginRateLimiter({ maxFailures: 5, lockoutMs: 60_000 });
+    for (let index = 1; index <= 5; index++) {
+      await expect(
+        loginAdmin(
+          { email: "owner@example.com", password: "wrong-password" },
+          `198.51.100.${index}`,
+          { authProvider, rateLimiter: sharedLimiter },
+        ),
+      ).rejects.toMatchObject({ status: 401 });
+    }
+
+    // 6th attempt from a brand-new IP is blocked by per-email lockout.
+    await expect(
+      loginAdmin(
+        { email: "owner@example.com", password: "CorrectHorseBatteryStaple!" },
+        "203.0.113.99",
+        { authProvider, rateLimiter: sharedLimiter },
+      ),
+    ).rejects.toMatchObject({ status: 429, code: "TOO_MANY_ATTEMPTS" });
+  });
+
+  it("uses persistent provider rate-limit methods when injected authProvider supports them", async () => {
+    const records = new Map<string, { failures: number; lockedUntil: number | null; lastFailureAt: number }>();
+    let nowMs = 1_000_000;
+    const baseProvider = createInMemoryAuthProvider();
+    const persistentProvider = {
+      ...baseProvider,
+      async getLoginRateLimit(key: string) {
+        return records.get(key) ?? null;
+      },
+      async recordLoginRateLimitFailure(
+        key: string,
+        opts: { nowMs: number; maxFailures: number; lockoutMs: number },
+      ) {
+        const prev = records.get(key);
+        const failures = (prev?.failures ?? 0) + 1;
+        const lockedUntil = failures >= opts.maxFailures ? opts.nowMs + opts.lockoutMs : null;
+        records.set(key, { failures, lockedUntil, lastFailureAt: opts.nowMs });
+        return { failures, locked: lockedUntil !== null };
+      },
+      async resetLoginRateLimit(key: string) {
+        records.delete(key);
+      },
+    };
+
+    for (let i = 0; i < 5; i++) {
+      await expect(
+        loginAdmin({ email: "owner@example.com", password: "wrong" }, `192.0.2.${i}`, {
+          authProvider: persistentProvider,
+          clockMs: () => nowMs,
+        }),
+      ).rejects.toMatchObject({ status: 401 });
+    }
+
+    await expect(
+      loginAdmin({ email: "owner@example.com", password: "CorrectHorseBatteryStaple!" }, "192.0.2.99", {
+        authProvider: persistentProvider,
+        clockMs: () => nowMs,
+      }),
+    ).rejects.toMatchObject({ status: 429, code: "TOO_MANY_ATTEMPTS" });
+
+    nowMs += 15 * 60 * 1000 + 1;
+    const ok = await loginAdmin(
+      { email: "owner@example.com", password: "CorrectHorseBatteryStaple!" },
+      "192.0.2.99",
+      { authProvider: persistentProvider, clockMs: () => nowMs },
+    );
+    expect(ok.user.email).toBe("owner@example.com");
+    expect(records.has("email:owner@example.com")).toBe(false);
+    expect(records.has("192.0.2.99:owner@example.com")).toBe(false);
+  });
 });

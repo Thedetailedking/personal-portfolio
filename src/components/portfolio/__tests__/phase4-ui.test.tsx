@@ -121,11 +121,20 @@ describe("Phase 4 Search, Newsletter & Admin Newsletter UI", () => {
           }),
           { status: 200 },
         ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [],
+          }),
+          { status: 200 },
+        ),
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    render(
+    const { rerender } = render(
       <AdminNewsletterPanel
+        refreshVersion={0}
         onAskDelete={onAskDelete}
         onNotify={onNotify}
         onError={onError}
@@ -146,6 +155,18 @@ describe("Phase 4 Search, Newsletter & Admin Newsletter UI", () => {
 
     await waitFor(() => {
       expect(onNotify).toHaveBeenCalledWith("Newsletter sent to 1/1 active subscriber(s).");
+    });
+
+    rerender(
+      <AdminNewsletterPanel
+        refreshVersion={1}
+        onAskDelete={onAskDelete}
+        onNotify={onNotify}
+        onError={onError}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.queryByText("reader@example.com")).toBeNull();
     });
   });
 });

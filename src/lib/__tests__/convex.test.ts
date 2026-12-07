@@ -102,6 +102,58 @@ describe("Convex adapter & auth crypto helpers", () => {
     expect(receivedSecrets.every((s) => s === "test-server-secret")).toBe(true);
   });
 
+  it("wires persistent login rate limit helpers with serverSecret", async () => {
+    const store = new Map<string, { failures: number; lockedUntil: number | null; lastFailureAt: number }>();
+    const secrets: string[] = [];
+
+    const fakeClient: ConvexClientLike = {
+      async query(_ref, args) {
+        secrets.push(String(args.serverSecret));
+        if ("key" in args) {
+          return store.get(String(args.key)) ?? null;
+        }
+        return null;
+      },
+      async mutation(_ref, args) {
+        secrets.push(String(args.serverSecret));
+        const key = String(args.key);
+        if ("nowMs" in args) {
+          const existing = store.get(key);
+          const failures = (existing?.failures ?? 0) + 1;
+          const lockedUntil =
+            failures >= Number(args.maxFailures)
+              ? Number(args.nowMs) + Number(args.lockoutMs)
+              : null;
+          store.set(key, { failures, lockedUntil, lastFailureAt: Number(args.nowMs) });
+          return { failures, locked: lockedUntil !== null };
+        }
+        store.delete(key);
+        return { ok: true };
+      },
+    };
+
+    const provider = createConvexAuthProvider({
+      createClient: () => fakeClient,
+      getServerSecret: () => "rate-limit-secret",
+    });
+
+    expect(await provider.getLoginRateLimit?.("email:owner@example.com")).toBeNull();
+    const res = await provider.recordLoginRateLimitFailure?.("email:owner@example.com", {
+      nowMs: 1_000,
+      maxFailures: 2,
+      lockoutMs: 60_000,
+    });
+    expect(res).toEqual({ failures: 1, locked: false });
+    expect(await provider.getLoginRateLimit?.("email:owner@example.com")).toEqual({
+      failures: 1,
+      lockedUntil: null,
+      lastFailureAt: 1_000,
+    });
+    await provider.resetLoginRateLimit?.("email:owner@example.com");
+    expect(await provider.getLoginRateLimit?.("email:owner@example.com")).toBeNull();
+    expect(secrets.every((s) => s === "rate-limit-secret")).toBe(true);
+  });
+
   it("structural guard: every exported Convex query and mutation enforces assertServerSecret", () => {
     const convexDir = path.resolve(process.cwd(), "convex");
     for (const fileName of ["auth.ts", "content.ts"]) {

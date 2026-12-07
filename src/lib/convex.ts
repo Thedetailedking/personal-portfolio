@@ -13,10 +13,22 @@ export interface AuthSignInResult {
   user: AuthenticatedAdmin;
 }
 
+export interface RateLimitRecord {
+  failures: number;
+  lockedUntil: number | null;
+  lastFailureAt: number;
+}
+
 export interface AuthProvider {
   signInWithPassword(email: string, password: string): Promise<AuthSignInResult | null>;
   getSessionUser(accessToken: string): Promise<AuthenticatedAdmin | null>;
   signOut(accessToken: string): Promise<void>;
+  getLoginRateLimit?(key: string): Promise<RateLimitRecord | null>;
+  recordLoginRateLimitFailure?(
+    key: string,
+    options: { nowMs: number; maxFailures: number; lockoutMs: number },
+  ): Promise<{ failures: number; locked: boolean }>;
+  resetLoginRateLimit?(key: string): Promise<void>;
 }
 
 export interface ConvexClientLike {
@@ -69,6 +81,11 @@ const getSessionByTokenHashRef = makeFunctionReference<"query">("auth:getSession
 const deleteSessionByTokenHashRef = makeFunctionReference<"mutation">(
   "auth:deleteSessionByTokenHash",
 );
+const getLoginRateLimitRef = makeFunctionReference<"query">("auth:getLoginRateLimit");
+const recordLoginRateLimitFailureRef = makeFunctionReference<"mutation">(
+  "auth:recordLoginRateLimitFailure",
+);
+const resetLoginRateLimitRef = makeFunctionReference<"mutation">("auth:resetLoginRateLimit");
 
 export function createConvexAuthProvider(deps: ConvexProviderDeps = {}): AuthProvider {
   const getClient = deps.createClient ?? (() => createConvexHttpClient());
@@ -123,6 +140,40 @@ export function createConvexAuthProvider(deps: ConvexProviderDeps = {}): AuthPro
       await client.mutation(deleteSessionByTokenHashRef, {
         serverSecret,
         tokenHash: hashSessionToken(accessToken),
+      });
+    },
+
+    async getLoginRateLimit(key: string): Promise<RateLimitRecord | null> {
+      const client = getClient();
+      const serverSecret = getSecret();
+      const record = (await client.query(getLoginRateLimitRef, {
+        serverSecret,
+        key,
+      })) as RateLimitRecord | null;
+      return record ?? null;
+    },
+
+    async recordLoginRateLimitFailure(
+      key: string,
+      options: { nowMs: number; maxFailures: number; lockoutMs: number },
+    ): Promise<{ failures: number; locked: boolean }> {
+      const client = getClient();
+      const serverSecret = getSecret();
+      return (await client.mutation(recordLoginRateLimitFailureRef, {
+        serverSecret,
+        key,
+        nowMs: options.nowMs,
+        maxFailures: options.maxFailures,
+        lockoutMs: options.lockoutMs,
+      })) as { failures: number; locked: boolean };
+    },
+
+    async resetLoginRateLimit(key: string): Promise<void> {
+      const client = getClient();
+      const serverSecret = getSecret();
+      await client.mutation(resetLoginRateLimitRef, {
+        serverSecret,
+        key,
       });
     },
   };

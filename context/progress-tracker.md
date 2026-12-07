@@ -10,6 +10,16 @@
 
 ## Current Status
 
+- **Full App Review Remediation — Phase 2: Major Security & Studio UX Fixes (`P2-T1`–`P2-T5`, Option A) (Complete & Verified 2026-12-07):**
+  - **Implemented Scope (`convex/{schema,auth}.ts`, `src/lib/{convex,schemas/{content,studio}}.ts`, `src/server/{auth/{auth-service,rate-limiter},content/content-service}.ts`, `src/components/admin/{admin-operations-panels,admin-newsletter-panel,admin-dashboard}.tsx`, `src/lib/__tests__/{convex,studio-ai-and-secrets}.test.ts`, `src/server/{auth/__tests__/auth-service,content/__tests__/studio-v2-service}.test.ts`, `src/components/{admin/__tests__/studio-ui,portfolio/__tests__/phase4-ui}.test.tsx`, `context/lessons.md`):**
+    - Fixed `ProfileAdminPanel` Career Journey `Tools (comma-separated)` input (`toolsText` raw editing state + save-time split/trim) and synced `AdminNewsletterPanel` subscriber removal via `refreshVersion` from `AdminDashboard`.
+    - Enforced public `https://` SSRF protections (`isSafePublicWebhookUrl`, `optionalSafePublicWebhookUrlSchema`) on webhook input and before outbound webhook dispatch (`redirect: "error"`, `AbortSignal.timeout(8000)`), and hardened `resolveEncryptionSecret` to fail closed (`503 SERVER_CONFIG_ERROR`) in `NODE_ENV === "production"` when `CONVEX_SERVER_SECRET` is unset.
+    - Hardened `LoginRateLimiter` with FIFO eviction under capacity + dual `ip:email` and `email:` tracking in `loginAdmin`, and deployed `loginRateLimits` table (`by_key` index) + `assertServerSecret`-guarded persistence in `convex/auth.ts` wired through `createConvexAuthProvider()`.
+  - **Verification Evidence (Confirmed):**
+    - Convex push (`pnpm exec convex dev --once`): deployed `loginRateLimits.by_key` and updated `convex/auth.ts` functions to `third-capybara-505` cleanly.
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0; `pnpm test`: 21 test files, 101/101 passed; `pnpm build`: Next.js 16.5.0 compiled cleanly across 36/36 routes; `graphify update .`: `1,875` nodes, `4,645` edges, `118` communities; independent Phase 2 `/review`: **PASS**.
+    - Run record: `.graph/runs/full-app-review-remediation.md`.
+
 - **Full App Review Remediation — Phase 1: Critical Scroll-Lock Fix (`P1-T1`) (Complete & Verified 2026-12-07):**
   - **Implemented Scope (`src/lib/intro-gate.ts`, `src/app/layout.tsx`, `src/components/layout/site-shell.tsx`, `src/components/admin/__tests__/admin-ui.test.tsx`, `context/lessons.md`):**
     - Extracted shared `isStudioOrAdminPath()` and `LAYOUT_INIT_SCRIPT` (`/^(dashboard|admin)(\/|$)/`) so direct fresh-tab visits to `/dashboard` or `/admin/login` never set `data-intro-pending="1"` (`overflow: hidden`) when `<IntroReveal />` is omitted, while keeping theme restoration synchronous and keeping public first-visit intro reveal active.

@@ -121,6 +121,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
     endpoint: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [newsletterRefreshVersion, setNewsletterRefreshVersion] = useState(0);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -194,6 +195,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
       }
       setPendingDelete(null);
       setNotice("Deleted successfully.");
+      setNewsletterRefreshVersion((prev) => prev + 1);
       await loadOverview();
     } catch (error) {
       setErrorBanner(error instanceof Error ? error.message : "Could not delete item");
@@ -940,6 +942,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                 ) : null}
                 {section === "newsletter" ? (
                   <AdminNewsletterPanel
+                    refreshVersion={newsletterRefreshVersion}
                     onAskDelete={handleAskDelete}
                     onNotify={handleNotify}
                     onError={handleError}

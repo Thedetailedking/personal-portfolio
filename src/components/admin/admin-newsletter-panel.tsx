@@ -8,10 +8,12 @@ import type { NewsletterBroadcastResult, PublicNewsletterSubscriber } from "@/li
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
 
 export function AdminNewsletterPanel({
+  refreshVersion = 0,
   onAskDelete,
   onNotify,
   onError,
 }: {
+  refreshVersion?: number;
   onAskDelete: (opts: { title: string; description: string; endpoint: string }) => void;
   onNotify: (message: string) => void;
   onError: (message: string) => void;
@@ -63,7 +65,7 @@ export function AdminNewsletterPanel({
     return () => {
       active = false;
     };
-  }, [onError]);
+  }, [refreshVersion, onError]);
 
   async function handleSendBroadcast(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

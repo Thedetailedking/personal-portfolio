@@ -21,6 +21,7 @@ import { getResendEnv, parseEnv } from "@/lib/env";
 import { getSiteUrl } from "@/lib/env";
 import { HttpError } from "@/lib/http-error";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/secret-box";
+import { isSafePublicWebhookUrl } from "@/lib/schemas/content";
 import { OWNER_PROFILE } from "@/lib/site-profile";
 import {
   analyticsEventInputSchema,
@@ -710,12 +711,19 @@ export async function updateSiteProfileAsAdmin(
   });
 }
 
-function resolveEncryptionSecret(deps?: ContentServiceDeps): string {
-  return (
-    deps?.secretKey ??
-    parseEnv().CONVEX_SERVER_SECRET ??
-    "local-offline-dev-encryption-key"
-  );
+export function resolveEncryptionSecret(deps?: ContentServiceDeps): string {
+  const configured = deps?.secretKey ?? parseEnv().CONVEX_SERVER_SECRET;
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new HttpError(
+      503,
+      "SERVER_CONFIG_ERROR",
+      "Server encryption key is not configured",
+    );
+  }
+  return "local-offline-dev-encryption-key";
 }
 
 async function resolveGroqConfig(
@@ -1468,12 +1476,21 @@ export async function dispatchSocialPostAsAdmin(
 
   if (account?.automationMode === "webhook_bridge" && account.webhookUrlEncrypted) {
     const webhookUrl = decryptSecret(account.webhookUrlEncrypted, resolveEncryptionSecret(deps));
+    if (webhookUrl && !isSafePublicWebhookUrl(webhookUrl)) {
+      const failed = await repo.updateSocialPost(id, {
+        status: "failed",
+        statusNote: "Blocked unsafe webhook URL",
+      });
+      return failed ?? post;
+    }
     if (webhookUrl) {
       const fetchFn = deps?.fetchImpl ?? fetch;
       try {
         const res = await fetchFn(webhookUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
           body: JSON.stringify({
             platform: post.platform,
             handle: account.handle,

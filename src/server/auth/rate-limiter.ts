@@ -13,9 +13,22 @@ export interface LoginRateLimiterOptions {
   now?: () => number;
 }
 
-const DEFAULT_MAX_FAILURES = 5;
-const DEFAULT_LOCKOUT_MS = 15 * 60 * 1000;
+export const DEFAULT_MAX_FAILURES = 5;
+export const DEFAULT_LOCKOUT_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_TRACKED_KEYS = 1000;
+
+export function throwLoginLockoutError(lockedUntil: number, currentTime: number): never {
+  const retryAfterSeconds = Math.max(1, Math.ceil((lockedUntil - currentTime) / 1000));
+  throw new HttpError(
+    429,
+    "TOO_MANY_ATTEMPTS",
+    "Too many failed login attempts. Please try again later.",
+    {
+      details: { retryAfterSeconds },
+      headers: { "Retry-After": String(retryAfterSeconds) },
+    },
+  );
+}
 
 export class LoginRateLimiter {
   private readonly records = new Map<string, AttemptRecord>();
@@ -43,21 +56,14 @@ export class LoginRateLimiter {
       return;
     }
 
-    const retryAfterSeconds = Math.max(1, Math.ceil((record.lockedUntil - currentTime) / 1000));
-    throw new HttpError(
-      429,
-      "TOO_MANY_ATTEMPTS",
-      "Too many failed login attempts. Please try again later.",
-      {
-        details: { retryAfterSeconds },
-        headers: { "Retry-After": String(retryAfterSeconds) },
-      },
-    );
+    throwLoginLockoutError(record.lockedUntil, currentTime);
   }
 
   recordFailure(key: string): { failures: number; locked: boolean } {
     const currentTime = this.now();
-    this.pruneIfNeeded(currentTime);
+    if (!this.records.has(key)) {
+      this.pruneIfNeeded(currentTime);
+    }
 
     const existing = this.records.get(key);
     const activeFailures =
@@ -91,6 +97,13 @@ export class LoginRateLimiter {
       if (expiredLock || staleFailure) {
         this.records.delete(trackedKey);
       }
+    }
+
+    // Evict oldest active entries FIFO if capacity remains full under flood conditions.
+    while (this.records.size >= this.maxTrackedKeys) {
+      const oldestKey = this.records.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.records.delete(oldestKey);
     }
   }
 }

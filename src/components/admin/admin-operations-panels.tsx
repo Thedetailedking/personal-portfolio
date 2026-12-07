@@ -584,7 +584,12 @@ export function ProfileAdminPanel({
   const [mentorshipSteps, setMentorshipSteps] = useState(profile.mentorshipSteps ?? []);
   const [experienceEntries, setExperienceEntries] = useState(profile.experienceEntries ?? []);
   const [educationEntries, setEducationEntries] = useState(profile.educationEntries ?? []);
-  const [careerJourney, setCareerJourney] = useState(profile.careerJourney ?? []);
+  const [careerJourney, setCareerJourney] = useState(() =>
+    (profile.careerJourney ?? []).map((item) => ({
+      ...item,
+      toolsText: item.tools.join(", "),
+    })),
+  );
   const [socialLinks, setSocialLinks] = useState(profile.socialLinks);
   const [saving, setSaving] = useState(false);
 
@@ -625,7 +630,10 @@ export function ProfileAdminPanel({
           stage: item.stage.trim(),
           title: item.title.trim(),
           summary: item.summary.trim(),
-          tools: item.tools.map((t) => t.trim()).filter(Boolean),
+          tools: item.toolsText
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
         }))
         .filter((item) => item.year && item.stage && item.title && item.summary);
 
@@ -1125,6 +1133,7 @@ export function ProfileAdminPanel({
                     title: "",
                     summary: "",
                     tools: [],
+                    toolsText: "",
                   },
                 ])
               }
@@ -1183,20 +1192,10 @@ export function ProfileAdminPanel({
                 />
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
-                    value={step.tools.join(", ")}
+                    value={step.toolsText}
                     onChange={(e) =>
                       setCareerJourney((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? {
-                                ...row,
-                                tools: e.target.value
-                                  .split(",")
-                                  .map((t) => t.trim())
-                                  .filter(Boolean),
-                              }
-                            : row,
-                        ),
+                        prev.map((row, i) => (i === idx ? { ...row, toolsText: e.target.value } : row)),
                       )
                     }
                     placeholder="Tools (comma-separated: HTML5, CSS3, Figma)"
