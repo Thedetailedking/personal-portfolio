@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b110e"/>
+      <stop offset="55%" stop-color="#101914"/>
+      <stop offset="100%" stop-color="#0a100d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#2a3b32" fill-opacity="0.7"/>
+    </pattern>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+    
+  <g transform="translate(64, 52)">
+    <rect width="250" height="32" rx="16" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-opacity="0.45"/>
+    <circle cx="18" cy="16" r="4.5" fill="#34d399"/>
+    <text x="32" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#6ee7b7">WHATSAPP SOCIAL COMMERCE</text>
+    <text x="0" y="80" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#f5faf7">Statustore</text>
+    <text x="0" y="114" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" fill="#9fb3a7">Permanent mobile catalogs, instant WhatsApp lead alerts &amp; AI Sales Coach</text>
+  </g>
+    <path d="M 380 370 C 440 370, 400 370, 460 370" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="460" cy="370" r="4.5" fill="#34d399"/>
+    <path d="M 810 370 C 870 370, 830 370, 890 370" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="890" cy="370" r="4.5" fill="#34d399"/>
+    
+  <g transform="translate(64,305)">
+    <rect width="316" height="130" rx="18" fill="#151f1a" stroke="#34d399" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="316" height="6" rx="3" fill="#34d399" fill-opacity="0.85"/>
+    <circle cx="0" cy="65" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="316" cy="65" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="18" y="18" width="81.5" height="24" rx="12" fill="#34d399" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">CATALOG</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Mobile Storefront</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">/store/[slug] + OG Previews</text>
+  </g>
+    
+  <g transform="translate(460,305)">
+    <rect width="350" height="130" rx="18" fill="#151f1a" stroke="#10b981" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="350" height="6" rx="3" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="0" cy="65" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <circle cx="350" cy="65" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <rect x="18" y="18" width="107" height="24" rx="12" fill="#10b981" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">CONVERSION</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">WhatsApp Cloud API</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Instant DM Lead Stitching</text>
+  </g>
+    
+  <g transform="translate(890,305)">
+    <rect width="326" height="130" rx="18" fill="#151f1a" stroke="#60a5fa" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="326" height="6" rx="3" fill="#60a5fa" fill-opacity="0.85"/>
+    <circle cx="0" cy="65" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <circle cx="326" cy="65" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <rect x="18" y="18" width="73" height="24" rx="12" fill="#60a5fa" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">GROWTH</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">AI Sales Coach</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">30-Day Metrics + Paystack</text>
+  </g>
+    <g transform="translate(64, 636)">
+        <rect width="98.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Next.js</text>
+      </g><g transform="translate(174.5, 636)">
+        <rect width="108" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Supabase</text>
+      </g><g transform="translate(294.5, 636)">
+        <rect width="203" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">WhatsApp Cloud API</text>
+      </g><g transform="translate(509.5, 636)">
+        <rect width="108" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Paystack</text>
+      </g><g transform="translate(629.5, 636)">
+        <rect width="127" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">OpenRouter</text>
+      </g>
+  <text x="1216" y="660" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#6ee7b7">Built for West African Merchants</text>
+  
+</svg>

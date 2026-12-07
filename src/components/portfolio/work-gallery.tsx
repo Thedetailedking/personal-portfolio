@@ -56,10 +56,12 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
           {filtered.map((project) => (
             <article
               key={project.id}
-              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6"
+              className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
             >
               <div className="min-w-0">
-                <ProjectVisualStage project={project} className="mb-4" />
+                <Link href={`/work/${project.slug}`} className="block">
+                  <ProjectVisualStage project={project} className="mb-3.5" />
+                </Link>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[var(--accent-text)]">
                     {project.category}
@@ -69,7 +71,7 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
                       href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 px-1 font-mono text-xs text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-9 items-center gap-1 px-1 font-mono text-xs text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--accent-text)]"
                     >
                       <span>Live</span>
                       <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -77,26 +79,31 @@ export function WorkGallery({ projects }: { projects: Project[] }) {
                   ) : null}
                 </div>
 
-                <h2 className="mt-2 text-xl font-semibold text-[var(--text-primary)]">
+                <h2 className="mt-1.5 text-lg font-semibold leading-snug text-[var(--text-primary)]">
                   <Link href={`/work/${project.slug}`}>{project.title}</Link>
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
                   {project.summary}
                 </p>
 
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {project.technologies.map((tech) => (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {project.technologies.slice(0, 4).map((tech) => (
                     <span
                       key={tech}
-                      className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                      className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
                     >
                       {tech}
                     </span>
                   ))}
+                  {project.technologies.length > 4 ? (
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
+                      +{project.technologies.length - 4}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
-              <div className="mt-6 border-t border-[var(--border-subtle)] pt-4">
+              <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
                 <Link
                   href={`/work/${project.slug}`}
                   className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-text)]"

@@ -137,6 +137,7 @@ export const siteProfileInputSchema = z.object({
   mentorshipFeeNgn: singleLineText(1, 40, "Training fee"),
   portraitUrl: optionalSafeMediaUrlSchema,
   defaultSeoDescription: z.string().trim().max(320).optional(),
+  showTestimonialsOnHome: z.boolean().optional(),
   aboutStory: z.array(z.string().trim().min(10).max(2000)).min(1).max(8),
   highlights: z.array(profileHighlightSchema).min(1).max(6),
   mentorshipIncludes: z.array(singleLineText(3, 240, "Training item")).min(1).max(8).optional(),

@@ -11,12 +11,12 @@ export function ThemeToggle() {
     <div
       role="radiogroup"
       aria-label="Color theme"
-      className="relative inline-grid grid-cols-2 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 shadow-[var(--shadow-card)]"
+      className="relative inline-grid h-11 grid-cols-2 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shadow-[var(--shadow-card)]"
     >
-      {/* 44px thumb meets minimum touch-target size for both options */}
+      {/* 44px outer height matches Search button while each radio stays a full 44x44px touch target */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1 top-1 h-11 w-11 rounded-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-transform duration-200 ease-[var(--ease-out-expo)] ${
+        className={`pointer-events-none absolute left-1 top-1 h-[34px] w-9 rounded-full bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-transform duration-200 ease-[var(--ease-out-expo)] ${
           isDark ? "translate-x-11" : "translate-x-0"
         }`}
       />

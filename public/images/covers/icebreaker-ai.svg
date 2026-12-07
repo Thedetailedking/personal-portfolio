@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b110e"/>
+      <stop offset="55%" stop-color="#101914"/>
+      <stop offset="100%" stop-color="#0a100d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#2a3b32" fill-opacity="0.7"/>
+    </pattern>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+    
+  <g transform="translate(64, 52)">
+    <rect width="205" height="32" rx="16" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-opacity="0.45"/>
+    <circle cx="18" cy="16" r="4.5" fill="#34d399"/>
+    <text x="32" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#6ee7b7">B2B OUTREACH AI APP</text>
+    <text x="0" y="80" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#f5faf7">Icebreaker AI</text>
+    <text x="0" y="114" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" fill="#9fb3a7">Crawl prospect websites and generate tailored LinkedIn openers &amp; cold emails</text>
+  </g>
+    <path d="M 320 370 C 380 370, 330 370, 390 370" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="390" cy="370" r="4.5" fill="#34d399"/>
+    <path d="M 650 370 C 710 370, 660 370, 720 370" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="720" cy="370" r="4.5" fill="#34d399"/>
+    <path d="M 980 370 C 1040 370, 970 370, 1030 370" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="1030" cy="370" r="4.5" fill="#34d399"/>
+    
+  <g transform="translate(64,308)">
+    <rect width="256" height="124" rx="18" fill="#151f1a" stroke="#34d399" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="256" height="6" rx="3" fill="#34d399" fill-opacity="0.85"/>
+    <circle cx="0" cy="62" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="256" cy="62" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="18" y="18" width="73" height="24" rx="12" fill="#34d399" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">IMPORT</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">CSV / Apollo</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Deduplicated Leads</text>
+  </g>
+    
+  <g transform="translate(390,308)">
+    <rect width="260" height="124" rx="18" fill="#151f1a" stroke="#60a5fa" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="260" height="6" rx="3" fill="#60a5fa" fill-opacity="0.85"/>
+    <circle cx="0" cy="62" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <circle cx="260" cy="62" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <rect x="18" y="18" width="90" height="24" rx="12" fill="#60a5fa" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">RESEARCH</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">3-Tier Crawler</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Firecrawl -&gt; Fetch -&gt; Scrape</text>
+  </g>
+    
+  <g transform="translate(720,308)">
+    <rect width="260" height="124" rx="18" fill="#151f1a" stroke="#10b981" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="260" height="6" rx="3" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="0" cy="62" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <circle cx="260" cy="62" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <rect x="18" y="18" width="115.5" height="24" rx="12" fill="#10b981" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">PERSONALIZE</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">2-Stage LLM</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">OpenRouter / Claude / GPT</text>
+  </g>
+    <g transform="translate(1030, 308)">
+      <rect width="186" height="124" rx="18" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-width="2"/>
+      <text x="20" y="54" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="700" fill="#ecfdf5">Ready CSV</text>
+      <text x="20" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#6ee7b7">Openers + Emails</text>
+    </g>
+    <g transform="translate(64, 636)">
+        <rect width="98.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Next.js</text>
+      </g><g transform="translate(174.5, 636)">
+        <rect width="89" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Convex</text>
+      </g><g transform="translate(275.5, 636)">
+        <rect width="117.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Firecrawl</text>
+      </g><g transform="translate(405, 636)">
+        <rect width="79.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Apify</text>
+      </g><g transform="translate(496.5, 636)">
+        <rect width="117.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">BYOK LLMs</text>
+      </g>
+  <text x="1216" y="660" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#6ee7b7">icebreaker-generator-six.vercel.app</text>
+  
+</svg>

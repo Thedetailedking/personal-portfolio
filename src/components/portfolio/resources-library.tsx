@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Download, FolderGit2, PlayCircle, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { trackPortfolioEvent } from "@/components/portfolio/analytics-tracker";
+import { ResourceVisualStage } from "@/components/portfolio/resource-visual-stage";
 import type { Resource } from "@/lib/schemas/content";
 
 const RESOURCE_META = {
@@ -79,20 +79,10 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
             return (
               <article
                 key={resource.id}
-                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-6"
+                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
               >
                 <div className="min-w-0">
-                  {resource.previewImage ? (
-                    <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                      <Image
-                        src={resource.previewImage}
-                        alt={resource.title}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-                  ) : null}
+                  <ResourceVisualStage resource={resource} className="mb-3.5" />
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                       <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -103,14 +93,14 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
                     </span>
                   </div>
 
-                  <h2 className="mt-3 text-lg font-semibold text-[var(--text-primary)]">
+                  <h2 className="mt-2.5 text-lg font-semibold leading-snug text-[var(--text-primary)]">
                     {resource.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                  <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
                     {resource.description}
                   </p>
                   {resource.instructions ? (
-                    <p className="mt-3 rounded-[var(--radius-control)] bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-5 text-[var(--text-secondary)]">
+                    <p className="mt-2.5 line-clamp-2 rounded-[var(--radius-control)] bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-5 text-[var(--text-secondary)]">
                       {resource.instructions}
                     </p>
                   ) : null}

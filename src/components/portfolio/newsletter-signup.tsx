@@ -51,7 +51,7 @@ export function NewsletterSignup() {
         <div className="max-w-md">
           <p className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
             <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Newsletter (Optional)</span>
+            <span>Newsletter</span>
           </p>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Occasional updates when new AI engineering case studies, articles, or free tools ship.

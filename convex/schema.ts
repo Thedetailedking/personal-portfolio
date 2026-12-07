@@ -48,6 +48,7 @@ export default defineSchema({
     screenshots: v.array(v.string()),
     liveUrl: v.optional(v.string()),
     featured: v.boolean(),
+    sortOrder: v.optional(v.number()),
     visualMode: v.optional(v.string()),
     visualPreset: v.optional(v.string()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
@@ -74,6 +75,7 @@ export default defineSchema({
     thumbnailUrl: v.optional(v.string()),
     platform: v.optional(v.string()),
     tags: v.array(v.string()),
+    sortOrder: v.optional(v.number()),
     status: v.union(
       v.literal("draft"),
       v.literal("published"),
@@ -104,6 +106,7 @@ export default defineSchema({
     previewImage: v.optional(v.string()),
     accessUrl: v.string(),
     instructions: v.optional(v.string()),
+    sortOrder: v.optional(v.number()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("hidden")),
   })
     .index("by_external_id", ["externalId"])
@@ -149,6 +152,7 @@ export default defineSchema({
     mentorshipFeeNgn: v.string(),
     portraitUrl: v.optional(v.string()),
     defaultSeoDescription: v.optional(v.string()),
+    showTestimonialsOnHome: v.optional(v.boolean()),
     aboutStory: v.array(v.string()),
     highlights: v.array(
       v.object({

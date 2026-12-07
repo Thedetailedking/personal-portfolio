@@ -34,12 +34,9 @@ export function ProjectVisualStage({
   }
 
   const shouldRenderCodePreview =
-    mode === "code_preview" || (mode === "image" && !project.coverImage);
+    mode === "code_preview" || !project.coverImage;
 
-  if (!shouldRenderCodePreview) {
-    if (!project.coverImage) {
-      return null;
-    }
+  if (!shouldRenderCodePreview && project.coverImage) {
     return (
       <div
         className={`relative aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] ${className}`.trim()}

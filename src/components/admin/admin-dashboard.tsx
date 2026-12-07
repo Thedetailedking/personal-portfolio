@@ -943,7 +943,11 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   <SkillsAdminPanel items={data.skills} callbacks={callbacks} />
                 ) : null}
                 {section === "testimonials" ? (
-                  <TestimonialsAdminPanel items={data.testimonials} callbacks={callbacks} />
+                  <TestimonialsAdminPanel
+                    items={data.testimonials}
+                    profile={data.profile}
+                    callbacks={callbacks}
+                  />
                 ) : null}
                 {section === "enquiries" ? (
                   <EnquiriesAdminPanel items={data.enquiries} callbacks={callbacks} />

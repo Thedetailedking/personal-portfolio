@@ -10,6 +10,17 @@
 
 ## Current Status
 
+- **Portfolio Visual Polish, Uniform Media Cards & Admin Ordering (`T1`–`T5`) (Complete & Verified 2026-12-07):**
+  - **Implemented Scope (`convex/{schema,content}.ts`, `src/lib/schemas/{content,admin}.ts`, `src/server/content/{content-service,seed-data}.ts`, `public/images/covers/**`, `src/components/layout/theme-toggle.tsx`, `src/components/portfolio/{newsletter-signup,project-visual-stage,resource-visual-stage,work-gallery,resources-library,insights-feed}.tsx`, `src/app/page.tsx`, `src/components/admin/{admin-content-panels,admin-operations-panels,admin-dashboard}.tsx`, `src/server/content/__tests__/content-service.test.ts`):**
+    - Added optional `sortOrder` to `projects`, `insights`, and `resources` plus `showTestimonialsOnHome` to `siteProfile` across Convex schema/functions, Zod schemas, and `sortByDisplayOrder()` in `content-service.ts` (deployed via `convex dev --once`).
+    - Captured live GraphFlow landing-page screenshot (`public/images/covers/graphflow.png`) and generated 14 bespoke `16:9` covers (including n8n node-graph artwork, Icebreaker AI pipeline cover, workflow download cards, and GitHub repo cards) synced to live Convex.
+    - Added uniform `ResourceVisualStage` (with play-badge overlay for videos and branded `16:9` fallback), compact `WorkGallery` & `ProjectVisualStage`, side-by-side square/video `InsightsFeed` thumbnails, compact 2-category Home Skills preview (`4` skills each) linking to `/skills`, conditional Home Testimonials section with sequential Contact numbering, removed `(Optional)` from `NewsletterSignup`, and aligned `ThemeToggle` to `44px` outer height while preserving `44×44px` radio touch targets.
+    - Added `↑`/`↓` reorder buttons to Projects, Insights, and Resources panels and a 1-click `Homepage Visibility` toggle inside Testimonials in `/dashboard`.
+  - **Verification Evidence (Confirmed):**
+    - Convex push (`pnpm exec convex dev --once`): deployed cleanly to `third-capybara-505`.
+    - `pnpm tsc --noEmit`: exit 0; `pnpm lint`: exit 0 (0 warnings); `pnpm test`: 22 test files, 112/112 passed; `pnpm build`: Next.js 16.5.0 compiled cleanly (35/35 routes); `graphify update .`: `1,925` nodes, `4,824` edges, `121` communities.
+    - Run record: `.graph/runs/portfolio-visual-polish-and-ordering.md`.
+
 - **Full App Review Remediation — Phase 4: Minor Polish, Resilience & Code Hygiene (`P4-T1`–`P4-T3`) (Complete & Verified 2026-12-07):**
   - **Implemented Scope (`convex/{auth,content}.ts`, `src/lib/convex.ts`, `src/server/content/{api-handlers,content-repository,content-service,seed-runner}.ts`, `src/components/{layout/{theme-provider,intro-reveal,site-shell},ui/{confirm-dialog,enquiry-form,category-picker,empty-state},portfolio/{search-dialog,testimonials-showcase},admin/{admin-dashboard,admin-content-panels,admin-operations-panels,admin-newsletter-panel}}.tsx`, `src/app/about/page.tsx`, `src/server/auth/__tests__/test-auth-stub.ts`, `package.json`, `pnpm-lock.yaml`, `context/{lessons,progress-tracker}.md`):**
     - Pre-checked multipart `file.size` via `readBoundedUploadBytes` before `arrayBuffer()`, consolidated `/api/admin/overview` to a single `requireAdminSession` call (`getAdminOverviewAsAdmin`), switched `assertServerSecret` in Convex to constant-time UTF-8 `constantTimeEqualStrings` (deployed via `convex dev --once`), failed fast when `NEXT_PUBLIC_CONVEX_URL` is missing in production, and centralized `upsertAdminUserInConvex` inside `src/lib/convex.ts`.

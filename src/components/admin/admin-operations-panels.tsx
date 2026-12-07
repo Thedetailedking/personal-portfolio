@@ -650,6 +650,7 @@ export function ProfileAdminPanel({
         mentorshipFeeNgn: mentorshipFeeNgn.trim(),
         portraitUrl: portraitUrl.trim() || undefined,
         defaultSeoDescription: defaultSeoDescription.trim() || undefined,
+        showTestimonialsOnHome: profile.showTestimonialsOnHome,
         aboutStory: aboutStoryText
           .split(/\n{2,}/)
           .map((p) => p.trim())

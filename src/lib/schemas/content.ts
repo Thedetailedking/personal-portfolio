@@ -293,6 +293,7 @@ export const projectInputSchema = z.object({
   screenshots: z.array(safeMediaUrlSchema).max(12).default([]),
   liveUrl: optionalSafeUrlSchema,
   featured: z.boolean().default(false),
+  sortOrder: z.number().int().min(0).max(999).optional(),
   visualMode: projectVisualModeSchema.optional(),
   visualPreset: projectVisualPresetSchema.optional(),
   status: projectStatusSchema.default("draft"),
@@ -318,6 +319,7 @@ export const insightBaseObjectSchema = z.object({
   thumbnailUrl: optionalSafeMediaUrlSchema,
   platform: z.string().trim().max(40).optional(),
   tags: z.array(singleLineString(1, 40, "Tag")).max(10).default([]),
+  sortOrder: z.number().int().min(0).max(999).optional(),
   status: insightStatusSchema.default("draft"),
   publishedAt: z.string().datetime().optional(),
 });
@@ -354,6 +356,7 @@ export const resourceInputSchema = z.object({
   previewImage: optionalSafeMediaUrlSchema,
   accessUrl: safeResourceAccessUrlSchema,
   instructions: z.string().trim().max(1500).optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
   status: resourceStatusSchema.default("draft"),
 });
 

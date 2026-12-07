@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b110e"/>
+      <stop offset="55%" stop-color="#101914"/>
+      <stop offset="100%" stop-color="#0a100d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#2a3b32" fill-opacity="0.7"/>
+    </pattern>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+    
+  <g transform="translate(64, 52)">
+    <rect width="241" height="32" rx="16" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-opacity="0.45"/>
+    <circle cx="18" cy="16" r="4.5" fill="#34d399"/>
+    <text x="32" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#6ee7b7">n8n WORKFLOW AUTOMATION</text>
+    <text x="0" y="80" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#f5faf7">AI Content &amp; Auto-Publishing Engine</text>
+    <text x="0" y="114" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" fill="#9fb3a7">Research trends -&gt; write 4-platform copy -&gt; generate visuals -&gt; auto-post</text>
+  </g>
+    <path d="M 288 330 C 348 330, 296 330, 356 330" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="356" cy="330" r="4.5" fill="#34d399"/>
+    <path d="M 606 330 C 666 330, 614 290, 674 290" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="674" cy="290" r="4.5" fill="#34d399"/>
+    <path d="M 606 330 C 666 330, 614 445, 674 445" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="674" cy="445" r="4.5" fill="#34d399"/>
+    <path d="M 924 290 C 984 290, 932 355, 992 355" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="992" cy="355" r="4.5" fill="#34d399"/>
+    <path d="M 924 445 C 984 445, 932 355, 992 355" fill="none" stroke="#34d399" stroke-width="3" stroke-opacity="0.75" stroke-dasharray="8 6"/>
+  <circle cx="992" cy="355" r="4.5" fill="#34d399"/>
+    
+  <g transform="translate(64,272)">
+    <rect width="224" height="116" rx="18" fill="#151f1a" stroke="#34d399" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="224" height="6" rx="3" fill="#34d399" fill-opacity="0.85"/>
+    <circle cx="0" cy="58" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="224" cy="58" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="18" y="18" width="81.5" height="24" rx="12" fill="#34d399" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">TRIGGER</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Schedule</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Cron Trigger</text>
+  </g>
+    
+  <g transform="translate(356,272)">
+    <rect width="250" height="116" rx="18" fill="#151f1a" stroke="#10b981" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="250" height="6" rx="3" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="0" cy="58" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <circle cx="250" cy="58" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <rect x="18" y="18" width="90" height="24" rx="12" fill="#10b981" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">AI AGENT</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Search Writer</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Tavily + OpenRouter</text>
+  </g>
+    
+  <g transform="translate(674,232)">
+    <rect width="250" height="116" rx="18" fill="#151f1a" stroke="#34d399" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="250" height="6" rx="3" fill="#34d399" fill-opacity="0.85"/>
+    <circle cx="0" cy="58" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="250" cy="58" r="6" fill="#0b110e" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="18" y="18" width="90" height="24" rx="12" fill="#34d399" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">IMAGE AI</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Visual Creator</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">Nano Banana Pro</text>
+  </g>
+    
+  <g transform="translate(674,387)">
+    <rect width="250" height="116" rx="18" fill="#151f1a" stroke="#60a5fa" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="250" height="6" rx="3" fill="#60a5fa" fill-opacity="0.85"/>
+    <circle cx="0" cy="58" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <circle cx="250" cy="58" r="6" fill="#0b110e" stroke="#60a5fa" stroke-width="2.5"/>
+    <rect x="18" y="18" width="90" height="24" rx="12" fill="#60a5fa" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">QUEUE DB</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Google Sheets</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">ready -&gt; Posted</text>
+  </g>
+    
+  <g transform="translate(992,297)">
+    <rect width="224" height="116" rx="18" fill="#151f1a" stroke="#10b981" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="0" y="0" width="224" height="6" rx="3" fill="#10b981" fill-opacity="0.85"/>
+    <circle cx="0" cy="58" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <circle cx="224" cy="58" r="6" fill="#0b110e" stroke="#10b981" stroke-width="2.5"/>
+    <rect x="18" y="18" width="81.5" height="24" rx="12" fill="#10b981" fill-opacity="0.16"/>
+           <text x="29" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#6ee7b7">PUBLISH</text>
+    <text x="18" y="68" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f3f7f4">Late Poster</text>
+    <text x="18" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#94a89c">IG · LI · X · FB</text>
+  </g>
+    <g transform="translate(64, 636)">
+        <rect width="60.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">n8n</text>
+      </g><g transform="translate(136.5, 636)">
+        <rect width="127" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">OpenRouter</text>
+      </g><g transform="translate(275.5, 636)">
+        <rect width="89" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Tavily</text>
+      </g><g transform="translate(376.5, 636)">
+        <rect width="89" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Kie.ai</text>
+      </g><g transform="translate(477.5, 636)">
+        <rect width="108" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Late API</text>
+      </g>
+  <text x="1216" y="660" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#6ee7b7">3-Stage Connected Pipeline</text>
+  
+</svg>

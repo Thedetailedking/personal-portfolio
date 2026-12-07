@@ -77,6 +77,45 @@ describe("content domain service", () => {
     expect(testimonials).toEqual([]);
   });
 
+  it("orders projects, insights, and resources by sortOrder and persists showTestimonialsOnHome", async () => {
+    const repository = new InMemoryContentRepository();
+    const auth = createAdminAuthStub();
+
+    const projectsBefore = await listPublicProjects({}, { repository });
+    const first = projectsBefore[0];
+    const second = projectsBefore[1];
+    expect(first && second).toBeTruthy();
+
+    await updateProjectAsAdmin("valid-admin-token", second!.id, { sortOrder: 0 }, { repository, authProvider: auth });
+    await updateProjectAsAdmin("valid-admin-token", first!.id, { sortOrder: 5 }, { repository, authProvider: auth });
+
+    const projectsAfter = await listPublicProjects({}, { repository });
+    expect(projectsAfter[0]?.id).toBe(second!.id);
+
+    const currentProfile = await getPublicSiteProfile({ repository });
+    expect(currentProfile.showTestimonialsOnHome).toBe(true);
+
+    await updateSiteProfileAsAdmin(
+      "valid-admin-token",
+      {
+        name: currentProfile.name,
+        role: currentProfile.role,
+        tagline: currentProfile.tagline,
+        availabilityLabel: currentProfile.availabilityLabel,
+        location: currentProfile.location,
+        mentorshipFeeNgn: currentProfile.mentorshipFeeNgn,
+        showTestimonialsOnHome: false,
+        aboutStory: currentProfile.aboutStory,
+        highlights: currentProfile.highlights,
+        socialLinks: currentProfile.socialLinks,
+      },
+      { repository, authProvider: auth },
+    );
+
+    const updatedProfile = await getPublicSiteProfile({ repository });
+    expect(updatedProfile.showTestimonialsOnHome).toBe(false);
+  });
+
   it("blocks unauthenticated writes with 401 and persists validated admin writes", async () => {
     const repository = new InMemoryContentRepository();
     const authProvider = createAdminAuthStub();

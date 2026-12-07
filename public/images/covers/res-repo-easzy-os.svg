@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b110e"/>
+      <stop offset="55%" stop-color="#101914"/>
+      <stop offset="100%" stop-color="#0a100d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#2a3b32" fill-opacity="0.7"/>
+    </pattern>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+      
+  <g transform="translate(64, 52)">
+    <rect width="232" height="32" rx="16" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-opacity="0.45"/>
+    <circle cx="18" cy="16" r="4.5" fill="#34d399"/>
+    <text x="32" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#6ee7b7">OPEN-SOURCE REPOSITORY</text>
+    <text x="0" y="80" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#f5faf7">Easzy OS — Source Repository</text>
+    <text x="0" y="114" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" fill="#9fb3a7">Personal AI Content OS with Deepgram voice capture, style calibration &amp; TipTap editor</text>
+  </g>
+      <g transform="translate(64, 260)">
+        <rect width="1152" height="270" rx="22" fill="#131c17" stroke="#28382f" stroke-width="2"/>
+        <rect x="0" y="0" width="1152" height="52" rx="22" fill="#19251f"/>
+        <circle cx="34" cy="26" r="7" fill="#34d399" fill-opacity="0.7"/>
+        <circle cx="58" cy="26" r="7" fill="#60a5fa" fill-opacity="0.5"/>
+        <circle cx="82" cy="26" r="7" fill="#94a89c" fill-opacity="0.4"/>
+        <text x="112" y="31" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#9fb3a7">github.com/Thedetailedking/easzy-os</text>
+        <text x="42" y="128" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" fill="#f3f7f4">Thedetailedking/easzy-os</text>
+        <text x="42" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#6ee7b7">$ git clone https://github.com/Thedetailedking/easzy-os.git</text>
+        <text x="42" y="216" font-family="system-ui, sans-serif" font-size="18" fill="#94a89c">Public source code · Clone, study, or adapt for your own builds</text>
+      </g>
+      <g transform="translate(64, 636)">
+        <rect width="98.5" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Next.js</text>
+      </g><g transform="translate(174.5, 636)">
+        <rect width="108" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Supabase</text>
+      </g><g transform="translate(294.5, 636)">
+        <rect width="108" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">Deepgram</text>
+      </g><g transform="translate(414.5, 636)">
+        <rect width="127" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">OpenRouter</text>
+      </g><g transform="translate(553.5, 636)">
+        <rect width="89" height="36" rx="10" fill="#151f1a" stroke="#28382f" stroke-width="1.5"/>
+        <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#c7d6cd">TipTap</text>
+      </g>
+  <text x="1216" y="660" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#6ee7b7">Public GitHub Repo</text>
+    
+</svg>

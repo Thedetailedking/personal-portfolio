@@ -194,6 +194,7 @@ export const createProject = mutationGeneric({
     screenshots: v.array(v.string()),
     liveUrl: v.optional(v.string()),
     featured: v.boolean(),
+    sortOrder: v.optional(v.number()),
     visualMode: v.optional(v.string()),
     visualPreset: v.optional(v.string()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
@@ -227,6 +228,7 @@ export const updateProject = mutationGeneric({
     screenshots: v.optional(v.array(v.string())),
     liveUrl: v.optional(v.string()),
     featured: v.optional(v.boolean()),
+    sortOrder: v.optional(v.number()),
     visualMode: v.optional(v.string()),
     visualPreset: v.optional(v.string()),
     status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("archived"))),
@@ -289,6 +291,7 @@ export const createInsight = mutationGeneric({
     thumbnailUrl: v.optional(v.string()),
     platform: v.optional(v.string()),
     tags: v.array(v.string()),
+    sortOrder: v.optional(v.number()),
     status: v.union(
       v.literal("draft"),
       v.literal("published"),
@@ -319,6 +322,7 @@ export const updateInsight = mutationGeneric({
     thumbnailUrl: v.optional(v.string()),
     platform: v.optional(v.string()),
     tags: v.optional(v.array(v.string())),
+    sortOrder: v.optional(v.number()),
     status: v.optional(
       v.union(
         v.literal("draft"),
@@ -376,6 +380,7 @@ export const createResource = mutationGeneric({
     previewImage: v.optional(v.string()),
     accessUrl: v.string(),
     instructions: v.optional(v.string()),
+    sortOrder: v.optional(v.number()),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("hidden")),
   },
   handler: async (ctx, args) => {
@@ -405,6 +410,7 @@ export const updateResource = mutationGeneric({
     previewImage: v.optional(v.string()),
     accessUrl: v.optional(v.string()),
     instructions: v.optional(v.string()),
+    sortOrder: v.optional(v.number()),
     status: v.optional(v.union(v.literal("draft"), v.literal("published"), v.literal("hidden"))),
   },
   handler: async (ctx, args) => {
@@ -570,6 +576,7 @@ export const upsertSiteProfile = mutationGeneric({
     mentorshipFeeNgn: v.string(),
     portraitUrl: v.optional(v.string()),
     defaultSeoDescription: v.optional(v.string()),
+    showTestimonialsOnHome: v.optional(v.boolean()),
     aboutStory: v.array(v.string()),
     highlights: v.array(
       v.object({

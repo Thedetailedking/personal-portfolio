@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, FileText, PlayCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, FileText, Play, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
@@ -73,18 +73,42 @@ export function InsightsFeed({ insights }: { insights: Insight[] }) {
             const isVideo = item.type === "video" && item.externalUrl;
 
             const content = (
-              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3.5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  className={`flex min-w-0 flex-1 gap-3.5 ${
+                    isVideo ? "flex-col sm:flex-row sm:items-center" : "flex-row items-start sm:items-center"
+                  }`}
+                >
                   {item.thumbnailUrl ? (
-                    <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] sm:h-20 sm:w-32">
-                      <Image
-                        src={item.thumbnailUrl}
-                        alt={item.title}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
+                    isVideo ? (
+                      <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] sm:w-40">
+                        <Image
+                          src={item.thumbnailUrl}
+                          alt={item.title}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20"
+                        >
+                          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/65 text-white">
+                            <Play className="ml-0.5 h-3.5 w-3.5 fill-current" strokeWidth={1.75} />
+                          </span>
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] sm:h-24 sm:w-24">
+                        <Image
+                          src={item.thumbnailUrl}
+                          alt={item.title}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
+                    )
                   ) : null}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--accent-text)]">

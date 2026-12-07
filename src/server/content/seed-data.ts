@@ -48,6 +48,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A church management and spiritual growth web app that brings attendance tracking, branch operations, online giving, and member messaging into one system that still works offline.",
     category: "Product Development",
+    coverImage: "/images/covers/regi-church.svg",
     problem:
       "Churches and growing ministries often juggle messy spreadsheets, paper attendance sheets, disconnected messaging apps, and manual finance reports. That leads to missed member follow up and broken Sunday workflows whenever mobile data is weak. I built this from operational gaps I saw firsthand as a church member and ministry leader.",
     approach:
@@ -72,6 +73,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Turns a rough app idea or product document into a clean, validated starter workspace for AI coding tools so builders get structured, reliable code instead of messy output.",
     category: "AI Engineering",
+    coverImage: "/images/covers/graphflow.png",
     problem:
       "Builders and developers working with AI coding agents constantly run into messy code, forgotten rules across new chats, invented package names, and false done claims. Writing structured context files and workflow rules by hand for every new project takes hours and still misses edge cases.",
     approach:
@@ -97,6 +99,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A career hub and living CV that searches for relevant jobs, uses those real listings to guide you on which portfolio projects to build next, and tailors clean PDF resumes with AI.",
     category: "AI Engineering",
+    coverImage: "/images/covers/trajectory.svg",
     problem:
       "People breaking into tech or switching roles often build random portfolio projects that hiring managers ignore, while keeping their CVs, applications, and portfolio updates scattered across separate documents and wasting AI credits on job listings they do not qualify for.",
     approach:
@@ -121,6 +124,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A WhatsApp storefront for status sellers giving merchants fast mobile catalogs, instant WhatsApp lead alerts, Paystack NGN billing, and an AI Sales Coach.",
     category: "Product Development",
+    coverImage: "/images/covers/statustore.svg",
     problem:
       "WhatsApp Status sellers across Nigeria and West Africa lose repeat buyers every 24 hours when status posts expire, have no permanent product catalog to share, and struggle to see which items actually attract buyer interest.",
     approach:
@@ -145,6 +149,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A personal AI Content Operating System combining Deepgram voice capture, web research scraping, custom voice calibration, TipTap editing, and a launch campaign planner.",
     category: "AI Automation",
+    coverImage: "/images/covers/easzy-os.svg",
     problem:
       "Standard AI chats drift away from how you actually talk, repeat stale phrases, and force solo builders to jump between 4 or 5 separate tools just to capture ideas, draft posts for each platform, plan a launch, and keep a content calendar.",
     approach:
@@ -169,6 +174,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Replaces fragile outreach automations with a website crawler and two-stage AI pipeline that turns CSV or Apollo lead lists into tailored LinkedIn openers and cold emails.",
     category: "Workflow Automation",
+    coverImage: "/images/covers/icebreaker-ai.svg",
     problem:
       "Spreadsheet and no-code outreach workflows often miss key pages while crawling websites, fail silently on protected sites, waste API credits on duplicate leads, and offer no clean screen to review messages before sending.",
     approach:
@@ -194,6 +200,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A 3-stage n8n automation pipeline that researches live industry trends, drafts platform-native posts for Instagram, LinkedIn, X, and Facebook, generates matching AI visuals, and auto-publishes on schedule.",
     category: "Workflow Automation",
+    coverImage: "/images/covers/n8n-content-engine.svg",
     problem:
       "Consistent social media publishing across four platforms normally takes hours every week: researching timely topics, rewriting hooks for each platform's tone, generating branded visuals, and manually scheduling every post.",
     approach:
@@ -205,7 +212,7 @@ export const SEED_PROJECTS: Project[] = [
       "Cuts weekly multi-platform content preparation and scheduling down to a quick review inside Google Sheets. A sanitized, bug-checked 3-workflow starter bundle is available for free download on the Resources page.",
     screenshots: [],
     featured: false,
-    visualMode: "code_preview",
+    visualMode: "image",
     visualPreset: "automation_grid",
     status: "published",
     publishedAt: "2026-12-03T10:00:00.000Z",
@@ -220,6 +227,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "A modular suite of n8n AI agents for construction and real estate teams—automating lead scoring, personalized email follow-ups, Telegram sales alerts, and a 24/7 WhatsApp front-desk assistant.",
     category: "AI Automation",
+    coverImage: "/images/covers/n8n-sales-suite.svg",
     problem:
       "Service and construction businesses lose high-intent leads when survey submissions sit unread in spreadsheets, sales reps forget follow-ups, and staff juggle WhatsApp inquiries, attendance logs, and visitor records manually.",
     approach:
@@ -231,7 +239,7 @@ export const SEED_PROJECTS: Project[] = [
       "Turns scattered spreadsheets and WhatsApp messages into a structured, always-on operations backbone. Sanitized starter templates for both the Lead Follow-Up Agent and WhatsApp Customer Care Agent are available for free download on the Resources page.",
     screenshots: [],
     featured: false,
-    visualMode: "code_preview",
+    visualMode: "image",
     visualPreset: "pipeline_flow",
     status: "published",
     publishedAt: "2026-12-04T10:00:00.000Z",
@@ -318,8 +326,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Turn a rough app idea or product spec into a clean, validated starter workspace (AGENTS.md, context docs, and custom workflow skills) for AI coding tools.",
     category: "Developer Tool",
     type: "tool",
+    previewImage: "/images/covers/graphflow.png",
     accessUrl: "https://graphflow-lake.vercel.app/",
     instructions: "Open the live web app, try the 6-preset playground, or bring your own API key to compile a starter workspace ZIP.",
+    sortOrder: 1,
     status: "published",
   },
   {
@@ -329,8 +339,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Crawl prospect websites and turn CSV or Apollo lead lists into tailored LinkedIn openers and personalized cold emails using a two-stage AI pipeline.",
     category: "AI Workflow",
     type: "tool",
+    previewImage: "/images/covers/icebreaker-ai.svg",
     accessUrl: "https://icebreaker-generator-six.vercel.app/register",
     instructions: "Create a free account, connect your own OpenRouter/OpenAI/Anthropic and Firecrawl keys, and upload a CSV lead list.",
+    sortOrder: 2,
     status: "published",
   },
   {
@@ -343,6 +355,7 @@ export const SEED_RESOURCES: Resource[] = [
     previewImage: "https://i.ytimg.com/vi/nIHzu1bwrfs/hqdefault.jpg",
     accessUrl: "https://youtu.be/nIHzu1bwrfs",
     instructions: "Watch free on YouTube—covers the exact build process behind Icebreaker AI using OpenRouter and Firecrawl.",
+    sortOrder: 3,
     status: "published",
   },
   {
@@ -352,8 +365,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Complete 3-stage n8n automation bundle: live topic research & 4-platform copywriting (Search Agent Writer), AI image generation (Visual Creator), and scheduled publishing via Late API.",
     category: "AI Workflow",
     type: "download",
+    previewImage: "/images/covers/res-n8n-content-bundle.svg",
     accessUrl: "/downloads/n8n/ai-content-auto-poster-bundle.zip",
     instructions: "Unzip the bundle, import all 3 JSON files into n8n, connect Google Sheets/OpenRouter, and replace YOUR_API_KEY & YOUR_GOOGLE_SHEET_ID placeholders.",
+    sortOrder: 4,
     status: "published",
   },
   {
@@ -363,8 +378,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Sanitized, bug-fixed n8n workflow that reads new Google Sheets lead surveys, scores each lead (Hot/Warm/Cold), drafts tailored follow-up emails, and sends real-time Telegram alerts.",
     category: "AI Workflow",
     type: "download",
+    previewImage: "/images/covers/res-n8n-lead-followup.svg",
     accessUrl: "/downloads/n8n/ai-lead-followup-agent.json",
     instructions: "In n8n, click Menu -> Import from File, connect your Google Sheets, Email sub-workflow, and Telegram bot, then replace the placeholder IDs.",
+    sortOrder: 5,
     status: "published",
   },
   {
@@ -374,8 +391,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Sanitized, bug-fixed WhatsApp AI assistant wired to Google Docs FAQs, lead capture sheets, Google Calendar bookings, and Gmail alerts for urgent requests.",
     category: "AI Workflow",
     type: "download",
+    previewImage: "/images/covers/res-n8n-whatsapp-care.svg",
     accessUrl: "/downloads/n8n/whatsapp-customer-care-agent.json",
     instructions: "Import into n8n, connect WhatsApp Cloud API, Google Docs/Sheets/Calendar, and Gmail, then replace YOUR_WHATSAPP_PHONE_NUMBER_ID and document IDs.",
+    sortOrder: 6,
     status: "published",
   },
   {
@@ -385,8 +404,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Ready-to-import n8n workflow demonstrating text-to-image and multi-reference product image generation using Kie.ai (Nano Banana Pro) with automatic status polling.",
     category: "AI Workflow",
     type: "download",
+    previewImage: "/images/covers/res-n8n-nano-banana.svg",
     accessUrl: "/downloads/n8n/nano-banana-pro-image-generator.json",
     instructions: "Import into n8n, replace Bearer YOUR_API_KEY in the HTTP Request nodes with your Kie.ai key, and customize the prompt/image fields.",
+    sortOrder: 7,
     status: "published",
   },
   {
@@ -396,8 +417,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Full source code for the GraphFlow hybrid AI + deterministic workspace compiler built with Next.js, TypeScript, Zod, AES-256-GCM key vaulting, and Vitest.",
     category: "Starter Kit",
     type: "repository",
+    previewImage: "/images/covers/res-repo-graphflow.svg",
     accessUrl: "https://github.com/Thedetailedking/graphflow",
     instructions: "Clone from GitHub, configure your local environment variables, and run pnpm install to explore the compiler architecture.",
+    sortOrder: 8,
     status: "published",
   },
   {
@@ -407,8 +430,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Full source code for the Icebreaker AI outreach personalization app featured in the n8n-to-Custom-AI-App YouTube tutorial (Next.js, Convex, Firecrawl, and multi-provider LLMs).",
     category: "Starter Kit",
     type: "repository",
+    previewImage: "/images/covers/res-repo-icebreaker.svg",
     accessUrl: "https://github.com/Thedetailedking/icebreaker-generator",
     instructions: "Clone the repository to see how an n8n workflow translates into a resilient Next.js + Convex web application.",
+    sortOrder: 9,
     status: "published",
   },
   {
@@ -418,8 +443,10 @@ export const SEED_RESOURCES: Resource[] = [
       "Open-source codebase for Easzy OS combining Deepgram voice capture, SSRF-protected URL scraping, voice style calibration, TipTap editing, and campaign planning.",
     category: "AI Engineering",
     type: "repository",
+    previewImage: "/images/covers/res-repo-easzy-os.svg",
     accessUrl: "https://github.com/Thedetailedking/easzy-os",
     instructions: "Browse or fork the repository on GitHub to study the voice-capture, repurposing, and campaign planner architecture.",
+    sortOrder: 10,
     status: "published",
   },
   {

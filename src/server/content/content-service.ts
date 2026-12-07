@@ -188,6 +188,7 @@ export function getDefaultSiteProfile(): SiteProfile {
     portraitPath: OWNER_PROFILE.portraitPath,
     location: OWNER_PROFILE.location,
     mentorshipFeeNgn: OWNER_PROFILE.mentorshipFeeNgn,
+    showTestimonialsOnHome: true,
     aboutStory: [...OWNER_PROFILE.aboutStory],
     highlights: OWNER_PROFILE.highlights.map((item) => ({ ...item })),
     mentorshipIncludes: [...DEFAULT_MENTORSHIP_INCLUDES],
@@ -207,12 +208,34 @@ function hydrateSiteProfileDefaults(stored: SiteProfile | null): SiteProfile {
   if (!stored) return defaults;
   return {
     ...stored,
+    showTestimonialsOnHome: stored.showTestimonialsOnHome ?? true,
     mentorshipIncludes: stored.mentorshipIncludes ?? defaults.mentorshipIncludes,
     mentorshipSteps: stored.mentorshipSteps ?? defaults.mentorshipSteps,
     experienceEntries: stored.experienceEntries ?? defaults.experienceEntries,
     educationEntries: stored.educationEntries ?? defaults.educationEntries,
     careerJourney: stored.careerJourney ?? defaults.careerJourney,
   };
+}
+
+export function sortByDisplayOrder<T extends { sortOrder?: number; publishedAt?: string }>(
+  items: T[],
+): T[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const aHasOrder = typeof a.item.sortOrder === "number";
+      const bHasOrder = typeof b.item.sortOrder === "number";
+      if (aHasOrder && bHasOrder && a.item.sortOrder !== b.item.sortOrder) {
+        return (a.item.sortOrder as number) - (b.item.sortOrder as number);
+      }
+      if (aHasOrder !== bHasOrder) {
+        return aHasOrder ? -1 : 1;
+      }
+      const dateCompare = (b.item.publishedAt ?? "").localeCompare(a.item.publishedAt ?? "");
+      if (dateCompare !== 0) return dateCompare;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.item);
 }
 
 function isInsightPubliclyVisible(insight: Insight, now: Date): boolean {
@@ -246,15 +269,16 @@ export async function listPublicProjects(
   deps?: ContentServiceDeps,
 ): Promise<Project[]> {
   const projects = await resolveRepo(deps).listProjects();
-  return projects
-    .filter((project) => project.status === "published")
-    .filter((project) => (options.featuredOnly ? project.featured : true))
-    .filter((project) =>
-      options.category && options.category !== "all"
-        ? project.category.toLowerCase() === options.category.toLowerCase()
-        : true,
-    )
-    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  return sortByDisplayOrder(
+    projects
+      .filter((project) => project.status === "published")
+      .filter((project) => (options.featuredOnly ? project.featured : true))
+      .filter((project) =>
+        options.category && options.category !== "all"
+          ? project.category.toLowerCase() === options.category.toLowerCase()
+          : true,
+      ),
+  );
 }
 
 export async function getPublicProjectBySlug(
@@ -275,12 +299,13 @@ export async function listPublicInsights(
 ): Promise<Insight[]> {
   const now = resolveNow(deps);
   const insights = await resolveRepo(deps).listInsights();
-  return insights
-    .filter((insight) => isInsightPubliclyVisible(insight, now))
-    .filter((insight) =>
-      options.type && options.type !== "all" ? insight.type === options.type : true,
-    )
-    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  return sortByDisplayOrder(
+    insights
+      .filter((insight) => isInsightPubliclyVisible(insight, now))
+      .filter((insight) =>
+        options.type && options.type !== "all" ? insight.type === options.type : true,
+      ),
+  );
 }
 
 export async function getPublicInsightBySlug(
@@ -300,11 +325,13 @@ export async function listPublicResources(
   deps?: ContentServiceDeps,
 ): Promise<Resource[]> {
   const resources = await resolveRepo(deps).listResources();
-  return resources
-    .filter((resource) => resource.status === "published")
-    .filter((resource) =>
-      options.type && options.type !== "all" ? resource.type === options.type : true,
-    );
+  return sortByDisplayOrder(
+    resources
+      .filter((resource) => resource.status === "published")
+      .filter((resource) =>
+        options.type && options.type !== "all" ? resource.type === options.type : true,
+      ),
+  );
 }
 
 export async function listPublicTestimonials(deps?: ContentServiceDeps): Promise<Testimonial[]> {
@@ -409,7 +436,7 @@ export async function listProjectsAsAdmin(
   deps?: ContentServiceDeps,
 ): Promise<Project[]> {
   await requireAdminSession(accessToken, deps);
-  return resolveRepo(deps).listProjects();
+  return sortByDisplayOrder(await resolveRepo(deps).listProjects());
 }
 
 export async function createProjectAsAdmin(
@@ -484,7 +511,7 @@ export async function listInsightsAsAdmin(
   deps?: ContentServiceDeps,
 ): Promise<Insight[]> {
   await requireAdminSession(accessToken, deps);
-  return resolveRepo(deps).listInsights();
+  return sortByDisplayOrder(await resolveRepo(deps).listInsights());
 }
 
 export async function createInsightAsAdmin(
@@ -571,7 +598,7 @@ export async function listResourcesAsAdmin(
   deps?: ContentServiceDeps,
 ): Promise<Resource[]> {
   await requireAdminSession(accessToken, deps);
-  return resolveRepo(deps).listResources();
+  return sortByDisplayOrder(await resolveRepo(deps).listResources());
 }
 
 export async function createResourceAsAdmin(
@@ -966,6 +993,7 @@ export async function approveCvUploadAsAdmin(
       mentorshipFeeNgn: currentProfile.mentorshipFeeNgn,
       portraitUrl: currentProfile.portraitUrl,
       defaultSeoDescription: currentProfile.defaultSeoDescription,
+      showTestimonialsOnHome: currentProfile.showTestimonialsOnHome,
       aboutStory: updatedStory,
       highlights: currentProfile.highlights,
       mentorshipIncludes: currentProfile.mentorshipIncludes,

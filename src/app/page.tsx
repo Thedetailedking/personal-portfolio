@@ -6,12 +6,15 @@ import {
   BookOpen,
   Briefcase,
   Building2,
+  Download,
   FolderGit2,
   GraduationCap,
   PlayCircle,
   Users,
+  Wrench,
 } from "lucide-react";
 import { ProjectVisualStage } from "@/components/portfolio/project-visual-stage";
+import { ResourceVisualStage } from "@/components/portfolio/resource-visual-stage";
 import { TestimonialsShowcase } from "@/components/portfolio/testimonials-showcase";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -45,7 +48,10 @@ export default async function HomePage() {
   ]);
 
   const groupedSkills = groupSkillsByCategory(skills);
-  const summarizedSkills = summarizeSkillGroups(groupedSkills, 6);
+  // Keep Home capabilities compact (2 featured categories, 4 skills each) so mobile stays scannable.
+  const summarizedSkills = summarizeSkillGroups(groupedSkills, 4).slice(0, 2);
+  const remainingCategoryCount = Math.max(0, groupedSkills.length - summarizedSkills.length);
+  const showTestimonials = profile.showTestimonialsOnHome !== false;
   const experienceItems = (profile.experienceEntries ?? []).slice(0, 3);
   const educationItems = (profile.educationEntries ?? []).slice(0, 2);
 
@@ -147,14 +153,14 @@ export default async function HomePage() {
                 <div className="min-w-0">
                   <ProjectVisualStage project={project} className="mb-4" />
                   <p className="font-mono text-xs text-[var(--accent-text)]">{project.category}</p>
-                  <h3 className="mt-2 text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
+                  <h3 className="mt-2 text-base font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
                     {project.title}
                   </h3>
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
                     {project.summary}
                   </p>
                 </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <div className="flex flex-wrap gap-1.5">
                     {project.technologies.slice(0, 2).map((tech) => (
                       <span
@@ -201,40 +207,56 @@ export default async function HomePage() {
             description="Capabilities will appear here as soon as skills are published."
           />
         ) : (
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {summarizedSkills.map((group) => (
-              <div
-                key={group.key}
-                className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
-                  <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                    {group.totalCount}
-                  </span>
-                </div>
-                <ul className="mt-3 flex flex-wrap items-center gap-2">
-                  {group.items.map((skill) => (
-                    <li
-                      key={skill.id}
-                      className="rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                    >
-                      {skill.name}
-                    </li>
-                  ))}
-                  {group.overflowCount > 0 ? (
-                    <li>
-                      <Link
-                        href="/skills"
-                        className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 font-mono text-xs font-medium text-[var(--accent-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+          <div className="space-y-4">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+              {summarizedSkills.map((group) => (
+                <div
+                  key={group.key}
+                  className="card-surface min-w-0 rounded-[var(--radius-card)] p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-[var(--text-primary)]">{group.label}</h3>
+                    <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                      {group.totalCount}
+                    </span>
+                  </div>
+                  <ul className="mt-3 flex flex-wrap items-center gap-2">
+                    {group.items.map((skill) => (
+                      <li
+                        key={skill.id}
+                        className="rounded-[var(--radius-chip)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
                       >
-                        +{group.overflowCount} more
-                      </Link>
-                    </li>
-                  ) : null}
-                </ul>
+                        {skill.name}
+                      </li>
+                    ))}
+                    {group.overflowCount > 0 ? (
+                      <li>
+                        <Link
+                          href="/skills"
+                          className="inline-flex min-h-9 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+                        >
+                          +{group.overflowCount} more
+                        </Link>
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            {remainingCategoryCount > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm">
+                <p className="text-[var(--text-secondary)]">
+                  Plus <span className="font-semibold text-[var(--text-primary)]">{remainingCategoryCount} more capability areas</span> covering design, marketing, and business automation.
+                </p>
+                <Link
+                  href="/skills"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[var(--accent-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+                >
+                  <span>Explore all {skills.length} skills</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
               </div>
-            ))}
+            ) : null}
           </div>
         )}
       </section>
@@ -415,53 +437,67 @@ export default async function HomePage() {
           />
         ) : (
           <div className="grid min-w-0 gap-4 md:grid-cols-3">
-            {resources.slice(0, 3).map((resource) => (
-              <a
-                key={resource.id}
-                href={resource.accessUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
-              >
-                <div className="min-w-0">
-                  {resource.previewImage ? (
-                    <div className="relative mb-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-                      <Image
-                        src={resource.previewImage}
-                        alt={resource.title}
-                        fill
-                        unoptimized
-                        className="object-cover"
+            {resources.slice(0, 3).map((resource) => {
+              const isLocalDownload = resource.accessUrl.startsWith("/downloads/");
+              const ResourceIcon =
+                resource.type === "video"
+                  ? PlayCircle
+                  : resource.type === "download"
+                    ? Download
+                    : resource.type === "tool"
+                      ? Wrench
+                      : FolderGit2;
+              const ctaText = isLocalDownload
+                ? "Download file"
+                : resource.type === "video"
+                  ? "Watch video"
+                  : resource.type === "tool"
+                    ? "Open tool"
+                    : "Open resource";
+
+              return (
+                <a
+                  key={resource.id}
+                  href={resource.accessUrl}
+                  target={isLocalDownload ? undefined : "_blank"}
+                  rel={isLocalDownload ? undefined : "noopener noreferrer"}
+                  download={isLocalDownload ? true : undefined}
+                  className="card-interactive group flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] p-5"
+                >
+                  <div className="min-w-0">
+                    <ResourceVisualStage resource={resource} className="mb-3.5" />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-[var(--accent-text)]">
+                        {resource.category}
+                      </span>
+                      <ResourceIcon
+                        className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
                       />
                     </div>
-                  ) : null}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-[var(--accent-text)]">
-                      {resource.category}
-                    </span>
-                    <FolderGit2
-                      className="h-4 w-4 text-[var(--text-muted)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
+                    <h3 className="mt-2 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
+                      {resource.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
+                      {resource.description}
+                    </p>
                   </div>
-                  <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent-text)]">
-                    {resource.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">
-                    {resource.description}
-                  </p>
-                </div>
-                <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)]">
-                  <span>Open resource</span>
-                  <ArrowUpRight
-                    className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </span>
-              </a>
-            ))}
+                  <span className="mt-4 inline-flex items-center gap-1 border-t border-[var(--border-subtle)] pt-3 text-xs font-medium text-[var(--accent-text)]">
+                    <span>{ctaText}</span>
+                    {isLocalDownload ? (
+                      <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                </a>
+              );
+            })}
           </div>
         )}
       </section>
@@ -532,27 +568,29 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 7. Testimonials */}
-      <section className="space-y-6">
-        <SectionHeader
-          index="07"
-          label="Testimonials"
-          title="What Clients & Learners Say"
-        />
-        {testimonials.length === 0 ? (
-          <EmptyState
-            title="Testimonials coming soon"
-            description="Client and learner feedback will appear here once published."
+      {/* 7. Testimonials (toggleable from Admin Studio) */}
+      {showTestimonials ? (
+        <section className="space-y-6">
+          <SectionHeader
+            index="07"
+            label="Testimonials"
+            title="What Clients & Learners Say"
           />
-        ) : (
-          <TestimonialsShowcase testimonials={testimonials} />
-        )}
-      </section>
+          {testimonials.length === 0 ? (
+            <EmptyState
+              title="Testimonials coming soon"
+              description="Client and learner feedback will appear here once published."
+            />
+          ) : (
+            <TestimonialsShowcase testimonials={testimonials} />
+          )}
+        </section>
+      ) : null}
 
       {/* 8. Contact Invitation */}
       <section className="card-surface rounded-[var(--radius-card)] p-6 sm:p-8">
         <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-text)]">
-          08 / CONTACT
+          {showTestimonials ? "08 / CONTACT" : "07 / CONTACT"}
         </p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
           Have a role, AI project, or training goal in mind?

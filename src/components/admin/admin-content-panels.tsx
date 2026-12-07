@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryPicker } from "@/components/ui/category-picker";
 import { CustomDateTimePicker } from "@/components/ui/custom-datetime-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deriveYouTubeThumbnail, estimateReadingTimeMinutes, slugifyTitle } from "@/lib/ai-cv";
+import type { SiteProfile } from "@/lib/schemas/admin";
 import {
   DEFAULT_PROJECT_CATEGORIES,
   DEFAULT_RESOURCE_CATEGORIES,
@@ -32,7 +33,7 @@ interface PanelCallbacks {
 
 async function submitJson(
   url: string,
-  method: "POST" | "PATCH",
+  method: "POST" | "PATCH" | "PUT",
   payload: unknown,
   fallbackError: string,
 ): Promise<void> {
@@ -584,7 +585,7 @@ export function ProjectsAdminPanel({
         />
       ) : (
         <div className="grid gap-3">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
@@ -606,7 +607,57 @@ export function ProjectsAdminPanel({
                 </p>
                 <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} up`}
+                  disabled={idx === 0 || saving}
+                  onClick={async () => {
+                    const prev = items[idx - 1];
+                    if (!prev) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/projects/${item.id}`, "PATCH", { sortOrder: idx }, "Could not reorder project"),
+                        submitJson(`/api/admin/projects/${prev.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder project"),
+                      ]);
+                      callbacks.onNotify("Project order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder project");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} down`}
+                  disabled={idx === items.length - 1 || saving}
+                  onClick={async () => {
+                    const next = items[idx + 1];
+                    if (!next) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/projects/${item.id}`, "PATCH", { sortOrder: idx + 2 }, "Could not reorder project"),
+                        submitJson(`/api/admin/projects/${next.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder project"),
+                      ]);
+                      callbacks.onNotify("Project order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder project");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
                 <Button variant="secondary" onClick={() => openEdit(item)}>
                   <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Edit</span>
@@ -1001,7 +1052,7 @@ export function InsightsAdminPanel({
         />
       ) : (
         <div className="grid gap-3">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
@@ -1018,7 +1069,57 @@ export function InsightsAdminPanel({
                 </p>
                 <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{item.summary}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} up`}
+                  disabled={idx === 0 || saving}
+                  onClick={async () => {
+                    const prev = items[idx - 1];
+                    if (!prev) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/insights/${item.id}`, "PATCH", { sortOrder: idx }, "Could not reorder insight"),
+                        submitJson(`/api/admin/insights/${prev.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder insight"),
+                      ]);
+                      callbacks.onNotify("Insight order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder insight");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} down`}
+                  disabled={idx === items.length - 1 || saving}
+                  onClick={async () => {
+                    const next = items[idx + 1];
+                    if (!next) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/insights/${item.id}`, "PATCH", { sortOrder: idx + 2 }, "Could not reorder insight"),
+                        submitJson(`/api/admin/insights/${next.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder insight"),
+                      ]);
+                      callbacks.onNotify("Insight order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder insight");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
                 <Button variant="secondary" onClick={() => openEdit(item)}>
                   <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Edit</span>
@@ -1297,7 +1398,7 @@ export function ResourcesAdminPanel({
         />
       ) : (
         <div className="grid gap-3">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               className="card-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center"
@@ -1314,7 +1415,57 @@ export function ResourcesAdminPanel({
                 </p>
                 <p className="break-all font-mono text-xs text-[var(--text-muted)]">{item.accessUrl}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} up`}
+                  disabled={idx === 0 || saving}
+                  onClick={async () => {
+                    const prev = items[idx - 1];
+                    if (!prev) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/resources/${item.id}`, "PATCH", { sortOrder: idx }, "Could not reorder resource"),
+                        submitJson(`/api/admin/resources/${prev.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder resource"),
+                      ]);
+                      callbacks.onNotify("Resource order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder resource");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${item.title} down`}
+                  disabled={idx === items.length - 1 || saving}
+                  onClick={async () => {
+                    const next = items[idx + 1];
+                    if (!next) return;
+                    setSaving(true);
+                    try {
+                      await Promise.all([
+                        submitJson(`/api/admin/resources/${item.id}`, "PATCH", { sortOrder: idx + 2 }, "Could not reorder resource"),
+                        submitJson(`/api/admin/resources/${next.id}`, "PATCH", { sortOrder: idx + 1 }, "Could not reorder resource"),
+                      ]);
+                      callbacks.onNotify("Resource order updated.");
+                      await callbacks.onRefresh();
+                    } catch (error) {
+                      callbacks.onError(error instanceof Error ? error.message : "Failed to reorder resource");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] disabled:opacity-40"
+                >
+                  <ArrowDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
                 <Button variant="secondary" onClick={() => openEdit(item)}>
                   <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Edit</span>
@@ -1604,14 +1755,49 @@ const TESTIMONIAL_STATUS_OPTIONS = [
 
 export function TestimonialsAdminPanel({
   items,
+  profile,
   callbacks,
 }: {
   items: Testimonial[];
+  profile?: SiteProfile;
   callbacks: PanelCallbacks;
 }) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [togglingVisibility, setTogglingVisibility] = useState(false);
+  const showTestimonialsOnHome = profile?.showTestimonialsOnHome !== false;
+
+  async function handleToggleTestimonialsVisibility(nextVisible: boolean) {
+    if (!profile || togglingVisibility) return;
+    setTogglingVisibility(true);
+    try {
+      const { portraitPath: _, updatedAt: __, ...editableProfile } = profile;
+      void _;
+      void __;
+      await submitJson(
+        "/api/admin/site-profile",
+        "PUT",
+        {
+          ...editableProfile,
+          showTestimonialsOnHome: nextVisible,
+        },
+        "Could not update testimonials visibility",
+      );
+      callbacks.onNotify(
+        nextVisible
+          ? "Testimonials section is now visible on your Home page."
+          : "Testimonials section is now hidden from your Home page.",
+      );
+      await callbacks.onRefresh();
+    } catch (error) {
+      callbacks.onError(
+        error instanceof Error ? error.message : "Failed to update testimonials visibility",
+      );
+    } finally {
+      setTogglingVisibility(false);
+    }
+  }
 
   const [authorName, setAuthorName] = useState("");
   const [role, setRole] = useState("");
@@ -1690,6 +1876,24 @@ export function TestimonialsAdminPanel({
           <span>New Testimonial</span>
         </Button>
       </div>
+
+      {profile ? (
+        <div className="card-surface flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Homepage Visibility
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Hide the Testimonials section from your Home page until you have testimonials ready.
+            </p>
+          </div>
+          <CustomToggle
+            label={showTestimonialsOnHome ? "Visible on Home page" : "Hidden on Home page"}
+            checked={showTestimonialsOnHome}
+            onChange={(checked) => void handleToggleTestimonialsVisibility(checked)}
+          />
+        </div>
+      ) : null}
 
       {creating || editingId ? (
         <form
