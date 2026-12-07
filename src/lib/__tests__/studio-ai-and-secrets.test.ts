@@ -161,6 +161,9 @@ describe("SecretBox AES-GCM encryption, Groq AI helpers & studio schemas", () =>
       "https://100.64.0.1/hook",
       "https://[::1]/hook",
       "https://[::ffff:127.0.0.1]/hook",
+      "https://[::127.0.0.1]/hook",
+      "https://[::ffff:0:127.0.0.1]/hook",
+      "https://[64:ff9b::169.254.169.254]/hook",
       "https://user:pass@hooks.example.com/hook",
     ];
     for (const badUrl of blockedWebhookUrls) {

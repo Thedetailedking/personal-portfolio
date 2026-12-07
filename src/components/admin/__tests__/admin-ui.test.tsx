@@ -260,8 +260,10 @@ describe("Custom non-native controls & Admin UI", () => {
         <ThemeToggle />
       </ThemeProvider>,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Dark mode" }));
+    const darkRadio = screen.getByRole("radio", { name: "Dark mode" });
+    fireEvent.click(darkRadio);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(darkRadio.getAttribute("aria-checked")).toBe("true");
     cleanup();
 
     let overviewAttempts = 0;

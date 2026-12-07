@@ -48,7 +48,7 @@ export function CareerJourneyShowcase({
         {/* Continuous Progress Track (GPU-composited scaleX avoids layout reflow) */}
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
           <div
-            className="h-full w-full origin-left rounded-full bg-[var(--accent)] transition-transform duration-300 ease-[var(--ease-out-expo)]"
+            className="h-full w-full origin-left rounded-full bg-[var(--accent)] transition-transform duration-200 ease-[var(--ease-out-expo)]"
             style={{ transform: `scaleX(${progressScale})` }}
           />
         </div>

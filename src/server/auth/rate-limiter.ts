@@ -67,7 +67,9 @@ export class LoginRateLimiter {
 
     const existing = this.records.get(key);
     const activeFailures =
-      existing && (existing.lockedUntil === null || currentTime < existing.lockedUntil)
+      existing &&
+      ((existing.lockedUntil !== null && currentTime < existing.lockedUntil) ||
+        (existing.lockedUntil === null && currentTime - existing.lastFailureAt < this.lockoutMs))
         ? existing.failures
         : 0;
     const nextFailures = activeFailures + 1;

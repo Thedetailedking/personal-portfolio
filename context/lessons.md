@@ -98,9 +98,9 @@
 - **Applies To:** `src/lib/schemas/content.ts`, `src/lib/schemas/studio.ts`, `src/server/content/content-service.ts`
 
 ### Persist Brute-Force Login Lockouts Across Serverless Restarts & IP Rotation
-- **Rule:** Track failed login attempts on both per-`ip:email` and per-`email:` keys, keep in-memory limiters bounded via FIFO eviction when full, and persist production lockouts in Convex `loginRateLimits` guarded by `assertServerSecret(args.serverSecret)`.
-- **Evidence:** Full App Review Phase 2 (`P2-T5` Option A) found in-memory-only lockouts reset across serverless cold starts and allowed attackers to rotate `X-Forwarded-For` IPs per email.
-- **Structural Guard:** `src/server/auth/__tests__/auth-service.test.ts` (FIFO eviction, IP rotation lockout, persistent provider flow) and `src/lib/__tests__/convex.test.ts` (`assertServerSecret` structural scan + provider wrapper tests).
+- **Rule:** Track failed login attempts on both per-`ip:email` and per-`email:` keys, reset stale unlocked failure counts once `lockoutMs` elapses (in both Convex and in-memory limiters), keep in-memory limiters bounded via FIFO eviction when full, and persist production lockouts in Convex `loginRateLimits` guarded by `assertServerSecret(args.serverSecret)`.
+- **Evidence:** Full App Review Phase 2 (`P2-T5` Option A) found in-memory-only lockouts reset across serverless cold starts and allowed attackers to rotate `X-Forwarded-For` IPs per email; end-to-end blueprint `/review` caught `LoginRateLimiter.recordFailure` retaining stale unlocked counts after `lockoutMs`.
+- **Structural Guard:** `src/server/auth/__tests__/auth-service.test.ts` (stale window reset, FIFO eviction, IP rotation lockout, persistent provider flow) and `src/lib/__tests__/convex.test.ts` (`assertServerSecret` structural scan + provider wrapper tests).
 - **Applies To:** `convex/schema.ts`, `convex/auth.ts`, `src/lib/convex.ts`, `src/server/auth/rate-limiter.ts`, `src/server/auth/auth-service.ts`
 
 ### Validate Relative/HTTP Media URLs & Rate-Limit Public Endpoints Before Cookie Checks

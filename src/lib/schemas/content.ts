@@ -33,9 +33,9 @@ export const optionalSafeUrlSchema = z.preprocess(
 export function isSafeMediaUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || /[\r\n\t]/.test(trimmed)) return false;
-  // Allow same-origin relative paths like /images/avatar.jpg, while blocking protocol-relative //host paths.
+  // Allow same-origin relative paths like /images/avatar.jpg, while blocking //host and /\host protocol-relative paths.
   if (trimmed.startsWith("/")) {
-    return !trimmed.startsWith("//");
+    return !trimmed.startsWith("//") && !trimmed.includes("\\");
   }
   return safeHttpUrlSchema.safeParse(trimmed).success;
 }
@@ -98,10 +98,16 @@ function isBlockedIpv6Host(rawHost: string): boolean {
     return true;
   }
 
+  // Block unspecified, loopback, IPv4-compatible (::/96), and NAT64 (64:ff9b::/96, 64:ff9b:1::/48) ranges.
+  if (host.startsWith("::") || host.startsWith("64:ff9b:")) {
+    return true;
+  }
+
   const firstSegment = host.split(":")[0];
   if (firstSegment) {
     const firstWord = parseInt(firstSegment, 16);
     if (!Number.isNaN(firstWord)) {
+      if (firstWord === 0) return true; // 0000::/16 unspecified, loopback, IPv4-compatible
       if ((firstWord & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
       if ((firstWord & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
       if ((firstWord & 0xff00) === 0xff00) return true; // ff00::/8 multicast

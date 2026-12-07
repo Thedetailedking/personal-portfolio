@@ -102,7 +102,7 @@ export default async function HomePage() {
               </span>
               <Link
                 href="/about"
-                className="font-mono text-xs font-medium text-[var(--accent-text)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+                className="inline-flex min-h-11 items-center font-mono text-xs font-medium text-[var(--accent-text)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
               >
                 About →
               </Link>
@@ -226,7 +226,7 @@ export default async function HomePage() {
                     <li>
                       <Link
                         href="/skills"
-                        className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 font-mono text-xs font-medium text-[var(--accent-text)] hover:underline"
+                        className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 font-mono text-xs font-medium text-[var(--accent-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
                       >
                         +{group.overflowCount} more
                       </Link>

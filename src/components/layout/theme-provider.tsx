@@ -18,6 +18,9 @@ interface ThemeContextValue {
 const STORAGE_KEY = "ae_theme_preference";
 const THEME_EVENT = "ae-theme-change";
 
+// In-memory fallback so toggles still update React state when localStorage throws SecurityError.
+let memoryTheme: ThemeMode | null = null;
+
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
   setTheme: () => {},
@@ -31,7 +34,10 @@ function readResolvedTheme(): ThemeMode {
       return saved;
     }
   } catch {
-    // Storage access can throw in private/restricted browser modes; fall back to media preference.
+    // Storage access can throw in private/restricted browser modes; fall back to in-memory or media preference.
+  }
+  if (memoryTheme !== null) {
+    return memoryTheme;
   }
   return typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -62,6 +68,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   function setTheme(next: ThemeMode) {
+    memoryTheme = next;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {

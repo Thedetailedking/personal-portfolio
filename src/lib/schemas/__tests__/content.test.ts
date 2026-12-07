@@ -129,6 +129,7 @@ describe("content Zod schemas", () => {
     expect(isSafeMediaUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeMediaUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
     expect(isSafeMediaUrl("//evil.example/payload.png")).toBe(false);
+    expect(isSafeMediaUrl("/\\evil.example/payload.png")).toBe(false);
 
     expect(
       resourceInputSchema.safeParse({

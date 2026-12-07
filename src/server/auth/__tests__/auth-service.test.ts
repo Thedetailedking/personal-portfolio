@@ -175,6 +175,17 @@ describe("admin auth service", () => {
     const result = rateLimiter.recordFailure("ip-3:c@example.com");
     expect(result).toEqual({ failures: 1, locked: false });
     expect(() => rateLimiter.assertAllowed("ip-1:a@example.com")).not.toThrow();
+
+    // Unlocked records whose window has elapsed must reset back to 1 instead of accumulating forever.
+    const windowLimiter = new LoginRateLimiter({
+      maxFailures: 3,
+      lockoutMs: 5_000,
+      now: () => currentTime,
+    });
+    expect(windowLimiter.recordFailure("visitor-1")).toEqual({ failures: 1, locked: false });
+    expect(windowLimiter.recordFailure("visitor-1")).toEqual({ failures: 2, locked: false });
+    currentTime += 5_500;
+    expect(windowLimiter.recordFailure("visitor-1")).toEqual({ failures: 1, locked: false });
   });
 
   it("evicts oldest active keys FIFO when maxTrackedKeys is full and tracks per-email lockouts across IP rotation", async () => {

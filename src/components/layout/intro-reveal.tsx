@@ -12,7 +12,9 @@ export function IntroReveal() {
   const [phase, setPhase] = useState<"hidden" | "visible" | "exiting">("hidden");
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let alreadySeen = false;
     try {
       alreadySeen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
