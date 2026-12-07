@@ -19,21 +19,3 @@ export function EmptyState({ title, description, action }: EmptyStateProps) {
     </div>
   );
 }
-
-export function SkeletonCard() {
-  return (
-    <div
-      aria-hidden="true"
-      className="animate-pulse rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
-    >
-      <div className="h-3 w-24 rounded bg-[var(--bg-subtle)]" />
-      <div className="mt-4 h-5 w-3/4 rounded bg-[var(--bg-subtle)]" />
-      <div className="mt-3 h-4 w-full rounded bg-[var(--bg-subtle)]" />
-      <div className="mt-2 h-4 w-5/6 rounded bg-[var(--bg-subtle)]" />
-      <div className="mt-5 flex gap-2">
-        <div className="h-6 w-16 rounded-[var(--radius-chip)] bg-[var(--bg-subtle)]" />
-        <div className="h-6 w-20 rounded-[var(--radius-chip)] bg-[var(--bg-subtle)]" />
-      </div>
-    </div>
-  );
-}

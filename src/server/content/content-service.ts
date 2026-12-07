@@ -20,6 +20,7 @@ import {
 import { getResendEnv, parseEnv } from "@/lib/env";
 import { getSiteUrl } from "@/lib/env";
 import { HttpError } from "@/lib/http-error";
+import { createConvexAuthProvider } from "@/lib/convex";
 import { decryptSecret, encryptSecret, maskSecret } from "@/lib/secret-box";
 import { isSafePublicWebhookUrl } from "@/lib/schemas/content";
 import { OWNER_PROFILE } from "@/lib/site-profile";
@@ -1211,7 +1212,68 @@ export async function sendNewsletterBroadcastAsAdmin(
 
 // --- Studio Rework: Media Uploads, Starter Seed, AI Settings, Socials & Analytics ---
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+export async function getAdminOverviewAsAdmin(
+  accessToken: string | null | undefined,
+  deps?: ContentServiceDeps,
+) {
+  const admin = await requireAdminSession(accessToken, deps);
+  const baseAuth = deps?.authProvider ?? createConvexAuthProvider();
+  // Validate the session once for the entire overview bundle instead of 12 redundant Convex queries.
+  const singleSessionDeps: ContentServiceDeps = {
+    ...deps,
+    authProvider: {
+      ...baseAuth,
+      async getSessionUser(token: string) {
+        return token === accessToken ? admin : baseAuth.getSessionUser(token);
+      },
+    },
+  };
+
+  const [
+    projects,
+    insights,
+    resources,
+    skills,
+    testimonials,
+    enquiries,
+    cvUploads,
+    profile,
+    analytics,
+    socialPosts,
+    newsletterSubscribers,
+    integrationStatus,
+  ] = await Promise.all([
+    listProjectsAsAdmin(accessToken, singleSessionDeps),
+    listInsightsAsAdmin(accessToken, singleSessionDeps),
+    listResourcesAsAdmin(accessToken, singleSessionDeps),
+    listSkillsAsAdmin(accessToken, singleSessionDeps),
+    listTestimonialsAsAdmin(accessToken, singleSessionDeps),
+    listEnquiriesAsAdmin(accessToken, singleSessionDeps),
+    listCvUploadsAsAdmin(accessToken, singleSessionDeps),
+    getSiteProfileAsAdmin(accessToken, singleSessionDeps),
+    getAnalyticsSummaryAsAdmin(accessToken, singleSessionDeps),
+    listSocialPostsAsAdmin(accessToken, singleSessionDeps),
+    listNewsletterSubscribersAsAdmin(accessToken, singleSessionDeps),
+    getIntegrationSettingsAsAdmin(accessToken, singleSessionDeps),
+  ]);
+
+  return {
+    projects,
+    insights,
+    resources,
+    skills,
+    testimonials,
+    enquiries,
+    cvUploads,
+    profile,
+    analytics,
+    socialPosts,
+    newsletterSubscribers,
+    integrationStatus,
+  };
+}
 
 function validatePublicImageUpload(input: {
   fileName: string;

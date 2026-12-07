@@ -478,10 +478,10 @@ export function CvImportAdminPanel({
                     </p>
                     <ul className="space-y-1 text-xs leading-5 text-[var(--text-secondary)]">
                       {draft.experienceHighlights.slice(0, 4).map((line, i) => (
-                        <li key={i}>• {line}</li>
+                        <li key={`exp-${i}-${line.slice(0, 16)}`}>• {line}</li>
                       ))}
                       {draft.educationHighlights.slice(0, 2).map((line, i) => (
-                        <li key={`edu-${i}`} className="text-[var(--text-muted)]">
+                        <li key={`edu-${i}-${line.slice(0, 16)}`} className="text-[var(--text-muted)]">
                           • {line}
                         </li>
                       ))}
@@ -493,7 +493,10 @@ export function CvImportAdminPanel({
                   <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
                     <div>
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-medium text-[var(--text-secondary)]">
+                        <label
+                          htmlFor={`cv-about-${item.id}`}
+                          className="text-xs font-medium text-[var(--text-secondary)]"
+                        >
                           Optional About Story Highlight to Append on Approval
                         </label>
                         <div className="flex flex-wrap items-center gap-2">
@@ -526,6 +529,7 @@ export function CvImportAdminPanel({
                         </div>
                       </div>
                       <textarea
+                        id={`cv-about-${item.id}`}
                         rows={2}
                         value={aboutHighlight[item.id] ?? ""}
                         onChange={(e) =>
@@ -694,22 +698,44 @@ export function ProfileAdminPanel({
       <div className="card-surface space-y-4 rounded-[var(--radius-card)] p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-display-name"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Display Name
             </label>
-            <input required value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASSES} />
+            <input
+              id="profile-display-name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={INPUT_CLASSES}
+            />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-role-title"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Role Title
             </label>
-            <input required value={role} onChange={(e) => setRole(e.target.value)} className={INPUT_CLASSES} />
+            <input
+              id="profile-role-title"
+              required
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className={INPUT_CLASSES}
+            />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-availability"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Availability Badge
             </label>
             <input
+              id="profile-availability"
               required
               value={availabilityLabel}
               onChange={(e) => setAvailabilityLabel(e.target.value)}
@@ -717,10 +743,14 @@ export function ProfileAdminPanel({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-location"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Location
             </label>
             <input
+              id="profile-location"
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -732,7 +762,10 @@ export function ProfileAdminPanel({
         <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="profile-tagline"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Hero Tagline
               </label>
               <VoiceDictationButton
@@ -742,6 +775,7 @@ export function ProfileAdminPanel({
               />
             </div>
             <input
+              id="profile-tagline"
               required
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
@@ -749,10 +783,14 @@ export function ProfileAdminPanel({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-training-fee"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               1-on-1 Training Fee
             </label>
             <input
+              id="profile-training-fee"
               required
               value={mentorshipFeeNgn}
               onChange={(e) => setMentorshipFeeNgn(e.target.value)}
@@ -771,10 +809,14 @@ export function ProfileAdminPanel({
         />
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+          <label
+            htmlFor="profile-seo-desc"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
             Default SEO Meta Description (optional)
           </label>
           <input
+            id="profile-seo-desc"
             value={defaultSeoDescription}
             onChange={(e) => setDefaultSeoDescription(e.target.value)}
             placeholder="Portfolio, AI engineering case studies, free resources, and 1-on-1 personal training by Augustine Ezekiel."
@@ -784,7 +826,10 @@ export function ProfileAdminPanel({
 
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="profile-about-story"
+              className="text-xs font-medium text-[var(--text-secondary)]"
+            >
               About Story (separate paragraphs with a blank line)
             </label>
             <VoiceDictationButton
@@ -794,6 +839,7 @@ export function ProfileAdminPanel({
             />
           </div>
           <textarea
+            id="profile-about-story"
             required
             rows={5}
             value={aboutStoryText}
@@ -853,7 +899,10 @@ export function ProfileAdminPanel({
         <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="profile-training-deliverables"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
                 1-on-1 Training Deliverables (one per line, shown on /training)
               </label>
               <VoiceDictationButton
@@ -865,6 +914,7 @@ export function ProfileAdminPanel({
               />
             </div>
             <textarea
+              id="profile-training-deliverables"
               rows={4}
               value={mentorshipIncludesText}
               onChange={(e) => setMentorshipIncludesText(e.target.value)}

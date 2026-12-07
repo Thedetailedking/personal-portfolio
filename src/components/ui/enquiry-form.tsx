@@ -124,7 +124,7 @@ export function EnquiryForm({ type, submitLabel }: EnquiryFormProps) {
   }
 
   const inputClasses =
-    "mt-1.5 block w-full min-h-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--accent)] focus:outline-none";
+    "mt-1.5 block w-full min-h-11 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, Briefcase, GraduationCap } from "lucide-react";
 import { CareerJourneyShowcase } from "@/components/portfolio/career-journey";
 import { Button } from "@/components/ui/button";
@@ -183,8 +184,13 @@ export default async function AboutPage() {
                   </li>
                 ))}
                 {group.overflowCount > 0 ? (
-                  <li className="rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs text-[var(--accent-text)]">
-                    +{group.overflowCount} more
+                  <li>
+                    <Link
+                      href="/skills"
+                      className="inline-flex min-h-11 items-center rounded-[var(--radius-chip)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 font-mono text-xs font-medium text-[var(--accent-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+                    >
+                      +{group.overflowCount} more
+                    </Link>
                   </li>
                 ) : null}
               </ul>

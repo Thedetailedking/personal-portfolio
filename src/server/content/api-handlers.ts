@@ -1,8 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+import { MAX_TRANSCRIBE_AUDIO_BYTES } from "@/lib/deepgram";
 import { HttpError, toErrorResponse } from "@/lib/http-error";
 import { requireAdminSession } from "@/server/auth/auth-service";
 import { ADMIN_SESSION_COOKIE, extractClientIp } from "@/server/auth/cookies";
+import { MAX_CV_FILE_BYTES } from "@/server/cv/cv-extractor";
 import {
   approveCvUploadAsAdmin,
   createInsightAsAdmin,
@@ -25,25 +27,22 @@ import {
   dispatchSocialPostAsAdmin,
   draftSocialPostsAsAdmin,
   enforceAnalyticsRateLimit,
+  getAdminOverviewAsAdmin,
   getAnalyticsSummaryAsAdmin,
   getIntegrationSettingsAsAdmin,
   getSiteProfileAsAdmin,
   listCvUploadsAsAdmin,
   listEnquiriesAsAdmin,
-  listInsightsAsAdmin,
   listNewsletterSubscribersAsAdmin,
-  listProjectsAsAdmin,
   listPublicInsights,
   listPublicProjects,
   listPublicResources,
   listPublicSkills,
   listPublicTestimonials,
-  listResourcesAsAdmin,
-  listSkillsAsAdmin,
   listSocialAccountsAsAdmin,
   listSocialPostsAsAdmin,
-  listTestimonialsAsAdmin,
   listVideoMetricsAsAdmin,
+  MAX_IMAGE_BYTES,
   reextractCvUploadAsAdmin,
   rejectCvUploadAsAdmin,
   searchPublicContent,
@@ -273,56 +272,30 @@ export async function handleSubmitEnquiry(
 
 // --- Admin-only Collection & Mutation Handlers ---
 
+async function readBoundedUploadBytes(
+  file: File,
+  maxBytes: number,
+  errorCode: string,
+  limitLabel: string,
+): Promise<Uint8Array> {
+  // Check reported size before reading into RAM so oversized payloads fail fast.
+  if (file.size === 0) {
+    throw new HttpError(400, "EMPTY_UPLOAD_FILE", `${limitLabel} file is empty`);
+  }
+  if (file.size > maxBytes) {
+    throw new HttpError(400, errorCode, `${limitLabel} exceeds maximum allowed size`);
+  }
+  return new Uint8Array(await file.arrayBuffer());
+}
+
 export async function handleAdminListOverview(
   request: NextRequest,
   deps?: ContentServiceDeps,
 ): Promise<Response> {
   try {
     const token = getAdminCookie(request);
-    const [
-      projects,
-      insights,
-      resources,
-      skills,
-      testimonials,
-      enquiries,
-      cvUploads,
-      profile,
-      analytics,
-      socialPosts,
-      newsletterSubscribers,
-      integrationStatus,
-    ] = await Promise.all([
-      listProjectsAsAdmin(token, deps),
-      listInsightsAsAdmin(token, deps),
-      listResourcesAsAdmin(token, deps),
-      listSkillsAsAdmin(token, deps),
-      listTestimonialsAsAdmin(token, deps),
-      listEnquiriesAsAdmin(token, deps),
-      listCvUploadsAsAdmin(token, deps),
-      getSiteProfileAsAdmin(token, deps),
-      getAnalyticsSummaryAsAdmin(token, deps),
-      listSocialPostsAsAdmin(token, deps),
-      listNewsletterSubscribersAsAdmin(token, deps),
-      getIntegrationSettingsAsAdmin(token, deps),
-    ]);
-    return NextResponse.json(
-      {
-        projects,
-        insights,
-        resources,
-        skills,
-        testimonials,
-        enquiries,
-        cvUploads,
-        profile,
-        analytics,
-        socialPosts,
-        newsletterSubscribers,
-        integrationStatus,
-      },
-      { status: 200 },
-    );
+    const overview = await getAdminOverviewAsAdmin(token, deps);
+    return NextResponse.json(overview, { status: 200 });
   } catch (error) {
     return toErrorResponse(error);
   }
@@ -564,7 +537,7 @@ export async function handleAdminUploadCv(
       throw new HttpError(400, "MISSING_CV_FILE", "Attach a CV file under the 'file' field");
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await readBoundedUploadBytes(file, MAX_CV_FILE_BYTES, "CV_TOO_LARGE", "CV");
     const item = await uploadCvAsAdmin(
       token,
       {
@@ -712,7 +685,7 @@ export async function handleAdminUploadMedia(
     if (!(file instanceof File)) {
       throw new HttpError(400, "MISSING_MEDIA_FILE", "Attach an image under the 'file' field");
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await readBoundedUploadBytes(file, MAX_IMAGE_BYTES, "IMAGE_TOO_LARGE", "Image");
     const result = await uploadPublicMediaAsAdmin(
       token,
       { fileName: file.name, mimeType: file.type, bytes },
@@ -1013,7 +986,12 @@ export async function handleAdminTranscribeAudio(
 
     const rawLang = formData.get("language");
     const language = typeof rawLang === "string" && rawLang.trim() ? rawLang.trim() : "en";
-    const bytes = new Uint8Array(await audio.arrayBuffer());
+    const bytes = await readBoundedUploadBytes(
+      audio,
+      MAX_TRANSCRIBE_AUDIO_BYTES,
+      "AUDIO_TOO_LARGE",
+      "Audio",
+    );
 
     const result = await transcribeAudioAsAdmin(
       token,

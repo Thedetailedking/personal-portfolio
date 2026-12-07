@@ -25,22 +25,32 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 function readResolvedTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-  if (saved === "light" || saved === "dark") {
-    return saved;
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "light" || saved === "dark") {
+      return saved;
+    }
+  } catch {
+    // Storage access can throw in private/restricted browser modes; fall back to media preference.
   }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 function subscribeTheme(callback: () => void): () => void {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const media =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
   window.addEventListener("storage", callback);
   window.addEventListener(THEME_EVENT, callback);
-  media.addEventListener("change", callback);
+  media?.addEventListener("change", callback);
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener(THEME_EVENT, callback);
-    media.removeEventListener("change", callback);
+    media?.removeEventListener("change", callback);
   };
 }
 
@@ -52,7 +62,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   function setTheme(next: ThemeMode) {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Continue applying the theme class in memory even if storage persistence fails.
+    }
     document.documentElement.classList.toggle("dark", next === "dark");
     window.dispatchEvent(new Event(THEME_EVENT));
   }

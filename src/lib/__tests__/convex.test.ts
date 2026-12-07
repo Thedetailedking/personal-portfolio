@@ -10,10 +10,17 @@ import {
   type ConvexClientLike,
 } from "../convex";
 import { HttpError } from "../http-error";
+import { getDefaultContentRepository, InMemoryContentRepository } from "@/server/content/content-repository";
 
 describe("Convex adapter & auth crypto helpers", () => {
   it("throws 503 when NEXT_PUBLIC_CONVEX_URL is missing", () => {
     expect(() => createConvexHttpClient({})).toThrowError(HttpError);
+    expect(() => getDefaultContentRepository({ NODE_ENV: "production" })).toThrowError(
+      expect.objectContaining({ status: 503, code: "SERVER_CONFIG_ERROR" }),
+    );
+    expect(getDefaultContentRepository({ NODE_ENV: "test" })).toBeInstanceOf(
+      InMemoryContentRepository,
+    );
   });
 
   it("creates fresh per-request ConvexHttpClient instances when configured", () => {
@@ -154,15 +161,23 @@ describe("Convex adapter & auth crypto helpers", () => {
     expect(secrets.every((s) => s === "rate-limit-secret")).toBe(true);
   });
 
-  it("structural guard: every exported Convex query and mutation enforces assertServerSecret", () => {
+  it("structural guard: every exported Convex query and mutation enforces constant-time assertServerSecret", () => {
     const convexDir = path.resolve(process.cwd(), "convex");
     for (const fileName of ["auth.ts", "content.ts"]) {
       const source = readFileSync(path.join(convexDir, fileName), "utf8");
+      expect(source).toContain("constantTimeEqualStrings");
+      expect(source).not.toContain("provided !== expected");
       const exports = source.split(/export const \w+ = (?:queryGeneric|mutationGeneric)\(/).slice(1);
       expect(exports.length).toBeGreaterThan(0);
       for (const block of exports) {
         expect(block).toContain("assertServerSecret(args.serverSecret)");
       }
     }
+
+    const seedRunnerSource = readFileSync(
+      path.resolve(process.cwd(), "src/server/content/seed-runner.ts"),
+      "utf8",
+    );
+    expect(seedRunnerSource).not.toContain("makeFunctionReference");
   });
 });

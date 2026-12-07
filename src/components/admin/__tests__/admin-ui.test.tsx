@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SiteShell } from "@/components/layout/site-shell";
+import { ThemeProvider } from "@/components/layout/theme-provider";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { isStudioOrAdminPath, LAYOUT_INIT_SCRIPT } from "@/lib/intro-gate";
@@ -10,19 +12,21 @@ import { AdminLoginForm } from "../admin-login-form";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
+const routerStub = {
+  push: pushMock,
+  refresh: refreshMock,
+};
 let mockedPathname = "/dashboard";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: pushMock,
-    refresh: refreshMock,
-  }),
+  useRouter: () => routerStub,
   usePathname: () => mockedPathname,
 }));
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   delete document.documentElement.dataset.introPending;
   window.sessionStorage.clear();
   mockedPathname = "/dashboard";
@@ -232,5 +236,81 @@ describe("Custom non-native controls & Admin UI", () => {
       </SiteShell>,
     );
     expect(document.documentElement.dataset.introPending).toBeUndefined();
+  });
+
+  it("renders AdminDashboard Retry action on load failure and ThemeProvider survives storage errors", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Dark mode" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    cleanup();
+
+    let overviewAttempts = 0;
+    const fetchMock = vi.fn(async () => {
+      overviewAttempts += 1;
+      if (overviewAttempts === 1) {
+        return new Response(JSON.stringify({ error: { message: "Temporary database outage" } }), {
+          status: 503,
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          projects: [],
+          insights: [],
+          resources: [],
+          skills: [],
+          testimonials: [],
+          enquiries: [],
+          cvUploads: [],
+          profile: {
+            name: "Augustine Ezekiel",
+            role: "AI Engineer",
+            tagline: "Practical AI systems.",
+            availabilityLabel: "Open",
+            location: "Nigeria",
+            mentorshipFeeNgn: "₦100,000",
+            portraitPath: "/images/augustine-ezekiel.jpg",
+            aboutStory: ["Story paragraph."],
+            highlights: [],
+            socialLinks: [],
+          },
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdminDashboard adminEmail="augustine@example.com" />);
+    await waitFor(() => {
+      expect(screen.getByText("Could not load studio data")).toBeTruthy();
+    });
+
+    const retryButtons = screen.getAllByRole("button", { name: "Retry" });
+    expect(retryButtons.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(retryButtons[0]!);
+
+    await waitFor(() => {
+      expect(screen.getByText("7-Day Visits")).toBeTruthy();
+    });
+    expect(overviewAttempts).toBe(2);
   });
 });

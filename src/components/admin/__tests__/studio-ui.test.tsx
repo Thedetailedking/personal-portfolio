@@ -812,6 +812,18 @@ describe("Studio v2 reworked panels and UI controls", () => {
       if (filePath.includes(`${path.sep}admin${path.sep}`) || filePath.includes(`${path.sep}ui${path.sep}`)) {
         expect(content).not.toMatch(/\b(min-h-8|min-h-9|min-h-10|h-10)\b/);
       }
+      if (
+        filePath.endsWith("admin-dashboard.tsx") ||
+        filePath.endsWith("admin-content-panels.tsx") ||
+        filePath.endsWith("confirm-dialog.tsx") ||
+        filePath.endsWith("search-dialog.tsx") ||
+        filePath.endsWith("category-picker.tsx")
+      ) {
+        expect(content).not.toMatch(/(?:^|[\s"`])hover:/);
+      }
+      if (filePath.endsWith("admin-content-panels.tsx")) {
+        expect(content).not.toMatch(/<label\s+className=/);
+      }
     }
   });
 });

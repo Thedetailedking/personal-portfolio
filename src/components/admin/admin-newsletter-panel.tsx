@@ -127,10 +127,14 @@ export function AdminNewsletterPanel({
         </h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="nl-subject"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Subject
             </label>
             <input
+              id="nl-subject"
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -139,10 +143,14 @@ export function AdminNewsletterPanel({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="nl-preview"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Preview Text (optional)
             </label>
             <input
+              id="nl-preview"
               value={previewText}
               onChange={(e) => setPreviewText(e.target.value)}
               placeholder="Lessons from building evaluation-first AI products."
@@ -151,10 +159,14 @@ export function AdminNewsletterPanel({
           </div>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+          <label
+            htmlFor="nl-body"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
             Message Body (separate paragraphs with a blank line)
           </label>
           <textarea
+            id="nl-body"
             required
             rows={5}
             value={body}

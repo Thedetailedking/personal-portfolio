@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import type { AuthProvider } from "@/lib/convex";
 import { ADMIN_SESSION_COOKIE } from "@/server/auth/cookies";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import {
   handleAdminDeleteNewsletterSubscriber,
   handleAdminListNewsletter,
@@ -22,20 +22,6 @@ import { POST as adminNewsletterSendPost } from "@/app/api/admin/newsletter/send
 import robots from "@/app/robots";
 import sitemap, { buildSitemapEntries } from "@/app/sitemap";
 import { SEED_INSIGHTS, SEED_PROJECTS } from "@/server/content/seed-data";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 describe("Phase 4 search, newsletter, sitemap & robots routes", () => {
   it("enforces strict 401 on unauthenticated /api/admin/newsletter/** routes", async () => {

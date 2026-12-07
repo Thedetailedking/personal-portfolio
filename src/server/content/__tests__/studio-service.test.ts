@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AuthProvider } from "@/lib/convex";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import { LoginRateLimiter } from "@/server/auth/rate-limiter";
 import { InMemoryContentRepository } from "../content-repository";
 import {
@@ -19,20 +19,6 @@ import {
   uploadPublicMediaAsAdmin,
   upsertSocialAccountAsAdmin,
 } from "../content-service";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 describe("Studio rework domain services (Groq settings, CV re-extract, media, socials, analytics)", () => {
   it("encrypts Groq API key, masks hint, and re-extracts uploaded CV with Groq AI", async () => {

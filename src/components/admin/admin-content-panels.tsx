@@ -280,7 +280,7 @@ export function ProjectsAdminPanel({
                 setEditingId(null);
               }}
               aria-label="Close form"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -288,10 +288,14 @@ export function ProjectsAdminPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-title"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Title
               </label>
               <input
+                id="proj-title"
                 required
                 value={title}
                 onChange={(e) => {
@@ -306,10 +310,14 @@ export function ProjectsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-slug"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Slug
               </label>
               <input
+                id="proj-slug"
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
@@ -335,7 +343,10 @@ export function ProjectsAdminPanel({
 
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-summary"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Short Summary
               </label>
               <VoiceDictationButton
@@ -345,6 +356,7 @@ export function ProjectsAdminPanel({
               />
             </div>
             <textarea
+              id="proj-summary"
               required
               rows={3}
               value={summary}
@@ -355,10 +367,14 @@ export function ProjectsAdminPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-technologies"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Technologies (comma-separated)
               </label>
               <input
+                id="proj-technologies"
                 required
                 value={technologies}
                 onChange={(e) => setTechnologies(e.target.value)}
@@ -366,10 +382,14 @@ export function ProjectsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-live-url"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Live URL (optional)
               </label>
               <input
+                id="proj-live-url"
                 value={liveUrl}
                 onChange={(e) => setLiveUrl(e.target.value)}
                 className={INPUT_CLASSES}
@@ -381,7 +401,10 @@ export function ProjectsAdminPanel({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="proj-problem"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
+                >
                   Problem
                 </label>
                 <VoiceDictationButton
@@ -391,6 +414,7 @@ export function ProjectsAdminPanel({
                 />
               </div>
               <textarea
+                id="proj-problem"
                 required
                 rows={3}
                 value={problem}
@@ -400,7 +424,10 @@ export function ProjectsAdminPanel({
             </div>
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="proj-approach"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
+                >
                   Approach
                 </label>
                 <VoiceDictationButton
@@ -410,6 +437,7 @@ export function ProjectsAdminPanel({
                 />
               </div>
               <textarea
+                id="proj-approach"
                 required
                 rows={3}
                 value={approach}
@@ -419,7 +447,10 @@ export function ProjectsAdminPanel({
             </div>
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="proj-implementation"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
+                >
                   Implementation
                 </label>
                 <VoiceDictationButton
@@ -431,6 +462,7 @@ export function ProjectsAdminPanel({
                 />
               </div>
               <textarea
+                id="proj-implementation"
                 required
                 rows={3}
                 value={implementation}
@@ -440,7 +472,10 @@ export function ProjectsAdminPanel({
             </div>
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="proj-results"
+                  className="text-xs font-medium text-[var(--text-secondary)]"
+                >
                   Results & Outcomes
                 </label>
                 <VoiceDictationButton
@@ -450,6 +485,7 @@ export function ProjectsAdminPanel({
                 />
               </div>
               <textarea
+                id="proj-results"
                 required
                 rows={3}
                 value={results}
@@ -491,20 +527,28 @@ export function ProjectsAdminPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-seo-title"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 SEO Title (optional)
               </label>
               <input
+                id="proj-seo-title"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
                 className={INPUT_CLASSES}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="proj-seo-description"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 SEO Description (optional)
               </label>
               <input
+                id="proj-seo-description"
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
                 className={INPUT_CLASSES}
@@ -751,7 +795,7 @@ export function InsightsAdminPanel({
                 setEditingId(null);
               }}
               aria-label="Close form"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -771,10 +815,14 @@ export function InsightsAdminPanel({
               onChange={(val) => setStatus(val as Insight["status"])}
             />
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="insight-title"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Title
               </label>
               <input
+                id="insight-title"
                 required
                 value={title}
                 onChange={(e) => {
@@ -788,10 +836,14 @@ export function InsightsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="insight-slug"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Slug
               </label>
               <input
+                id="insight-slug"
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
@@ -802,7 +854,12 @@ export function InsightsAdminPanel({
 
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Summary</label>
+              <label
+                htmlFor="insight-summary"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
+                Summary
+              </label>
               <VoiceDictationButton
                 label="Dictate Summary"
                 onTranscript={(text) => setSummary((prev) => appendDictatedText(prev, text))}
@@ -810,6 +867,7 @@ export function InsightsAdminPanel({
               />
             </div>
             <textarea
+              id="insight-summary"
               required
               rows={3}
               value={summary}
@@ -821,10 +879,14 @@ export function InsightsAdminPanel({
           {type === "video" ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="insight-external-url"
+                  className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+                >
                   External Video URL
                 </label>
                 <input
+                  id="insight-external-url"
                   required
                   value={externalUrl}
                   onChange={(e) => {
@@ -838,10 +900,14 @@ export function InsightsAdminPanel({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                <label
+                  htmlFor="insight-platform"
+                  className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+                >
                   Platform
                 </label>
                 <input
+                  id="insight-platform"
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value)}
                   className={INPUT_CLASSES}
@@ -852,7 +918,10 @@ export function InsightsAdminPanel({
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  <label
+                    htmlFor="insight-body"
+                    className="text-xs font-medium text-[var(--text-secondary)]"
+                  >
                     Body Content
                   </label>
                   <span className="font-mono text-[11px] text-[var(--text-muted)]">
@@ -866,6 +935,7 @@ export function InsightsAdminPanel({
                 />
               </div>
               <textarea
+                id="insight-body"
                 required
                 rows={6}
                 value={body}
@@ -885,10 +955,18 @@ export function InsightsAdminPanel({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="insight-tags"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Tags (comma-separated)
               </label>
-              <input value={tags} onChange={(e) => setTags(e.target.value)} className={INPUT_CLASSES} />
+              <input
+                id="insight-tags"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                className={INPUT_CLASSES}
+              />
             </div>
             <CustomDateTimePicker
               label="Publish / Schedule Date (optional)"
@@ -1086,10 +1164,14 @@ export function ResourcesAdminPanel({
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="resource-title"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Title
               </label>
               <input
+                id="resource-title"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -1119,10 +1201,14 @@ export function ResourcesAdminPanel({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+            <label
+              htmlFor="resource-access-url"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+            >
               Access URL
             </label>
             <input
+              id="resource-access-url"
               required
               value={accessUrl}
               onChange={(e) => setAccessUrl(e.target.value)}
@@ -1133,7 +1219,10 @@ export function ResourcesAdminPanel({
 
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="resource-description"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Description
               </label>
               <VoiceDictationButton
@@ -1143,6 +1232,7 @@ export function ResourcesAdminPanel({
               />
             </div>
             <textarea
+              id="resource-description"
               required
               rows={3}
               value={description}
@@ -1153,7 +1243,10 @@ export function ResourcesAdminPanel({
 
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="resource-instructions"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Instructions (optional)
               </label>
               <VoiceDictationButton
@@ -1163,6 +1256,7 @@ export function ResourcesAdminPanel({
               />
             </div>
             <textarea
+              id="resource-instructions"
               rows={2}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
@@ -1350,10 +1444,14 @@ export function SkillsAdminPanel({
         className="card-surface grid gap-3 rounded-[var(--radius-card)] p-4 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
       >
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+          <label
+            htmlFor="skill-add-name"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
             Skill Name
           </label>
           <input
+            id="skill-add-name"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -1370,10 +1468,14 @@ export function SkillsAdminPanel({
           placeholder="e.g., LLM Evaluation"
         />
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+          <label
+            htmlFor="skill-add-order"
+            className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+          >
             Order
           </label>
           <input
+            id="skill-add-order"
             type="number"
             min={0}
             max={999}
@@ -1403,10 +1505,14 @@ export function SkillsAdminPanel({
                   className="grid gap-3 sm:grid-cols-[1.4fr_1fr_90px_auto] sm:items-end"
                 >
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                    <label
+                      htmlFor={`skill-edit-name-${item.id}`}
+                      className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+                    >
                       Skill Name
                     </label>
                     <input
+                      id={`skill-edit-name-${item.id}`}
                       required
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
@@ -1422,10 +1528,14 @@ export function SkillsAdminPanel({
                     placeholder="e.g., LLM Evaluation"
                   />
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                    <label
+                      htmlFor={`skill-edit-order-${item.id}`}
+                      className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+                    >
                       Order
                     </label>
                     <input
+                      id={`skill-edit-order-${item.id}`}
                       type="number"
                       min={0}
                       max={999}
@@ -1588,10 +1698,14 @@ export function TestimonialsAdminPanel({
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="testimonial-author"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Name
               </label>
               <input
+                id="testimonial-author"
                 required
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
@@ -1599,10 +1713,14 @@ export function TestimonialsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="testimonial-role"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Role
               </label>
               <input
+                id="testimonial-role"
                 required
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
@@ -1610,10 +1728,14 @@ export function TestimonialsAdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+              <label
+                htmlFor="testimonial-org"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
+              >
                 Organization
               </label>
               <input
+                id="testimonial-org"
                 required
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
@@ -1630,7 +1752,12 @@ export function TestimonialsAdminPanel({
 
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Quote</label>
+              <label
+                htmlFor="testimonial-quote"
+                className="text-xs font-medium text-[var(--text-secondary)]"
+              >
+                Quote
+              </label>
               <VoiceDictationButton
                 label="Dictate Quote"
                 onTranscript={(text) => setQuote((prev) => appendDictatedText(prev, text))}
@@ -1638,6 +1765,7 @@ export function TestimonialsAdminPanel({
               />
             </div>
             <textarea
+              id="testimonial-quote"
               required
               rows={3}
               value={quote}

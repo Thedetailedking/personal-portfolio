@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AuthProvider } from "@/lib/convex";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import { LoginRateLimiter } from "@/server/auth/rate-limiter";
 import {
   ConvexContentRepository,
@@ -46,20 +46,6 @@ import {
   uploadCvAsAdmin,
 } from "../content-service";
 import { seedPortfolioContent, upsertAdminCredentials } from "../seed-runner";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 describe("content domain service", () => {
   it("never exposes draft projects, draft insights, hidden resources, or hidden skills publicly", async () => {

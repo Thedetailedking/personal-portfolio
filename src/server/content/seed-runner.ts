@@ -1,6 +1,4 @@
-import { makeFunctionReference } from "convex/server";
-import { createConvexHttpClient, hashPassword, type ConvexProviderDeps } from "@/lib/convex";
-import { requireConvexServerSecret } from "@/lib/env";
+import { hashPassword, upsertAdminUserInConvex, type ConvexProviderDeps } from "@/lib/convex";
 import type { ContentRepository } from "./content-repository";
 import { getDefaultSiteProfile } from "./content-service";
 import {
@@ -105,8 +103,6 @@ export async function seedPortfolioContent(repo: ContentRepository): Promise<See
   };
 }
 
-const upsertAdminUserRef = makeFunctionReference<"mutation">("auth:upsertAdminUser");
-
 export async function upsertAdminCredentials(
   email: string,
   password: string,
@@ -115,12 +111,12 @@ export async function upsertAdminCredentials(
   if (!email.trim() || password.length < 8) {
     throw new Error("Admin email and a password of at least 8 characters are required.");
   }
-  const client = (deps.createClient ?? (() => createConvexHttpClient()))();
-  const serverSecret = (deps.getServerSecret ?? (() => requireConvexServerSecret()))();
-  return (await client.mutation(upsertAdminUserRef, {
-    serverSecret,
-    email: email.trim().toLowerCase(),
-    passwordHash: hashPassword(password),
-    createdAt: new Date().toISOString(),
-  })) as { id: string; email: string; created: boolean };
+  return upsertAdminUserInConvex(
+    {
+      email: email.trim().toLowerCase(),
+      passwordHash: hashPassword(password),
+      createdAt: new Date().toISOString(),
+    },
+    deps,
+  );
 }

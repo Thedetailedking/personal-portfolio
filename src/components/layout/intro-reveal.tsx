@@ -13,14 +13,23 @@ export function IntroReveal() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const alreadySeen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
+    } catch {
+      alreadySeen = true;
+    }
 
     if (prefersReduced || alreadySeen) {
       clearPendingAttr();
       return;
     }
 
-    window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage quota/security errors.
+    }
 
     const showFrame = window.requestAnimationFrame(() => setPhase("visible"));
     const exitTimer = window.setTimeout(() => {

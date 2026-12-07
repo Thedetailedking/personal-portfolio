@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import type { AuthProvider } from "@/lib/convex";
 import { ADMIN_SESSION_COOKIE } from "@/server/auth/cookies";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import {
   handleAdminCreateSocialPost,
   handleAdminCreateVideoMetric,
@@ -42,20 +43,6 @@ import { GET as analyticsGet } from "@/app/api/admin/analytics/route";
 import { POST as videoPost } from "@/app/api/admin/video-metrics/route";
 import { DELETE as videoDelete, PATCH as videoPatch } from "@/app/api/admin/video-metrics/[id]/route";
 import { POST as transcribePost } from "@/app/api/admin/transcribe/route";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 function makeAdminRequest(path: string, method = "GET", body?: unknown): NextRequest {
   return new NextRequest(`http://localhost:3000${path}`, {

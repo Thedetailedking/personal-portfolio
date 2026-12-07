@@ -86,6 +86,25 @@ const recordLoginRateLimitFailureRef = makeFunctionReference<"mutation">(
   "auth:recordLoginRateLimitFailure",
 );
 const resetLoginRateLimitRef = makeFunctionReference<"mutation">("auth:resetLoginRateLimit");
+const upsertAdminUserRef = makeFunctionReference<"mutation">("auth:upsertAdminUser");
+
+export async function upsertAdminUserInConvex(
+  input: {
+    email: string;
+    passwordHash: string;
+    createdAt: string;
+  },
+  deps: ConvexProviderDeps = {},
+): Promise<{ id: string; email: string; created: boolean }> {
+  const client = (deps.createClient ?? (() => createConvexHttpClient()))();
+  const serverSecret = (deps.getServerSecret ?? (() => requireConvexServerSecret()))();
+  return (await client.mutation(upsertAdminUserRef, {
+    serverSecret,
+    email: input.email,
+    passwordHash: input.passwordHash,
+    createdAt: input.createdAt,
+  })) as { id: string; email: string; created: boolean };
+}
 
 export function createConvexAuthProvider(deps: ConvexProviderDeps = {}): AuthProvider {
   const getClient = deps.createClient ?? (() => createConvexHttpClient());

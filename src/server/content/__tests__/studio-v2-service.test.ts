@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AuthProvider } from "@/lib/convex";
 import { encryptSecret } from "@/lib/secret-box";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import { InMemoryContentRepository } from "../content-repository";
 import {
   approveCvUploadAsAdmin,
@@ -18,20 +18,6 @@ import {
   updateSiteProfileAsAdmin,
   uploadCvAsAdmin,
 } from "../content-service";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 describe("Studio v2 domain services (Deepgram voice, custom skills, enriched analytics)", () => {
   it("encrypts Deepgram API key independently of Groq key and transcribes voice audio cleanly", async () => {

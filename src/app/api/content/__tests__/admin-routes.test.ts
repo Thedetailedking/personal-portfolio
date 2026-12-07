@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthProvider } from "@/lib/convex";
 import { proxy } from "@/proxy";
 import { ADMIN_SESSION_COOKIE } from "@/server/auth/cookies";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import {
   handleAdminApproveCv,
   handleAdminDeleteCv,
@@ -36,20 +37,6 @@ import { GET as profileGet, PUT as profilePut } from "@/app/api/admin/site-profi
 import { GET as cvGet, POST as cvPost } from "@/app/api/admin/cv-uploads/route";
 import { DELETE as cvDelete } from "@/app/api/admin/cv-uploads/[id]/route";
 import { POST as cvApprovePost } from "@/app/api/admin/cv-uploads/[id]/approve/route";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 function makeAdminRequest(path: string, method = "GET", body?: unknown): NextRequest {
   return new NextRequest(`http://localhost:3000${path}`, {
@@ -314,5 +301,52 @@ describe("proxy.ts and /api/admin/** route boundaries", () => {
       deps,
     );
     expect(deleteCvRes.status).toBe(200);
+  });
+
+  it("validates session once on overview and rejects oversized uploads before reading bytes", async () => {
+    let sessionChecks = 0;
+    const countingAuth: AuthProvider = {
+      async signInWithPassword() {
+        return null;
+      },
+      async getSessionUser(token: string) {
+        sessionChecks += 1;
+        return token === "valid-admin-token"
+          ? { id: "admin-1", email: "augustine@example.com" }
+          : null;
+      },
+      async signOut() {},
+    };
+    const overviewRes = await handleAdminListOverview(
+      makeAdminRequest("/api/admin/overview"),
+      { repository: new InMemoryContentRepository(), authProvider: countingAuth },
+    );
+    expect(overviewRes.status).toBe(200);
+    expect(sessionChecks).toBe(1);
+
+    let bufferReadCalled = false;
+    const oversizedFakeFile = new File(["tiny"], "huge.pdf", { type: "application/pdf" });
+    Object.defineProperty(oversizedFakeFile, "size", { value: 10 * 1024 * 1024 });
+    oversizedFakeFile.arrayBuffer = async () => {
+      bufferReadCalled = true;
+      return new ArrayBuffer(0);
+    };
+
+    const formReq = {
+      cookies: {
+        get: (name: string) =>
+          name === ADMIN_SESSION_COOKIE ? { value: "valid-admin-token" } : undefined,
+      },
+      formData: async () => ({
+        get: (field: string) => (field === "file" ? oversizedFakeFile : null),
+      }),
+    } as unknown as NextRequest;
+
+    const oversizedRes = await handleAdminUploadCv(formReq, {
+      repository: new InMemoryContentRepository(),
+      authProvider: countingAuth,
+    });
+    expect(oversizedRes.status).toBe(400);
+    expect(bufferReadCalled).toBe(false);
   });
 });

@@ -2,11 +2,23 @@ import { mutationGeneric, queryGeneric, type GenericMutationCtx } from "convex/s
 import type { DataModel, Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 
+function constantTimeEqualStrings(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 // Every Convex query and mutation enforces CONVEX_SERVER_SECRET inside Convex so
 // direct calls to NEXT_PUBLIC_CONVEX_URL can never bypass Next.js auth or leak drafts.
 function assertServerSecret(provided: string): void {
   const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || provided !== expected) {
+  if (!expected || !constantTimeEqualStrings(provided, expected)) {
     throw new Error("UNAUTHORIZED_SERVER_CALL");
   }
 }

@@ -78,7 +78,7 @@ export function TestimonialsShowcase({
               const active = idx === safePage;
               return (
                 <button
-                  key={idx}
+                  key={`testimonial-page-${idx + 1}`}
                   type="button"
                   role="tab"
                   aria-selected={active}

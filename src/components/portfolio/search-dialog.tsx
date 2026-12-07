@@ -109,7 +109,7 @@ export function SearchExperience({
             type="button"
             aria-label="Clear search"
             onClick={clearQuery}
-            className="absolute right-1 inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+            className="absolute right-1 inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-muted)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -127,9 +127,9 @@ export function SearchExperience({
 
       {loading ? (
         <div className="space-y-2.5" aria-busy="true">
-          {Array.from({ length: 3 }).map((_, idx) => (
+          {["search-skel-1", "search-skel-2", "search-skel-3"].map((skelId) => (
             <div
-              key={idx}
+              key={skelId}
               className="h-20 animate-pulse rounded-[var(--radius-card)] bg-[var(--bg-subtle)]"
             />
           ))}
@@ -241,7 +241,7 @@ export function SearchDialog({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[82dvh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-5 shadow-[var(--shadow-card-hover)] overscroll-contain sm:p-6"
+        className="popover-enter max-h-[82dvh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-5 shadow-[var(--shadow-card-hover)] overscroll-contain sm:p-6"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-text)]">
@@ -251,7 +251,7 @@ export function SearchDialog({
             type="button"
             aria-label="Close search"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>

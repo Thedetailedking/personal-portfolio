@@ -52,7 +52,7 @@ export function ConfirmDialog({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-6 shadow-[var(--shadow-card-hover)] overscroll-contain"
+        className="sheet-enter w-full max-w-md rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-6 shadow-[var(--shadow-card-hover)] overscroll-contain"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -73,7 +73,7 @@ export function ConfirmDialog({
             aria-label="Close dialog"
             disabled={pending}
             onClick={onCancel}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] disabled:opacity-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:opacity-50"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -91,7 +91,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={`inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium select-none touch-manipulation transition-[transform,opacity,background-color] duration-150 active:scale-[0.97] disabled:opacity-50 ${
               destructive
-                ? "bg-[#b91c1c] text-white hover:bg-[#991b1b]"
+                ? "bg-[var(--status-danger)] text-white [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-90"
                 : "bg-[var(--accent)] text-[var(--accent-foreground)]"
             }`}
           >

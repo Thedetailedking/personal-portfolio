@@ -71,7 +71,7 @@ export function CategoryPicker({
       />
 
       {customMode ? (
-        <div className="flex items-center gap-2">
+        <div className="popover-enter flex items-center gap-2">
           <input
             required
             aria-label={`${label} custom name`}
@@ -86,7 +86,7 @@ export function CategoryPicker({
               setCustomMode(false);
               onChange(presets[0]?.value ?? "");
             }}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
           >
             Presets
           </button>

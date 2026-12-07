@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AuthProvider } from "@/lib/convex";
+import { createAdminAuthStub } from "@/server/auth/__tests__/test-auth-stub";
 import { LoginRateLimiter } from "@/server/auth/rate-limiter";
 import {
   ConvexContentRepository,
@@ -13,20 +13,6 @@ import {
   subscribeNewsletter,
   unsubscribeNewsletter,
 } from "../content-service";
-
-function createAdminAuthStub(): AuthProvider {
-  return {
-    async signInWithPassword() {
-      return null;
-    },
-    async getSessionUser(token: string) {
-      return token === "valid-admin-token"
-        ? { id: "admin-1", email: "augustine@example.com" }
-        : null;
-    },
-    async signOut() {},
-  };
-}
 
 describe("Phase 4 search & newsletter domain services", () => {
   it("searches published projects, insights, and resources while excluding drafts and enforcing IP rate limits", async () => {

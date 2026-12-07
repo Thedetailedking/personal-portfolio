@@ -5,6 +5,7 @@ import {
   type ConvexProviderDeps,
 } from "@/lib/convex";
 import { parseEnv, requireConvexServerSecret } from "@/lib/env";
+import { HttpError } from "@/lib/http-error";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
 import type { NewsletterSubscriber } from "@/lib/schemas/phase4";
 import type {
@@ -1324,6 +1325,14 @@ export function getDefaultContentRepository(
       sharedConvexRepo = new ConvexContentRepository();
     }
     return sharedConvexRepo;
+  }
+
+  if (rawEnv.NODE_ENV === "production") {
+    throw new HttpError(
+      503,
+      "SERVER_CONFIG_ERROR",
+      "Convex database URL is not configured in production",
+    );
   }
 
   if (!sharedInMemoryRepo) {

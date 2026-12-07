@@ -114,3 +114,9 @@
 - **Evidence:** Phase 3 SSR auth tests (`src/app/dashboard/__tests__/auth-guard.test.ts`) caught `AdminLoginPage` swallowing its own `redirect("/dashboard")` inside `try/catch`, and UI audit caught `CareerJourneyShowcase` animating `width`.
 - **Structural Guard:** `src/app/dashboard/__tests__/auth-guard.test.ts` (`NEXT_REDIRECT` assertions) and `src/components/admin/__tests__/studio-ui.test.tsx` (banned `transition-[width]` regex across `src/components`).
 - **Applies To:** `src/app/admin/login/page.tsx`, `src/app/dashboard/auth-guard.ts`, `src/components/portfolio/career-journey.tsx`
+
+### Constant-Time Server Secret Checks, Pre-Buffered Size Guards & Storage Safety
+- **Rule:** Validate server secrets in Convex isolates using pure-JS constant-time UTF-8 XOR comparison (`constantTimeEqualStrings`), pre-check multipart `file.size` before buffering `arrayBuffer()`, fail fast if `NEXT_PUBLIC_CONVEX_URL` is missing in production, and guard browser storage + `matchMedia` accesses in `try/catch` + feature checks.
+- **Evidence:** Full App Review Phase 4 (`P4-T1`, `P4-T2`) eliminated timing comparison in `convex/{auth,content}.ts`, eliminated 12x duplicate session checks in `/api/admin/overview`, bounded multipart uploads before memory allocation, and prevented private-browsing `SecurityError` crashes.
+- **Structural Guard:** `src/lib/__tests__/convex.test.ts`, `src/app/api/content/__tests__/admin-routes.test.ts`, and `src/components/admin/__tests__/admin-ui.test.tsx`.
+- **Applies To:** `convex/auth.ts`, `convex/content.ts`, `src/lib/convex.ts`, `src/server/content/{api-handlers,content-repository,content-service,seed-runner}.ts`, `src/components/layout/{theme-provider,intro-reveal}.tsx`

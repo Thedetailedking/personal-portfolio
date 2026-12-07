@@ -30,6 +30,7 @@ import {
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   InsightsAdminPanel,
   ProjectsAdminPanel,
@@ -413,7 +414,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
               type="button"
               onClick={() => void handleSignOut()}
               disabled={signingOut}
-              className="flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--status-danger)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--status-danger)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
@@ -434,7 +435,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   type="button"
                   aria-label="Dismiss notice"
                   onClick={() => setNotice(null)}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-chip)] hover:bg-[var(--bg-surface)]/40"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-chip)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface)]/40"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -444,25 +445,32 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
             {errorBanner ? (
               <div
                 role="alert"
-                className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--status-danger)]/40 bg-[var(--bg-subtle)] px-4 py-3 text-sm text-[var(--status-danger)]"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--status-danger)]/40 bg-[var(--bg-subtle)] px-4 py-3 text-sm text-[var(--status-danger)]"
               >
-                <span>{errorBanner}</span>
-                <button
-                  type="button"
-                  aria-label="Dismiss error"
-                  onClick={() => setErrorBanner(null)}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-chip)] hover:bg-[var(--bg-surface)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <span className="min-w-0 flex-1">{errorBanner}</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  {!data ? (
+                    <Button variant="secondary" onClick={() => void loadOverview()}>
+                      Retry
+                    </Button>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Dismiss error"
+                    onClick={() => setErrorBanner(null)}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-chip)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ) : null}
 
             {loading && !data ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
-                {Array.from({ length: 4 }).map((_, index) => (
+                {["kpi-1", "kpi-2", "kpi-3", "kpi-4"].map((skeletonId) => (
                   <div
-                    key={index}
+                    key={skeletonId}
                     className="card-surface h-28 animate-pulse rounded-[var(--radius-card)] bg-[var(--bg-subtle)]"
                   />
                 ))}
@@ -618,7 +626,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={enquiry.id}
                                   type="button"
                                   onClick={() => selectSection("enquiries")}
-                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                                 >
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
@@ -643,7 +651,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={cv.id}
                                   type="button"
                                   onClick={() => selectSection("cv")}
-                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                                 >
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
@@ -673,7 +681,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={draft.item.id}
                                   type="button"
                                   onClick={() => selectSection("planner")}
-                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                                 >
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
@@ -697,7 +705,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                                   key={post.id}
                                   type="button"
                                   onClick={() => selectSection("social")}
-                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                                 >
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">
@@ -721,7 +729,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                           <button
                             type="button"
                             onClick={() => selectSection("settings")}
-                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                           >
                             <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[var(--text-secondary)]">
                               <AlertCircle className="h-4 w-4 shrink-0 text-[var(--status-warning)]" />
@@ -858,7 +866,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                             key={row.label}
                             type="button"
                             onClick={() => selectSection(row.target)}
-                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-left transition-colors duration-150 hover:border-[var(--accent)]"
+                            className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-left transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--accent)]"
                           >
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
@@ -962,7 +970,13 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
                   />
                 ) : null}
               </>
-            ) : null}
+            ) : (
+              <EmptyState
+                title="Could not load studio data"
+                description={errorBanner ?? "Check your connection and retry loading your studio workspace."}
+                action={<Button onClick={() => void loadOverview()}>Retry</Button>}
+              />
+            )}
           </div>
         </main>
       </div>
@@ -1028,7 +1042,7 @@ export function AdminDashboard({ adminEmail }: { adminEmail: string }) {
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[60dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
+            className="sheet-enter max-h-[60dvh] w-full overflow-y-auto rounded-t-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-popover)] px-4 pb-8 pt-4 overscroll-contain"
             style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-strong)]" />

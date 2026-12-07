@@ -1,11 +1,23 @@
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 
+function constantTimeEqualStrings(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 // Guard every privileged Convex function with a server-only secret so browser clients
 // cannot invoke admin queries or mutations directly against the public Convex URL.
 function assertServerSecret(provided: string): void {
   const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || provided !== expected) {
+  if (!expected || !constantTimeEqualStrings(provided, expected)) {
     throw new Error("UNAUTHORIZED_SERVER_CALL");
   }
 }
