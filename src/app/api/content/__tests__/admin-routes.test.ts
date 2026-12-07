@@ -196,13 +196,22 @@ describe("proxy.ts and /api/admin/** route boundaries", () => {
       ).status,
     ).toBe(200);
 
+    const testimonial = await repository.createTestimonial({
+      id: "test-route-1",
+      authorName: "Adaeze Okafor",
+      role: "Founder",
+      organization: "Test Org",
+      quote: "Clear architecture and dependable delivery throughout the build.",
+      status: "published",
+    });
+
     expect(
       (
         await handleAdminUpdateTestimonial(
-          makeAdminRequest(`/api/admin/testimonials/${overview.testimonials[0]!.id}`, "PATCH", {
+          makeAdminRequest(`/api/admin/testimonials/${testimonial.id}`, "PATCH", {
             status: "hidden",
           }),
-          overview.testimonials[0]!.id,
+          testimonial.id,
           deps,
         )
       ).status,
@@ -210,8 +219,8 @@ describe("proxy.ts and /api/admin/** route boundaries", () => {
     expect(
       (
         await handleAdminDeleteTestimonial(
-          makeAdminRequest(`/api/admin/testimonials/${overview.testimonials[0]!.id}`, "DELETE"),
-          overview.testimonials[0]!.id,
+          makeAdminRequest(`/api/admin/testimonials/${testimonial.id}`, "DELETE"),
+          testimonial.id,
           deps,
         )
       ).status,

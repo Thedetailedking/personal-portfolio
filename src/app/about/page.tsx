@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Background, problem-solving approach, and capabilities of Augustine Ezekiel — AI Engineer & Product Developer.",
+    "Background, product approach, and capabilities of Augustine Ezekiel, AI Engineer and Product Developer.",
 };
 
 export default async function AboutPage() {
@@ -31,7 +31,7 @@ export default async function AboutPage() {
             01 / ABOUT
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-            Engineering AI systems that teams actually rely on
+            Building AI products that solve real problems and feel great to use
           </h1>
           <div className="mt-5 space-y-4 text-base leading-7 text-[var(--text-secondary)]">
             {profile.aboutStory.map((paragraph) => (
@@ -79,8 +79,8 @@ export default async function AboutPage() {
           <SectionHeader
             index="02"
             label="Progression"
-            title="How My Engineering Craft Evolved"
-            description="Step through the stages from foundational HTML & CSS in 2020 through UI/UX design, marketing, automation, and applied AI."
+            title="How My Craft Evolved"
+            description="From HTML and CSS in 2020 through UI/UX design, marketing, workflow automation, and complete AI products."
           />
           <CareerJourneyShowcase stages={journeyStages} />
         </section>
@@ -92,7 +92,7 @@ export default async function AboutPage() {
             index="03"
             label="Background"
             title="Experience & Education"
-            description="Practical delivery roles alongside structured study and technical research."
+            description="How my work grew from web design and marketing into building complete AI products and training others."
           />
           <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             <div className="card-surface min-w-0 space-y-4 rounded-[var(--radius-card)] p-5">

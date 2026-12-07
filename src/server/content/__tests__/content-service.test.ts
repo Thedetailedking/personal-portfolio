@@ -73,7 +73,7 @@ describe("content domain service", () => {
     expect(skills.every((s) => s.isVisible)).toBe(true);
 
     const testimonials = await listPublicTestimonials({ repository });
-    expect(testimonials.length).toBeGreaterThanOrEqual(3);
+    expect(testimonials).toEqual([]);
   });
 
   it("blocks unauthenticated writes with 401 and persists validated admin writes", async () => {
@@ -389,17 +389,29 @@ describe("content domain service", () => {
     );
     await deleteSkillAsAdmin("valid-admin-token", allSkills[0]!.id, { repository, authProvider });
 
+    const createdTestimonial = await createTestimonialAsAdmin(
+      "valid-admin-token",
+      {
+        authorName: "Adaeze Okafor",
+        role: "Founder",
+        organization: "Test Org",
+        quote: "Clear architecture and dependable delivery throughout the build.",
+        status: "published",
+      },
+      { repository, authProvider },
+    );
     const allTestimonials = await listTestimonialsAsAdmin("valid-admin-token", {
       repository,
       authProvider,
     });
+    expect(allTestimonials.some((item) => item.id === createdTestimonial.id)).toBe(true);
     await updateTestimonialAsAdmin(
       "valid-admin-token",
-      allTestimonials[0]!.id,
+      createdTestimonial.id,
       { status: "hidden" },
       { repository, authProvider },
     );
-    await deleteTestimonialAsAdmin("valid-admin-token", allTestimonials[0]!.id, {
+    await deleteTestimonialAsAdmin("valid-admin-token", createdTestimonial.id, {
       repository,
       authProvider,
     });

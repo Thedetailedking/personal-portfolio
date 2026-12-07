@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Contact Augustine Ezekiel for engineering roles, 1-on-1 personal training, or organizational AI engagements.",
+    "Contact Augustine Ezekiel for AI roles, consulting, personal training, or team software projects.",
 };
 
 interface ContactPageProps {
@@ -31,10 +31,10 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           05 / CONTACT
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-          Start a Conversation
+          Get in Touch
         </h1>
         <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
-          Select the form that matches your enquiry so I have the right context to respond quickly.
+          Pick the form that fits your request so I have the right details to reply quickly.
         </p>
       </header>
 

@@ -74,11 +74,11 @@ export default async function HomePage() {
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button href="/work" className="w-full sm:w-auto">
-              <span>Explore Work</span>
+              <span>View My Work</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Button>
             <Button href="/contact" variant="secondary" className="w-full sm:w-auto">
-              <span>Start a Conversation</span>
+              <span>Work With Me</span>
             </Button>
           </div>
         </div>
@@ -117,7 +117,7 @@ export default async function HomePage() {
           index="01"
           label="Work"
           title="Featured Projects & Case Studies"
-          description="Practical AI systems, automations, and software products designed for measurable results."
+          description="Real web apps and AI products I designed, architected, and built from scratch."
           action={
             <Button href="/work" variant="secondary">
               <span>All Projects</span>
@@ -185,8 +185,8 @@ export default async function HomePage() {
         <SectionHeader
           index="02"
           label="Capabilities"
-          title="Skills & Technical Focus"
-          description="Core highlights per discipline—open the dedicated Skills view to inspect the full stack."
+          title="Capabilities & Skills"
+          description="I combine product thinking, AI engineering, and UI/UX design to turn early ideas into working software."
           action={
             <Button href="/skills" variant="secondary">
               <span>All Skills ({skills.length})</span>
@@ -246,7 +246,7 @@ export default async function HomePage() {
             index="03"
             label="Background"
             title="Experience & Education"
-            description="Practical engineering delivery paired with continuous technical research and growth."
+            description="How my work grew from web design and marketing into building complete AI products and training others."
             action={
               <Button href="/about" variant="secondary">
                 <span>Full Journey & Bio</span>
@@ -321,7 +321,7 @@ export default async function HomePage() {
           index="04"
           label="Insights"
           title="Latest Articles, Notes & Videos"
-          description="Lessons from building and evaluating real-world AI systems."
+          description="Notes, breakdowns, and videos from building real AI products."
           action={
             <Button href="/insights" variant="secondary">
               <span>All Insights</span>
@@ -399,7 +399,7 @@ export default async function HomePage() {
           index="05"
           label="Resources"
           title="Free Tools, Code & Guides"
-          description="Open repositories, walkthroughs, and checklists—accessible immediately with no signup gate."
+          description="Open code, guides, and checklists you can use right away with no signup required."
           action={
             <Button href="/resources" variant="secondary">
               <span>Browse Resources</span>
@@ -471,8 +471,8 @@ export default async function HomePage() {
         <SectionHeader
           index="06"
           label="Engagements"
-          title="1-on-1 Training & Organizational Work"
-          description="Result-based personal training aligned with your learning target, plus practical AI delivery for organizations."
+          title="Personal Training & Organizational Work"
+          description="Goal focused personal training built around what you want to learn, plus practical AI delivery for teams and businesses."
         />
 
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
@@ -481,17 +481,17 @@ export default async function HomePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
                   <Users className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>1-on-1 Personal Training</span>
+                  <span>Personal Training</span>
                 </span>
                 <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
                   {profile.mentorshipFeeNgn}
                 </span>
               </div>
               <h3 className="mt-3 text-xl font-semibold text-[var(--text-primary)]">
-                Result-Based Personal Training
+                Private Personal Training
               </h3>
               <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                Direct 1-on-1 training aligned around what you want to learn and build, with weekly live teaching sessions and private group support after payment confirmation.
+                Direct personal training built around what you want to learn and ship, with weekly live sessions and private group support once your seat is confirmed.
               </p>
             </div>
             <div className="mt-6">
@@ -517,14 +517,14 @@ export default async function HomePage() {
                 AI Implementation & Staff Training
               </h3>
               <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                Partnering with companies, schools, and teams on practical AI implementation,
-                workflow automation, software development, and organizational training. Scope and
-                pricing are discussed privately.
+                Working with companies, schools, and teams on practical AI tools, workflow
+                automation, custom web apps, and staff training. Scope and pricing are discussed
+                privately.
               </p>
             </div>
             <div className="mt-6">
               <Button href="/contact?tab=organization" variant="secondary" className="w-full sm:w-auto">
-                <span>Discuss an Engagement</span>
+                <span>Discuss a Project</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Button>
             </div>
@@ -537,7 +537,7 @@ export default async function HomePage() {
         <SectionHeader
           index="07"
           label="Testimonials"
-          title="What Teams & Learners Say"
+          title="What Clients & Learners Say"
         />
         {testimonials.length === 0 ? (
           <EmptyState
@@ -555,18 +555,18 @@ export default async function HomePage() {
           08 / CONTACT
         </p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Have a role, AI project, or 1-on-1 training goal in mind?
+          Have a role, AI project, or training goal in mind?
         </h2>
         <p className="mt-2 max-w-2xl text-base leading-6 text-[var(--text-secondary)]">
-          Choose the dedicated enquiry form that fits your request—general contact, 1-on-1 personal training, or organizational engagement.
+          Pick the form that fits what you need, whether it is a general question, personal training, or a team project.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Button href="/contact" className="w-full sm:w-auto">
-            <span>Go to Contact Forms</span>
+            <span>Get in Touch</span>
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Button>
           <Button href="/training" variant="secondary" className="w-full sm:w-auto">
-            <span>1-on-1 Training Program</span>
+            <span>Personal Training Program</span>
           </Button>
         </div>
       </section>

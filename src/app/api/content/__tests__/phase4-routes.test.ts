@@ -152,7 +152,7 @@ describe("Phase 4 search, newsletter, sitemap & robots routes", () => {
     );
     const urls = entries.map((item) => item.url);
     expect(urls).toContain("https://augustine.dev/");
-    expect(urls).toContain("https://augustine.dev/work/ai-operations-triage-engine");
+    expect(urls).toContain("https://augustine.dev/work/regi-church");
     expect(urls.some((u) => u.includes("internal-draft-experiment"))).toBe(false);
     expect(urls.some((u) => u.includes("/dashboard"))).toBe(false);
     expect(urls.some((u) => u.includes("/admin"))).toBe(false);

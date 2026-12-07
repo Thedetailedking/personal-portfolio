@@ -2,65 +2,67 @@ export const OWNER_PROFILE = {
   name: "Augustine Ezekiel",
   role: "AI Engineer & Product Developer",
   tagline:
-    "Building practical AI-powered products, workflow automations, and dependable software for teams and businesses.",
-  availabilityLabel: "Open for AI engineering roles, advisory & 1-on-1 training",
+    "I build practical AI products, workflow automations, and dependable apps for teams and businesses. With a background in product design and marketing, I turn rough ideas into clean software that solves real problems and feels great to use.",
+  availabilityLabel: "Available for AI projects, consulting, and personal training",
   portraitPath: "/images/augustine-ezekiel.jpg",
   location: "Nigeria · Working globally",
   mentorshipFeeNgn: "₦100,000",
   aboutStory: [
-    "I build AI-powered software with a product engineer's mindset: every model call, workflow, and interface should solve a measurable operational problem rather than exist as a fragile demo.",
-    "My journey began in 2020 with core HTML and CSS web development before expanding into UI/UX design, digital marketing, workflow automation, and applied AI engineering—combining structured LLM pipelines, retrieval systems, and evaluation harnesses to help organizations ship faster.",
-    "Whether I am joining an engineering team, partnering with a business to automate internal operations, or leading result-based 1-on-1 personal training, I focus on clarity, maintainable architecture, and measurable outcomes.",
+    "I build software with a product mindset. Every AI workflow, database rule, and screen should solve a real problem for the people using it, not just look good in a quick demo.",
+    "I studied Computer Science at the University of Benin, and my hands on tech journey started in 2020 with HTML and CSS. Over the years I expanded into UI/UX design, graphic design, digital marketing, and workflow automation before focusing on AI engineering and complete web products.",
+    "Today I combine those skills to take rough ideas all the way to working apps like Regi Church, GraphFlow, Trajectory, and Statustore. Whether I am joining a team, consulting for a business, or coaching someone through personal training, I focus on clear thinking, clean design, and software people can rely on.",
   ],
   highlights: [
     {
       label: "Focus",
-      value: "Applied AI Systems & Full-Stack Product Engineering",
+      value: "AI Products, Workflow Automation & Web Apps",
     },
     {
       label: "Approach",
-      value: "Evaluation-first architecture, clean APIs, and measurable business ROI",
+      value: "Product thinking, clean UI/UX, and reliable testing",
     },
     {
-      label: "1-on-1 Training",
-      value: "Result-based weekly live training tailored directly to your learning targets",
+      label: "Personal Training",
+      value: "Weekly live sessions built around what you want to learn and ship",
     },
   ],
   experienceEntries: [
     {
       role: "AI Engineer & Product Developer",
-      organization: "Independent Consulting & Product Studio",
-      period: "2024 – Present",
+      organization: "Independent Product Studio & Consulting",
+      period: "2024 to Present",
       summary:
-        "Designing production LLM triage pipelines, RAG workflows, internal automation agents, and full-stack Next.js + TypeScript web applications.",
+        "Designing and building AI tools, web apps, and business automations from scratch, including Regi Church, GraphFlow, Trajectory, and Statustore. Also coaching builders through personal training.",
     },
     {
-      role: "Workflow Automation & Growth Specialist",
-      organization: "Client Digital Operations",
-      period: "2022 – 2024",
+      role: "Workflow Automation & Digital Marketing",
+      organization: "Independent Client Work",
+      period: "2022 to 2024",
       summary:
-        "Connected CRM pipelines, marketing funnels, and operational webhooks to eliminate repetitive manual tasks across sales and delivery teams.",
+        "Helped businesses cut down repetitive manual work by connecting forms, messaging tools, payment systems, and marketing funnels while writing clear product copy.",
     },
     {
-      role: "UI/UX & Web Developer",
-      organization: "Freelance & Early Web Projects",
-      period: "2020 – 2022",
+      role: "UI/UX, Graphic Design & Web Foundations",
+      organization: "Freelance Projects",
+      period: "2020 to 2022",
       summary:
-        "Built responsive interfaces, landing systems, and custom front-end components grounded in HTML, CSS, JavaScript, and product design fundamentals.",
+        "Started with HTML and CSS, then expanded into interface design, visual branding, and mobile layouts so products look sharp and feel easy to use.",
     },
   ],
   educationEntries: [
     {
-      credential: "Applied AI Engineering, LLM Systems & Product Architecture",
-      institution: "Continuous Industry Practice & Technical Research",
-      period: "2023 – Present",
-      details: "Evaluation harnesses, structured outputs, retrieval pipelines, and production observability.",
+      credential: "B.Sc. Computer Science",
+      institution: "University of Benin",
+      period: "Degree",
+      details:
+        "Built strong foundations in computer science, algorithms, software engineering principles, and problem solving.",
     },
     {
-      credential: "Web Development, UI/UX Design & Digital Marketing Foundations",
-      institution: "Self-Directed Studio & Project Cohorts",
-      period: "2020 – 2023",
-      details: "Core semantic HTML/CSS, interface systems, conversion copy, and technical execution.",
+      credential: "Applied AI Engineering & Software Architecture",
+      institution: "Practical Research & Project Delivery",
+      period: "2023 to Present",
+      details:
+        "Focused on reliable AI workflows, structured outputs, database security, and automated testing built through real software.",
     },
   ],
   careerJourney: [
@@ -69,48 +71,48 @@ export const OWNER_PROFILE = {
       stage: "Stage 01",
       title: "Web Foundations (HTML & CSS)",
       summary:
-        "Started building responsive layouts from scratch with semantic HTML, modern CSS, and layout craft.",
+        "Started building responsive layouts from scratch with HTML and CSS, learning how clean structure makes web pages work smoothly.",
       tools: ["HTML5", "CSS3", "Responsive Design"],
     },
     {
       year: "2021",
       stage: "Stage 02",
-      title: "UI/UX & Product Design",
+      title: "UI/UX & Graphic Design",
       summary:
-        "Moved into interface design systems, typography hierarchy, mobile ergonomics, and clear user flows.",
-      tools: ["UI/UX Systems", "Design Tokens", "Prototyping"],
+        "Moved into interface design, visual branding, and mobile layouts so every product looks sharp and feels natural to navigate.",
+      tools: ["UI/UX Design", "Graphic Design", "Prototyping"],
     },
     {
       year: "2022",
       stage: "Stage 03",
-      title: "Digital Marketing & Positioning",
+      title: "Digital Marketing & Messaging",
       summary:
-        "Learned audience messaging, funnel mechanics, and conversion thinking so products actually reach real users.",
-      tools: ["Distribution", "Conversion Copy", "Analytics"],
+        "Learned audience messaging, copywriting, and funnel thinking so products clearly explain their value and reach real users.",
+      tools: ["Messaging", "Copywriting", "Digital Marketing"],
     },
     {
       year: "2023",
       stage: "Stage 04",
       title: "Workflow Automation",
       summary:
-        "Automated business operations by linking APIs, webhooks, email notifications, and data pipelines reliably.",
-      tools: ["APIs & Webhooks", "Workflow Engines", "Task Automation"],
+        "Automated everyday business tasks by connecting APIs, messaging tools, payment systems, and email pipelines.",
+      tools: ["APIs & Webhooks", "Automation", "Messaging"],
     },
     {
       year: "2024",
       stage: "Stage 05",
       title: "Applied AI Engineering",
       summary:
-        "Built LLM extraction pipelines, retrieval systems, evaluation harnesses, and voice-enabled assistants.",
-      tools: ["LLM Pipelines", "Evals", "Groq / Deepgram"],
+        "Started building practical AI tools using structured outputs, voice transcription, web research pipelines, and automated checks.",
+      tools: ["AI Workflows", "Voice AI", "Automated Checks"],
     },
     {
       year: "Now",
       stage: "Stage 06",
-      title: "Full-Stack AI Products & Training",
+      title: "Complete AI Products & Training",
       summary:
-        "Shipping complete Next.js + Convex platforms for businesses and coaching builders in target-based 1-on-1 training.",
-      tools: ["Next.js", "TypeScript", "Convex"],
+        "Shipping full web platforms like Regi Church, GraphFlow, and Trajectory while coaching builders through personal training.",
+      tools: ["Next.js", "TypeScript", "Convex & Supabase"],
     },
   ],
   socialLinks: [

@@ -10,24 +10,24 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await getPublicSiteProfile();
   return {
-    title: "1-on-1 Personal Training",
-    description: `Result-based 1-on-1 personal AI & software engineering training (${profile.mentorshipFeeNgn}) tailored directly to your learning target, plus organizational team training.`,
+    title: "Personal Training",
+    description: `Private personal AI and software engineering training (${profile.mentorshipFeeNgn}) built around your learning goals, plus team workshops and software delivery.`,
   };
 }
 
 const TRAINING_INCLUDES = [
-  "1-on-1 personal training structured around your exact learning target and real project goals",
-  "Weekly live teaching, guided build sessions, and practical guidance",
-  "Result-based code, architecture, and portfolio deliverable reviews",
-  "Direct access to the private communication group after payment confirmation",
+  "Personal training structured around your exact learning goal and real project ideas",
+  "Weekly live teaching, guided build sessions, and direct feedback",
+  "Practical code, architecture, and portfolio reviews",
+  "Direct access to the private group after payment confirmation",
 ];
 
 function buildDefaultOnboardingSteps(mentorshipFeeNgn: string) {
   return [
-    { step: "01", title: "Submit enquiry", text: "Share your current background and the exact target you want to reach." },
-    { step: "02", title: "Review & align", text: "Augustine reviews your request and outlines a result-based training roadmap." },
+    { step: "01", title: "Submit enquiry", text: "Share your background and the exact goal you want to reach." },
+    { step: "02", title: "Review & align", text: "I review your request and put together a clear training plan." },
     { step: "03", title: "Confirm payment", text: `Schedule details and the ${mentorshipFeeNgn} fee are confirmed.` },
-    { step: "04", title: "Start training", text: "You join the private communication group and begin target-focused weekly sessions." },
+    { step: "04", title: "Start training", text: "You join the private group and begin your weekly live sessions." },
   ];
 }
 
@@ -49,10 +49,10 @@ export default async function TrainingPage() {
           04 / TRAINING
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-          1-on-1 Personal Training & Organizational Programs
+          Personal Training & Team Programs
         </h1>
         <p className="mt-3 text-base leading-7 text-[var(--text-secondary)]">
-          Target-driven, result-based 1-on-1 training built around what you actually want to learn and ship—plus practical workshops and product delivery for organizations.
+          Private training built around what you actually want to learn and ship, plus practical workshops and software delivery for organizations.
         </p>
       </header>
 
@@ -61,7 +61,7 @@ export default async function TrainingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent-text)]">
               <Users className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>1-on-1 Personal Training (Result-Based)</span>
+              <span>Personal Training</span>
             </span>
             <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 font-mono text-sm font-semibold text-[var(--accent-text)] tabular-nums">
               {profile.mentorshipFeeNgn} / person
@@ -85,7 +85,7 @@ export default async function TrainingPage() {
           </ul>
 
           <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
-            <p className="font-mono text-xs text-[var(--text-muted)]">HOW RESULT-BASED TRAINING WORKS</p>
+            <p className="font-mono text-xs text-[var(--text-muted)]">HOW PERSONAL TRAINING WORKS</p>
             <ol className="mt-3 grid gap-3 sm:grid-cols-2">
               {onboardingSteps.map((item) => (
                 <li
@@ -112,15 +112,15 @@ export default async function TrainingPage() {
               Organizational Engagements
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-              Available for staff training, hands-on engineering workshops, AI implementation, workflow automation, and software delivery.
+              Available for staff training, practical workshops, AI tools, workflow automation, and custom web apps.
             </p>
             <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              Requirements and pricing are scoped privately based on your team size and goals.
+              Scope and pricing are discussed privately based on your team size and goals.
             </p>
           </div>
           <div className="mt-6">
             <Button href="/contact?tab=organization" variant="secondary" className="w-full">
-              Submit Organizational Enquiry
+              Submit Team Enquiry
             </Button>
           </div>
         </div>
@@ -130,8 +130,8 @@ export default async function TrainingPage() {
         <SectionHeader
           index="05"
           label="Apply"
-          title="1-on-1 Personal Training Enquiry"
-          description="Share what you want to learn and your target outcome to receive next steps."
+          title="Personal Training Enquiry"
+          description="Share what you want to learn and what you hope to build so I can send your next steps."
         />
         <div className="card-surface max-w-2xl rounded-[var(--radius-card)] p-6">
           <EnquiryForm type="mentorship" submitLabel="Submit training enquiry" />
