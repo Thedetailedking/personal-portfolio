@@ -9,21 +9,50 @@ const singleLineString = (min: number, max: number, label: string) =>
     .max(max, `${label} must be ${max} characters or fewer`)
     .refine((value) => !/[\r\n]/.test(value), `${label} cannot contain line breaks`);
 
-export const safeHttpUrlSchema = z
-  .string()
-  .trim()
-  .url("Must be a valid URL")
-  .refine(
-    (value) => {
+export function normalizeHttpUrlInput(value: unknown): unknown {
+  if (typeof value !== "string") {
+    return value;
+  }
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith("/") || trimmed.startsWith("\\")) {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  // Never auto-prefix inputs that already carry a non-HTTP scheme (javascript:, data:, mailto:, ftp:, etc.).
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) {
+    return trimmed;
+  }
+  const hostPart = trimmed.split(/[/?#]/, 1)[0] ?? "";
+  if (/^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{1,5})?$/.test(hostPart)) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
+export const safeHttpUrlSchema = z.preprocess(
+  normalizeHttpUrlInput,
+  z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
       try {
         const parsed = new URL(value);
-        return parsed.protocol === "http:" || parsed.protocol === "https:";
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "URL must start with http:// or https://",
+          });
+        }
       } catch {
-        return false;
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Must be a valid URL (e.g. https://linkedin.com/in/your-name)",
+        });
       }
-    },
-    "URL must start with http:// or https://",
-  );
+    }),
+);
 
 export const optionalSafeUrlSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -37,7 +66,12 @@ export function isSafeMediaUrl(value: string): boolean {
   if (trimmed.startsWith("/")) {
     return !trimmed.startsWith("//") && !trimmed.includes("\\");
   }
-  return safeHttpUrlSchema.safeParse(trimmed).success;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export const safeMediaUrlSchema = z
@@ -53,6 +87,39 @@ export const safeMediaUrlSchema = z
 export const optionalSafeMediaUrlSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   safeMediaUrlSchema.optional(),
+);
+
+export function isSafeDownloadPath(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("/downloads/")) return false;
+  if (/[\r\n\t\\]/.test(trimmed) || trimmed.includes("..")) return false;
+  return isSafeMediaUrl(trimmed);
+}
+
+export const safeResourceAccessUrlSchema = z.preprocess(
+  normalizeHttpUrlInput,
+  z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      if (isSafeDownloadPath(value)) {
+        return;
+      }
+      try {
+        const parsed = new URL(value);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "URL must start with http://, https://, or /downloads/",
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Must be a valid URL or /downloads/ file path",
+        });
+      }
+    }),
 );
 
 function isBlockedIpv4Tuple(octets: readonly [number, number, number, number]): boolean {
@@ -285,7 +352,7 @@ export const resourceInputSchema = z.object({
   category: singleLineString(2, 60, "Category"),
   type: resourceTypeSchema,
   previewImage: optionalSafeMediaUrlSchema,
-  accessUrl: safeHttpUrlSchema,
+  accessUrl: safeResourceAccessUrlSchema,
   instructions: z.string().trim().max(1500).optional(),
   status: resourceStatusSchema.default("draft"),
 });

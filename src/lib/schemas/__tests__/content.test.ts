@@ -3,8 +3,10 @@ import {
   enquirySubmissionSchema,
   insightInputSchema,
   isSafeMediaUrl,
+  normalizeHttpUrlInput,
   projectInputSchema,
   resourceInputSchema,
+  safeHttpUrlSchema,
   skillInputSchema,
   testimonialInputSchema,
 } from "../content";
@@ -82,6 +84,28 @@ describe("content Zod schemas", () => {
     ).toBe(true);
 
     expect(
+      resourceInputSchema.safeParse({
+        title: "AI Lead Follow-Up Agent (n8n)",
+        description: "Sanitized n8n workflow template for lead scoring and follow-up.",
+        category: "AI Workflow",
+        type: "download",
+        accessUrl: "/downloads/n8n/ai-lead-followup-agent.json",
+        status: "published",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      resourceInputSchema.safeParse({
+        title: "Bad Traversal Download",
+        description: "Must reject path traversal in local download paths.",
+        category: "AI Workflow",
+        type: "download",
+        accessUrl: "/downloads/../secrets.json",
+        status: "published",
+      }).success,
+    ).toBe(false);
+
+    expect(
       skillInputSchema.safeParse({
         name: "LLM Evaluation",
         category: "ai_engineering",
@@ -151,5 +175,35 @@ describe("content Zod schemas", () => {
         avatarUrl: "//evil.com/avatar.png",
       }).success,
     ).toBe(false);
+  });
+
+  it("auto-prefixes bare domain URLs with https:// while rejecting unsafe schemes and invalid strings", () => {
+    expect(normalizeHttpUrlInput("linkedin.com/in/augustine-ezekiel")).toBe(
+      "https://linkedin.com/in/augustine-ezekiel",
+    );
+    expect(normalizeHttpUrlInput("  www.x.com/thedetailedking  ")).toBe(
+      "https://www.x.com/thedetailedking",
+    );
+    expect(safeHttpUrlSchema.parse("github.com/Thedetailedking")).toBe(
+      "https://github.com/Thedetailedking",
+    );
+    expect(safeHttpUrlSchema.parse("http://example.com/demo")).toBe("http://example.com/demo");
+
+    for (const invalid of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "mailto:augustine@example.com",
+      "ftp://files.example.com/cv.pdf",
+      "//evil.example/path",
+      "/relative/path",
+      "@augustine",
+      "not a url",
+    ]) {
+      const parsed = safeHttpUrlSchema.safeParse(invalid);
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toHaveLength(1);
+      }
+    }
   });
 });

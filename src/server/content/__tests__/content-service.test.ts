@@ -66,7 +66,8 @@ describe("content domain service", () => {
     ).rejects.toMatchObject({ status: 404, code: "INSIGHT_NOT_FOUND" });
 
     const resources = await listPublicResources({}, { repository });
-    expect(resources).toHaveLength(3);
+    expect(resources.length).toBeGreaterThanOrEqual(10);
+    expect(resources.some((r) => r.id === "res-hidden")).toBe(false);
     expect(resources.every((r) => r.status === "published")).toBe(true);
 
     const skills = await listPublicSkills({ repository });

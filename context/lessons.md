@@ -118,5 +118,11 @@
 ### Constant-Time Server Secret Checks, Pre-Buffered Size Guards & Storage Safety
 - **Rule:** Validate server secrets in Convex isolates using pure-JS constant-time UTF-8 XOR comparison (`constantTimeEqualStrings`), pre-check multipart `file.size` before buffering `arrayBuffer()`, fail fast if `NEXT_PUBLIC_CONVEX_URL` is missing in production, and guard browser storage + `matchMedia` accesses in `try/catch` + feature checks.
 - **Evidence:** Full App Review Phase 4 (`P4-T1`, `P4-T2`) eliminated timing comparison in `convex/{auth,content}.ts`, eliminated 12x duplicate session checks in `/api/admin/overview`, bounded multipart uploads before memory allocation, and prevented private-browsing `SecurityError` crashes.
+
+### Normalize Bare-Domain HTTP URLs Without Weakening Scheme Guards
+- **Rule:** Preprocess external link inputs through `normalizeHttpUrlInput` inside `safeHttpUrlSchema` (auto-prefixing valid bare domains like `linkedin.com/in/...` with `https://` while leaving non-HTTP schemes, protocol-relative paths, and invalid strings untouched) and emit a single clear validation issue via `superRefine`.
+- **Evidence:** Admin profile social-link updates failed with duplicate validation messages (`Must be a valid URL; URL must start with http:// or https://`) when pasting domain URLs without `https://`.
+- **Structural Guard:** `src/lib/schemas/__tests__/content.test.ts` asserts bare-domain `https://` normalization and single-issue rejection across `javascript:`, `data:`, `mailto:`, `ftp:`, `//`, `/`, handles, and whitespace strings.
+- **Applies To:** `src/lib/schemas/content.ts`, `src/components/admin/admin-operations-panels.tsx`
 - **Structural Guard:** `src/lib/__tests__/convex.test.ts`, `src/app/api/content/__tests__/admin-routes.test.ts`, and `src/components/admin/__tests__/admin-ui.test.tsx`.
 - **Applies To:** `convex/auth.ts`, `convex/content.ts`, `src/lib/convex.ts`, `src/server/content/{api-handlers,content-repository,content-service,seed-runner}.ts`, `src/components/layout/{theme-provider,intro-reveal}.tsx`

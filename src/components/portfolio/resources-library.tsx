@@ -117,23 +117,43 @@ export function ResourcesLibrary({ resources }: { resources: Resource[] }) {
                 </div>
 
                 <div className="mt-5 pt-2">
-                  <Button
-                    href={resource.accessUrl}
-                    external
-                    variant="secondary"
-                    className="w-full sm:w-auto"
-                    onClick={() =>
-                      trackPortfolioEvent({
-                        eventType: "resource_click",
-                        path: "/resources",
-                        entitySlug: resource.id,
-                        entityTitle: resource.title,
-                      })
-                    }
-                  >
-                    <span>Access Resource</span>
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  </Button>
+                  {(() => {
+                    const isLocalDownload = resource.accessUrl.startsWith("/downloads/");
+                    const ctaLabel = isLocalDownload
+                      ? "Download File"
+                      : resource.type === "video"
+                        ? "Watch Video"
+                        : resource.type === "repository"
+                          ? "View Repository"
+                          : resource.type === "tool"
+                            ? "Open Tool"
+                            : "Access Resource";
+
+                    return (
+                      <Button
+                        href={resource.accessUrl}
+                        external={!isLocalDownload}
+                        download={isLocalDownload}
+                        variant="secondary"
+                        className="w-full sm:w-auto"
+                        onClick={() =>
+                          trackPortfolioEvent({
+                            eventType: "resource_click",
+                            path: "/resources",
+                            entitySlug: resource.id,
+                            entityTitle: resource.title,
+                          })
+                        }
+                      >
+                        <span>{ctaLabel}</span>
+                        {isLocalDownload ? (
+                          <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                      </Button>
+                    );
+                  })()}
                 </div>
               </article>
             );

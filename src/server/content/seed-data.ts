@@ -82,6 +82,7 @@ export const SEED_PROJECTS: Project[] = [
     results:
       "Built as a working product and technical showcase demonstrating how deterministic validation and structured agent workflows turn AI coding into a repeatable engineering process.",
     screenshots: [],
+    liveUrl: "https://graphflow-lake.vercel.app/",
     featured: true,
     status: "published",
     publishedAt: "2026-11-28T10:00:00.000Z",
@@ -178,12 +179,65 @@ export const SEED_PROJECTS: Project[] = [
     results:
       "Working outreach personalization app demonstrating resilient web scraping and reactive background processing.",
     screenshots: [],
+    liveUrl: "https://icebreaker-generator-six.vercel.app/register",
     featured: false,
     status: "published",
     publishedAt: "2026-09-05T10:00:00.000Z",
     seoTitle: "Icebreaker AI | B2B Outreach Personalization | Augustine Ezekiel",
     seoDescription:
       "Website crawling and two-stage AI personalization for LinkedIn openers and cold emails.",
+  },
+  {
+    id: "proj-7",
+    slug: "ai-content-auto-publishing-engine",
+    title: "AI Content & Auto-Publishing Engine (n8n)",
+    summary:
+      "A 3-stage n8n automation pipeline that researches live industry trends, drafts platform-native posts for Instagram, LinkedIn, X, and Facebook, generates matching AI visuals, and auto-publishes on schedule.",
+    category: "Workflow Automation",
+    problem:
+      "Consistent social media publishing across four platforms normally takes hours every week: researching timely topics, rewriting hooks for each platform's tone, generating branded visuals, and manually scheduling every post.",
+    approach:
+      "I broke the publishing workflow into three clean, connected n8n pipelines sharing a single Google Sheets content queue. Stage 1 researches live market news via Tavily and writes platform-specific copy + image prompts. Stage 2 generates matching visuals via Kie.ai (Nano Banana Pro). Stage 3 checks for ready rows on a schedule, publishes them via Late API, and marks each item as Posted.",
+    technologies: ["n8n", "OpenRouter", "Tavily Search", "Google Sheets", "Kie.ai / Nano Banana Pro", "Late API"],
+    implementation:
+      "Built modular n8n workflows (Search Agent Writer, The Visual Creator, and Late Auto-Poster) using structured JSON parsing in Code nodes, multi-agent research-to-brief-to-copy chaining, asynchronous image generation polling with Switch state guards, and idempotent Google Sheets status tracking (ready -> Generated -> Posted) so posts never double-publish.",
+    results:
+      "Cuts weekly multi-platform content preparation and scheduling down to a quick review inside Google Sheets. A sanitized, bug-checked 3-workflow starter bundle is available for free download on the Resources page.",
+    screenshots: [],
+    featured: false,
+    visualMode: "code_preview",
+    visualPreset: "automation_grid",
+    status: "published",
+    publishedAt: "2026-12-03T10:00:00.000Z",
+    seoTitle: "AI Content & Auto-Publishing Engine (n8n) | Augustine Ezekiel",
+    seoDescription:
+      "Three-stage n8n automation pipeline for live topic research, multi-platform copywriting, AI visual creation, and scheduled publishing.",
+  },
+  {
+    id: "proj-8",
+    slug: "multi-agent-sales-operations-suite",
+    title: "Multi-Agent Sales & Operations Suite (n8n)",
+    summary:
+      "A modular suite of n8n AI agents for construction and real estate teams—automating lead scoring, personalized email follow-ups, Telegram sales alerts, and a 24/7 WhatsApp front-desk assistant.",
+    category: "AI Automation",
+    problem:
+      "Service and construction businesses lose high-intent leads when survey submissions sit unread in spreadsheets, sales reps forget follow-ups, and staff juggle WhatsApp inquiries, attendance logs, and visitor records manually.",
+    approach:
+      "Instead of cramming every task into one fragile prompt, I architected a hub-and-spoke multi-agent system in n8n. Specialized sub-agents (Email, Schedule, Project Manager, and Admin) plug into front-line agents (Sale Director, Follow-Up Analyzer, and WhatsApp Customer Care) backed by one shared Google Sheets + Google Docs knowledge base.",
+    technologies: ["n8n", "AI Agents", "WhatsApp Cloud API", "Telegram", "Google Sheets", "Gmail & Calendar"],
+    implementation:
+      "Built a lead analyzer that classifies incoming Google Sheets survey rows into Hot, Warm, or Cold leads, drafts tailored follow-up emails, logs outreach timestamps, and sends real-time Telegram alerts. Paired it with a WhatsApp Customer Care agent wired to Google Docs FAQs, Google Calendar bookings, lead capture sheets, and staff check-in logging.",
+    results:
+      "Turns scattered spreadsheets and WhatsApp messages into a structured, always-on operations backbone. Sanitized starter templates for both the Lead Follow-Up Agent and WhatsApp Customer Care Agent are available for free download on the Resources page.",
+    screenshots: [],
+    featured: false,
+    visualMode: "code_preview",
+    visualPreset: "pipeline_flow",
+    status: "published",
+    publishedAt: "2026-12-04T10:00:00.000Z",
+    seoTitle: "Multi-Agent Sales & Operations Suite (n8n) | Augustine Ezekiel",
+    seoDescription:
+      "Modular n8n AI agents for lead scoring, automated follow-ups, Telegram alerts, and WhatsApp customer care.",
   },
   {
     id: "proj-draft",
@@ -258,36 +312,114 @@ export const SEED_INSIGHTS: Insight[] = [
 
 export const SEED_RESOURCES: Resource[] = [
   {
-    id: "res-1",
-    title: "Structured AI Output Starter Kit (TypeScript + Zod)",
+    id: "res-tool-graphflow",
+    title: "GraphFlow — AI Coding Workspace Compiler",
     description:
-      "A clean, copy-ready repository demonstrating schema-validated LLM calls, retry logic, and deterministic Vitest evaluation tests.",
+      "Turn a rough app idea or product spec into a clean, validated starter workspace (AGENTS.md, context docs, and custom workflow skills) for AI coding tools.",
+    category: "Developer Tool",
+    type: "tool",
+    accessUrl: "https://graphflow-lake.vercel.app/",
+    instructions: "Open the live web app, try the 6-preset playground, or bring your own API key to compile a starter workspace ZIP.",
+    status: "published",
+  },
+  {
+    id: "res-tool-icebreaker",
+    title: "Icebreaker AI — Cold Outreach Personalizer",
+    description:
+      "Crawl prospect websites and turn CSV or Apollo lead lists into tailored LinkedIn openers and personalized cold emails using a two-stage AI pipeline.",
+    category: "AI Workflow",
+    type: "tool",
+    accessUrl: "https://icebreaker-generator-six.vercel.app/register",
+    instructions: "Create a free account, connect your own OpenRouter/OpenAI/Anthropic and Firecrawl keys, and upload a CSV lead list.",
+    status: "published",
+  },
+  {
+    id: "res-video-n8n-to-app",
+    title: "Turn Any n8n Workflow into a Custom AI App (Using Claude & Anti-Gravity)",
+    description:
+      "Step-by-step YouTube walkthrough showing how to reverse-engineer an n8n JSON workflow into a standalone custom AI web app—prompting Claude for a product build guide, building the app with Google Anti-Gravity, pushing to GitHub, and deploying free on Vercel.",
+    category: "AI Workflow",
+    type: "video",
+    previewImage: "https://i.ytimg.com/vi/nIHzu1bwrfs/hqdefault.jpg",
+    accessUrl: "https://youtu.be/nIHzu1bwrfs",
+    instructions: "Watch free on YouTube—covers the exact build process behind Icebreaker AI using OpenRouter and Firecrawl.",
+    status: "published",
+  },
+  {
+    id: "res-dl-content-bundle",
+    title: "AI Content & Auto-Poster Pipeline (3-Workflow n8n Bundle)",
+    description:
+      "Complete 3-stage n8n automation bundle: live topic research & 4-platform copywriting (Search Agent Writer), AI image generation (Visual Creator), and scheduled publishing via Late API.",
+    category: "AI Workflow",
+    type: "download",
+    accessUrl: "/downloads/n8n/ai-content-auto-poster-bundle.zip",
+    instructions: "Unzip the bundle, import all 3 JSON files into n8n, connect Google Sheets/OpenRouter, and replace YOUR_API_KEY & YOUR_GOOGLE_SHEET_ID placeholders.",
+    status: "published",
+  },
+  {
+    id: "res-dl-lead-followup",
+    title: "AI Lead Analyzer & Follow-Up Agent (n8n Template)",
+    description:
+      "Sanitized, bug-fixed n8n workflow that reads new Google Sheets lead surveys, scores each lead (Hot/Warm/Cold), drafts tailored follow-up emails, and sends real-time Telegram alerts.",
+    category: "AI Workflow",
+    type: "download",
+    accessUrl: "/downloads/n8n/ai-lead-followup-agent.json",
+    instructions: "In n8n, click Menu -> Import from File, connect your Google Sheets, Email sub-workflow, and Telegram bot, then replace the placeholder IDs.",
+    status: "published",
+  },
+  {
+    id: "res-dl-whatsapp-care",
+    title: "WhatsApp Front-Desk & Customer Care AI Agent (n8n Template)",
+    description:
+      "Sanitized, bug-fixed WhatsApp AI assistant wired to Google Docs FAQs, lead capture sheets, Google Calendar bookings, and Gmail alerts for urgent requests.",
+    category: "AI Workflow",
+    type: "download",
+    accessUrl: "/downloads/n8n/whatsapp-customer-care-agent.json",
+    instructions: "Import into n8n, connect WhatsApp Cloud API, Google Docs/Sheets/Calendar, and Gmail, then replace YOUR_WHATSAPP_PHONE_NUMBER_ID and document IDs.",
+    status: "published",
+  },
+  {
+    id: "res-dl-nano-banana",
+    title: "Nano Banana Pro AI Image Generator (n8n Template)",
+    description:
+      "Ready-to-import n8n workflow demonstrating text-to-image and multi-reference product image generation using Kie.ai (Nano Banana Pro) with automatic status polling.",
+    category: "AI Workflow",
+    type: "download",
+    accessUrl: "/downloads/n8n/nano-banana-pro-image-generator.json",
+    instructions: "Import into n8n, replace Bearer YOUR_API_KEY in the HTTP Request nodes with your Kie.ai key, and customize the prompt/image fields.",
+    status: "published",
+  },
+  {
+    id: "res-repo-graphflow",
+    title: "GraphFlow — Open-Source Repository",
+    description:
+      "Full source code for the GraphFlow hybrid AI + deterministic workspace compiler built with Next.js, TypeScript, Zod, AES-256-GCM key vaulting, and Vitest.",
+    category: "Starter Kit",
+    type: "repository",
+    accessUrl: "https://github.com/Thedetailedking/graphflow",
+    instructions: "Clone from GitHub, configure your local environment variables, and run pnpm install to explore the compiler architecture.",
+    status: "published",
+  },
+  {
+    id: "res-repo-icebreaker",
+    title: "Icebreaker AI — Open-Source Repository",
+    description:
+      "Full source code for the Icebreaker AI outreach personalization app featured in the n8n-to-Custom-AI-App YouTube tutorial (Next.js, Convex, Firecrawl, and multi-provider LLMs).",
+    category: "Starter Kit",
+    type: "repository",
+    accessUrl: "https://github.com/Thedetailedking/icebreaker-generator",
+    instructions: "Clone the repository to see how an n8n workflow translates into a resilient Next.js + Convex web application.",
+    status: "published",
+  },
+  {
+    id: "res-repo-easzy-os",
+    title: "Easzy OS — Personal AI Content OS Repository",
+    description:
+      "Open-source codebase for Easzy OS combining Deepgram voice capture, SSRF-protected URL scraping, voice style calibration, TipTap editing, and campaign planning.",
     category: "AI Engineering",
     type: "repository",
-    accessUrl: "https://github.com",
-    instructions: "Clone the repo, run pnpm install, and run pnpm test to see the evaluation harness in action.",
-    status: "published",
-  },
-  {
-    id: "res-2",
-    title: "Practical AI Workflow Architecture Walkthrough",
-    description:
-      "Step-by-step video breakdown showing how to turn a repetitive manual business process into a dependable AI-assisted workflow.",
-    category: "AI Automation",
-    type: "video",
-    accessUrl: "https://youtube.com",
-    instructions: "Watch directly on YouTube—no signup required.",
-    status: "published",
-  },
-  {
-    id: "res-3",
-    title: "AI Feature Readiness & Safety Checklist",
-    description:
-      "A practical pre-launch checklist covering input validation, fallback handling, latency budgets, and privacy boundaries for AI products.",
-    category: "Product Development",
-    type: "download",
-    accessUrl: "https://github.com",
-    instructions: "Open or download the checklist before shipping any AI-powered workflow to production.",
+    accessUrl: "https://github.com/Thedetailedking/easzy-os",
+    instructions: "Browse or fork the repository on GitHub to study the voice-capture, repurposing, and campaign planner architecture.",
     status: "published",
   },
   {

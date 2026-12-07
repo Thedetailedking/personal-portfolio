@@ -13,6 +13,7 @@ type ButtonProps =
   | (BaseProps & {
       href: string;
       external?: boolean;
+      download?: boolean | string;
       type?: never;
       disabled?: never;
       onClick?: () => void;
@@ -20,6 +21,7 @@ type ButtonProps =
   | (BaseProps & {
       href?: never;
       external?: never;
+      download?: never;
       type?: "button" | "submit" | "reset";
       disabled?: boolean;
       onClick?: () => void;
@@ -42,6 +44,18 @@ export function Button(props: ButtonProps) {
   const classes = `${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${props.className ?? ""}`.trim();
 
   if (props.href) {
+    if (props.download) {
+      return (
+        <a
+          href={props.href}
+          download={props.download}
+          onClick={props.onClick}
+          className={classes}
+        >
+          {props.children}
+        </a>
+      );
+    }
     if (props.external) {
       return (
         <a

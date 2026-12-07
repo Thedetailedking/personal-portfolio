@@ -7,7 +7,7 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import type { CvExtractionDraft, CvUploadRecord, SiteProfile } from "@/lib/schemas/admin";
-import type { Enquiry } from "@/lib/schemas/content";
+import { normalizeHttpUrlInput, type Enquiry } from "@/lib/schemas/content";
 import { formatAdminError, INPUT_CLASSES, TEXTAREA_CLASSES } from "./admin-types";
 import { MediaUploadField } from "./media-upload-field";
 import { appendDictatedText, VoiceDictationButton } from "./voice-dictation-button";
@@ -663,7 +663,10 @@ export function ProfileAdminPanel({
         educationEntries: cleanedEducation,
         careerJourney: cleanedJourney,
         socialLinks: socialLinks
-          .map((item) => ({ label: item.label.trim(), href: item.href.trim() }))
+          .map((item) => ({
+            label: item.label.trim(),
+            href: String(normalizeHttpUrlInput(item.href)),
+          }))
           .filter((item) => item.label && item.href),
       };
       const res = await fetch("/api/admin/site-profile", {
@@ -1267,7 +1270,12 @@ export function ProfileAdminPanel({
 
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-xs text-[var(--text-muted)]">SOCIAL LINKS</p>
+            <div>
+              <p className="font-mono text-xs text-[var(--text-muted)]">SOCIAL LINKS</p>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Enter full links (e.g. https://linkedin.com/in/your-name) — https:// is added automatically if omitted.
+              </p>
+            </div>
             <Button
               variant="secondary"
               onClick={() => setSocialLinks((prev) => [...prev, { label: "", href: "" }])}
@@ -1295,6 +1303,14 @@ export function ProfileAdminPanel({
                       prev.map((row, i) => (i === idx ? { ...row, href: e.target.value } : row)),
                     )
                   }
+                  onBlur={(e) => {
+                    const normalized = String(normalizeHttpUrlInput(e.target.value));
+                    if (normalized !== e.target.value) {
+                      setSocialLinks((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, href: normalized } : row)),
+                      );
+                    }
+                  }}
                   placeholder="https://linkedin.com/in/..."
                   className={INPUT_CLASSES}
                 />
